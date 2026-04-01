@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "540007465913",
+    "project_id": "electroroutecyl",
+    "storage_bucket": "electroroutecyl.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:540007465913:android:8b3bb6935b57ca9cc96c68",
+        "android_client_info": {
+          "package_name": "com.example.electroroutecyl"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDViNjdH-6KWqH2KsTVsl6gAo9CR7ID8Ts"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
