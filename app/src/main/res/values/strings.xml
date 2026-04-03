@@ -15,4 +15,16 @@
     <string name="go_to_login">¿Ya tienes cuenta? Inicia sesión</string>
 
     <string name="splash_title">ElectroRouteCYL</string>
+
+    <string name="menu_home">Inicio</string>
+    <string name="menu_vehicles">Vehículos</string>
+    <string name="menu_map">Mapa</string>
+    <string name="menu_favorites">Favoritos</string>
+    <string name="menu_settings">Ajustes</string>
+
+    <string name="home_title">Inicio</string>
+    <string name="vehicles_title">Vehículos</string>
+    <string name="map_title">Mapa</string>
+    <string name="favorites_title">Favoritos</string>
+    <string name="settings_title">Ajustes</string>
 </resources>
