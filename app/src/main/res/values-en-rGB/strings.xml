@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ElectroRouteCYL</string>
+
+    <string name="login_title">Sign in</string>
+    <string name="register_title">Register</string>
+
+    <string name="email_hint">Email</string>
+    <string name="password_hint">Password</string>
+    <string name="visible_name_hint">Display name</string>
+
+    <string name="login_button">Log in</string>
+    <string name="register_button">Sign up</string>
+
+    <string name="go_to_register">Don’t have an account? Sign up</string>
+    <string name="go_to_login">Already have an account? Sign in</string>
+
+    <string name="splash_title">ElectroRouteCYL</string>
+</resources>
