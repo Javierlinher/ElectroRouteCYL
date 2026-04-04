@@ -2,11 +2,13 @@ package com.example.electroroutecyl
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
 import com.example.electroroutecyl.databinding.ActivityMainBinding
 import com.example.electroroutecyl.ui.favorites.FavoritesFragment
 import com.example.electroroutecyl.ui.home.HomeFragment
 import com.example.electroroutecyl.ui.map.MapFragment
 import com.example.electroroutecyl.ui.settings.SettingsFragment
+import com.example.electroroutecyl.ui.vehicles.AddEditVehicleFragment
 import com.example.electroroutecyl.ui.vehicles.VehiclesFragment
 
 class MainActivity : AppCompatActivity() {
@@ -28,7 +30,7 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState == null) {
             binding.bottomNavigation.selectedItemId = R.id.menu_home
-            showFragment(homeFragment)
+            showRootFragment(homeFragment)
         }
     }
 
@@ -36,27 +38,27 @@ class MainActivity : AppCompatActivity() {
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.menu_home -> {
-                    showFragment(homeFragment)
+                    showRootFragment(homeFragment)
                     true
                 }
 
                 R.id.menu_vehicles -> {
-                    showFragment(vehiclesFragment)
+                    showRootFragment(vehiclesFragment)
                     true
                 }
 
                 R.id.menu_map -> {
-                    showFragment(mapFragment)
+                    showRootFragment(mapFragment)
                     true
                 }
 
                 R.id.menu_favorites -> {
-                    showFragment(favoritesFragment)
+                    showRootFragment(favoritesFragment)
                     true
                 }
 
                 R.id.menu_settings -> {
-                    showFragment(settingsFragment)
+                    showRootFragment(settingsFragment)
                     true
                 }
 
@@ -65,9 +67,40 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showFragment(fragment: androidx.fragment.app.Fragment) {
+    private fun showRootFragment(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
             .replace(binding.mainFragmentContainer.id, fragment)
+            .commit()
+    }
+
+    fun openAddVehicle() {
+        supportFragmentManager.beginTransaction()
+            .replace(binding.mainFragmentContainer.id, AddEditVehicleFragment.newInstance(null))
+            .addToBackStack(null)
+            .commit()
+    }
+
+    fun openEditVehicle(
+        vehicleId: String,
+        nombreVisible: String,
+        marca: String,
+        modelo: String,
+        bateriaMaximaKwh: Double,
+        consumoMedioKwh100km: Double
+    ) {
+        supportFragmentManager.beginTransaction()
+            .replace(
+                binding.mainFragmentContainer.id,
+                AddEditVehicleFragment.newInstance(
+                    vehicleId = vehicleId,
+                    nombreVisible = nombreVisible,
+                    marca = marca,
+                    modelo = modelo,
+                    bateriaMaximaKwh = bateriaMaximaKwh,
+                    consumoMedioKwh100km = consumoMedioKwh100km
+                )
+            )
+            .addToBackStack(null)
             .commit()
     }
 }

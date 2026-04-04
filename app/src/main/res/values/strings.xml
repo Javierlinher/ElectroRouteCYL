@@ -27,4 +27,31 @@
     <string name="map_title">Mapa</string>
     <string name="favorites_title">Favoritos</string>
     <string name="settings_title">Ajustes</string>
+
+    <string name="add_vehicle_button">Añadir vehículo</string>
+    <string name="add_vehicle_title">Añadir vehículo</string>
+    <string name="edit_vehicle_title">Editar vehículo</string>
+
+    <string name="vehicle_name_hint">Nombre visible</string>
+    <string name="vehicle_brand_hint">Marca</string>
+    <string name="vehicle_model_hint">Modelo</string>
+    <string name="vehicle_battery_hint">Batería máxima (kWh)</string>
+    <string name="vehicle_consumption_hint">Consumo medio (kWh/100 km)</string>
+
+    <string name="save_action">Guardar</string>
+    <string name="cancel_action">Cancelar</string>
+    <string name="delete_action">Eliminar</string>
+
+    <string name="complete_all_fields">Debes completar todos los campos.</string>
+    <string name="invalid_numeric_values">Los valores numéricos no son válidos.</string>
+
+    <string name="vehicle_option_select">Seleccionar como actual</string>
+    <string name="vehicle_option_edit">Editar</string>
+    <string name="vehicle_option_delete">Eliminar</string>
+
+    <string name="delete_vehicle_title">Eliminar vehículo</string>
+    <string name="delete_vehicle_message">¿Seguro que quieres eliminar %1$s?</string>
+
+    <string name="vehicle_list_item_format">%1$s - %2$s %3$s</string>
+    <string name="vehicle_list_item_current_format">%1$s - %2$s %3$s (actual)</string>
 </resources>
