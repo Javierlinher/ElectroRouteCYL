@@ -89,4 +89,6 @@
     <string name="destination_default_name">Destination</string>
     <string name="place_without_location">That place has no available location.</string>
     <string name="place_search_error">The place could not be searched.</string>
+
+    <string name="route_info_format">Distance: %1$.1f km · Duration: %2$d min</string>
 </resources>

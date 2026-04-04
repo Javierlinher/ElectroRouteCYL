@@ -89,4 +89,6 @@
     <string name="place_without_location">Ese lugar no tiene ubicación disponible.</string>
     <string name="place_search_error">No se pudo buscar el lugar.</string>
 
+    <string name="route_info_format">Distancia: %1$.1f km · Duración: %2$d min</string>
+
 </resources>

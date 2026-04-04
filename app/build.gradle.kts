@@ -59,13 +59,13 @@ dependencies {
     implementation("com.google.android.libraries.places:places:5.1.1")
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.maps.android:android-maps-utils:2.4.0")
+    implementation("androidx.cardview:cardview:1.0.0")
+
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.livedata.ktx)
     implementation(libs.androidx.fragment.ktx)
-
-    implementation("androidx.cardview:cardview:1.0.0")
-
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
