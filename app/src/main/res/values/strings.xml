@@ -28,6 +28,7 @@
     <string name="favorites_title">Favoritos</string>
     <string name="settings_title">Ajustes</string>
 
+
     <string name="add_vehicle_button">Añadir vehículo</string>
     <string name="add_vehicle_title">Añadir vehículo</string>
     <string name="edit_vehicle_title">Editar vehículo</string>
@@ -54,4 +55,24 @@
 
     <string name="vehicle_list_item_format">%1$s - %2$s %3$s</string>
     <string name="vehicle_list_item_current_format">%1$s - %2$s %3$s (actual)</string>
+
+
+    <string name="home_default_greeting">Hola</string>
+    <string name="home_greeting_format">Hola, %1$s</string>
+
+    <string name="current_vehicle_title">Vehículo actual</string>
+    <string name="no_vehicle_selected">No tienes ningún vehículo seleccionado todavía.</string>
+
+    <string name="battery_label">Batería máxima</string>
+    <string name="consumption_label">Consumo medio</string>
+    <string name="estimated_range_label">Autonomía estimada</string>
+
+    <string name="vehicle_brand_model_format">%1$s %2$s</string>
+    <string name="vehicle_battery_value_format">%1$.1f kWh</string>
+    <string name="vehicle_consumption_value_format">%1$.1f kWh/100 km</string>
+
+    <string name="go_to_map_button">Ir al mapa</string>
+
+    <string name="recent_routes_title">Últimas rutas</string>
+    <string name="recent_routes_placeholder">Aquí se mostrarán tus últimas rutas guardadas.</string>
 </resources>
