@@ -76,4 +76,11 @@
 
     <string name="recent_routes_title">Recent routes</string>
     <string name="recent_routes_placeholder">Your latest saved routes will be shown here.</string>
+
+
+    <string name="my_location_button">My location</string>
+    <string name="location_permission_denied">You denied the location permission.</string>
+    <string name="location_error">The current location could not be obtained.</string>
+    <string name="station_operator_format">Operator: %1$s</string>
+    <string name="station_connector_format">Connector: %1$s</string>
 </resources>

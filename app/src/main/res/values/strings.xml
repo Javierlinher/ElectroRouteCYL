@@ -75,4 +75,11 @@
 
     <string name="recent_routes_title">Últimas rutas</string>
     <string name="recent_routes_placeholder">Aquí se mostrarán tus últimas rutas guardadas.</string>
+
+
+    <string name="my_location_button">Mi ubicación</string>
+    <string name="location_permission_denied">Has denegado el permiso de ubicación.</string>
+    <string name="location_error">No se pudo obtener la ubicación actual.</string>
+    <string name="station_operator_format">Operador: %1$s</string>
+    <string name="station_connector_format">Conector: %1$s</string>
 </resources>
