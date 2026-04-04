@@ -83,4 +83,10 @@
     <string name="location_error">The current location could not be obtained.</string>
     <string name="station_operator_format">Operator: %1$s</string>
     <string name="station_connector_format">Connector: %1$s</string>
+
+    <string name="search_place_hint">Search destination</string>
+    <string name="no_search_results">No results.</string>
+    <string name="destination_default_name">Destination</string>
+    <string name="place_without_location">That place has no available location.</string>
+    <string name="place_search_error">The place could not be searched.</string>
 </resources>

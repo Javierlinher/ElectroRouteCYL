@@ -3,9 +3,11 @@ package com.example.electroroutecyl.ui.map
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -22,6 +24,11 @@ import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
+import com.google.android.libraries.places.api.Places
+import com.google.android.libraries.places.api.model.Place
+import com.google.android.libraries.places.api.net.FetchPlaceRequest
+import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
+import com.google.android.libraries.places.api.net.PlacesClient
 
 class MapFragment : Fragment(), OnMapReadyCallback {
 
@@ -32,6 +39,7 @@ class MapFragment : Fragment(), OnMapReadyCallback {
 
     private var googleMap: GoogleMap? = null
     private var chargingStations: List<ChargingStation> = emptyList()
+    private lateinit var placesClient: PlacesClient
 
     private val fusedLocationClient by lazy {
         LocationServices.getFusedLocationProviderClient(requireActivity())
@@ -61,9 +69,13 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        placesClient = Places.createClient(requireContext())
+
         setupMap()
         setupListeners()
+        setupSearch()
         observeViewModel()
+
         viewModel.loadChargingStations()
     }
 
@@ -76,6 +88,23 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     private fun setupListeners() {
         binding.btnMyLocation.setOnClickListener {
             checkLocationPermissionAndMove()
+        }
+    }
+
+    private fun setupSearch() {
+        binding.etSearch.setOnEditorActionListener { _, actionId, event ->
+            val isSearchAction = actionId == EditorInfo.IME_ACTION_SEARCH
+            val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+
+            if (isSearchAction || isEnterKey) {
+                val query = binding.etSearch.text.toString().trim()
+                if (query.isNotBlank()) {
+                    searchPlace(query)
+                }
+                true
+            } else {
+                false
+            }
         }
     }
 
@@ -123,10 +152,12 @@ class MapFragment : Fragment(), OnMapReadyCallback {
 
                 val snippet = buildString {
                     append(station.direccion)
+
                     if (station.operador.isNotBlank()) {
                         append("\n")
                         append(getString(R.string.station_operator_format, station.operador))
                     }
+
                     if (connectorText.isNotBlank()) {
                         append("\n")
                         append(getString(R.string.station_connector_format, connectorText))
@@ -140,6 +171,80 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                         .snippet(snippet)
                 )
             }
+        }
+    }
+
+    private fun searchPlace(query: String) {
+        val request = FindAutocompletePredictionsRequest.builder()
+            .setQuery(query)
+            .build()
+
+        placesClient.findAutocompletePredictions(request)
+            .addOnSuccessListener { response ->
+                if (response.autocompletePredictions.isEmpty()) {
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.no_search_results),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@addOnSuccessListener
+                }
+
+                val prediction = response.autocompletePredictions.first()
+                val placeId = prediction.placeId
+
+                val placeFields = listOf(
+                    Place.Field.ID,
+                    Place.Field.DISPLAY_NAME,
+                    Place.Field.LOCATION
+                )
+
+                val fetchRequest = FetchPlaceRequest.newInstance(placeId, placeFields)
+
+                placesClient.fetchPlace(fetchRequest)
+                    .addOnSuccessListener { placeResponse ->
+                        val place = placeResponse.place
+                        val location = place.location
+                        val displayName = place.displayName ?: getString(R.string.destination_default_name)
+
+                        if (location != null) {
+                            moveToLocation(location, displayName)
+                        } else {
+                            Toast.makeText(
+                                requireContext(),
+                                getString(R.string.place_without_location),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(
+                            requireContext(),
+                            it.message ?: getString(R.string.place_search_error),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+            }
+            .addOnFailureListener {
+                Toast.makeText(
+                    requireContext(),
+                    it.message ?: getString(R.string.place_search_error),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+    }
+
+    private fun moveToLocation(latLng: LatLng, title: String) {
+        googleMap?.apply {
+            drawChargingStations()
+
+            addMarker(
+                MarkerOptions()
+                    .position(latLng)
+                    .title(title)
+            )
+
+            animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 14f))
         }
     }
 

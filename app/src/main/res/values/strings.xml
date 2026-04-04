@@ -82,4 +82,11 @@
     <string name="location_error">No se pudo obtener la ubicación actual.</string>
     <string name="station_operator_format">Operador: %1$s</string>
     <string name="station_connector_format">Conector: %1$s</string>
+
+    <string name="search_place_hint">Buscar destino</string>
+    <string name="no_search_results">Sin resultados.</string>
+    <string name="destination_default_name">Destino</string>
+    <string name="place_without_location">Ese lugar no tiene ubicación disponible.</string>
+    <string name="place_search_error">No se pudo buscar el lugar.</string>
+
 </resources>

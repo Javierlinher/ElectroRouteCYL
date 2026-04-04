@@ -29,6 +29,17 @@
             android:text="@string/map_title"
             android:textStyle="bold" />
 
+        <EditText
+            android:id="@+id/etSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@android:color/white"
+            android:hint="@string/search_place_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:padding="10dp" />
+
     </LinearLayout>
 
     <LinearLayout

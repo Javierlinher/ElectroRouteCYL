@@ -10,6 +10,7 @@ import com.example.electroroutecyl.ui.map.MapFragment
 import com.example.electroroutecyl.ui.settings.SettingsFragment
 import com.example.electroroutecyl.ui.vehicles.AddEditVehicleFragment
 import com.example.electroroutecyl.ui.vehicles.VehiclesFragment
+import com.google.android.libraries.places.api.Places
 
 class MainActivity : AppCompatActivity() {
 
@@ -23,6 +24,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        initializePlacesIfNeeded()
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -31,6 +35,15 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             binding.bottomNavigation.selectedItemId = R.id.menu_home
             showRootFragment(homeFragment)
+        }
+    }
+
+    private fun initializePlacesIfNeeded() {
+        if (!Places.isInitialized()) {
+            val apiKey = BuildConfig.PLACES_API_KEY
+            if (apiKey.isNotBlank() && apiKey != "DEFAULT_API_KEY") {
+                Places.initializeWithNewPlacesApiEnabled(applicationContext, apiKey)
+            }
         }
     }
 
