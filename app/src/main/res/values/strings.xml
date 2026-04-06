@@ -95,4 +95,26 @@
     <string name="route_type_highway">Carretera / autovía</string>
     <string name="save_route">Guardar ruta</string>
 
+    <!-- FAVS -->
+    <string name="add_place_button">Añadir lugar</string>
+    <string name="add_place_title">Añadir lugar</string>
+    <string name="edit_place_title">Editar lugar</string>
+
+    <string name="place_name_hint">Nombre</string>
+    <string name="place_latitude_hint">Latitud</string>
+    <string name="place_longitude_hint">Longitud</string>
+    <string name="place_address_hint">Dirección</string>
+
+    <string name="place_type_home">Casa</string>
+    <string name="place_type_work">Trabajo</string>
+    <string name="place_type_other">Otro</string>
+
+    <string name="place_option_edit">Editar</string>
+    <string name="place_option_delete">Eliminar</string>
+
+    <string name="delete_place_title">Eliminar lugar</string>
+    <string name="delete_place_message">¿Seguro que quieres eliminar %1$s?</string>
+
+    <string name="place_list_item_format">%1$s - %2$s - %3$s</string>
+
 </resources>

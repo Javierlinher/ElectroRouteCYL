@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.example.electroroutecyl.databinding.ActivityMainBinding
+import com.example.electroroutecyl.ui.favorites.AddEditPlaceFragment
 import com.example.electroroutecyl.ui.favorites.FavoritesFragment
 import com.example.electroroutecyl.ui.home.HomeFragment
 import com.example.electroroutecyl.ui.map.MapFragment
@@ -111,6 +112,37 @@ class MainActivity : AppCompatActivity() {
                     modelo = modelo,
                     bateriaMaximaKwh = bateriaMaximaKwh,
                     consumoMedioKwh100km = consumoMedioKwh100km
+                )
+            )
+            .addToBackStack(null)
+            .commit()
+    }
+
+    fun openAddPlace() {
+        supportFragmentManager.beginTransaction()
+            .replace(binding.mainFragmentContainer.id, AddEditPlaceFragment.newInstance(null))
+            .addToBackStack(null)
+            .commit()
+    }
+
+    fun openEditPlace(
+        placeId: String,
+        nombre: String,
+        tipo: String,
+        latitud: Double,
+        longitud: Double,
+        direccion: String
+    ) {
+        supportFragmentManager.beginTransaction()
+            .replace(
+                binding.mainFragmentContainer.id,
+                AddEditPlaceFragment.newInstance(
+                    placeId = placeId,
+                    nombre = nombre,
+                    tipo = tipo,
+                    latitud = latitud,
+                    longitud = longitud,
+                    direccion = direccion
                 )
             )
             .addToBackStack(null)
