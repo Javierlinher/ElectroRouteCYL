@@ -1,94 +1,98 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
+
     <string name="app_name">ElectroRouteCYL</string>
 
-    <string name="login_title">Sign in</string>
+    <!-- AUTH -->
+    <string name="login_title">Login</string>
     <string name="register_title">Register</string>
-
     <string name="email_hint">Email</string>
     <string name="password_hint">Password</string>
     <string name="visible_name_hint">Display name</string>
-
-    <string name="login_button">Log in</string>
-    <string name="register_button">Sign up</string>
-
+    <string name="login_button">Login</string>
+    <string name="register_button">Register</string>
     <string name="go_to_register">Don’t have an account? Sign up</string>
-    <string name="go_to_login">Already have an account? Sign in</string>
-
+    <string name="go_to_login">Already have an account? Log in</string>
     <string name="splash_title">ElectroRouteCYL</string>
 
+    <!-- MENU -->
     <string name="menu_home">Home</string>
     <string name="menu_vehicles">Vehicles</string>
     <string name="menu_map">Map</string>
     <string name="menu_favorites">Favorites</string>
     <string name="menu_settings">Settings</string>
-
     <string name="home_title">Home</string>
     <string name="vehicles_title">Vehicles</string>
     <string name="map_title">Map</string>
     <string name="favorites_title">Favorites</string>
     <string name="settings_title">Settings</string>
 
-
+    <!-- VEHICLES -->
     <string name="add_vehicle_button">Add vehicle</string>
     <string name="add_vehicle_title">Add vehicle</string>
     <string name="edit_vehicle_title">Edit vehicle</string>
-
     <string name="vehicle_name_hint">Display name</string>
     <string name="vehicle_brand_hint">Brand</string>
     <string name="vehicle_model_hint">Model</string>
-    <string name="vehicle_battery_hint">Maximum battery (kWh)</string>
+    <string name="vehicle_battery_hint">Max battery (kWh)</string>
     <string name="vehicle_consumption_hint">Average consumption (kWh/100 km)</string>
-
     <string name="save_action">Save</string>
     <string name="cancel_action">Cancel</string>
     <string name="delete_action">Delete</string>
-
     <string name="complete_all_fields">You must complete all fields.</string>
-    <string name="invalid_numeric_values">Numeric values are not valid.</string>
-
-    <string name="vehicle_option_select">Select as current</string>
+    <string name="invalid_numeric_values">Invalid numeric values.</string>
+    <string name="vehicle_option_select">Set as current</string>
     <string name="vehicle_option_edit">Edit</string>
     <string name="vehicle_option_delete">Delete</string>
-
     <string name="delete_vehicle_title">Delete vehicle</string>
     <string name="delete_vehicle_message">Are you sure you want to delete %1$s?</string>
-
     <string name="vehicle_list_item_format">%1$s - %2$s %3$s</string>
     <string name="vehicle_list_item_current_format">%1$s - %2$s %3$s (current)</string>
 
-
+    <!-- HOME -->
     <string name="home_default_greeting">Hello</string>
     <string name="home_greeting_format">Hello, %1$s</string>
-
     <string name="current_vehicle_title">Current vehicle</string>
-    <string name="no_vehicle_selected">You do not have any selected vehicle yet.</string>
-
-    <string name="battery_label">Maximum battery</string>
+    <string name="no_vehicle_selected">No vehicle selected yet.</string>
+    <string name="battery_label">Max battery</string>
     <string name="consumption_label">Average consumption</string>
     <string name="estimated_range_label">Estimated range</string>
-
     <string name="vehicle_brand_model_format">%1$s %2$s</string>
     <string name="vehicle_battery_value_format">%1$.1f kWh</string>
     <string name="vehicle_consumption_value_format">%1$.1f kWh/100 km</string>
-
     <string name="go_to_map_button">Go to map</string>
-
     <string name="recent_routes_title">Recent routes</string>
-    <string name="recent_routes_placeholder">Your latest saved routes will be shown here.</string>
+    <string name="recent_routes_placeholder">Your recent routes will appear here.</string>
 
-
+    <!-- MAP -->
     <string name="my_location_button">My location</string>
-    <string name="location_permission_denied">You denied the location permission.</string>
-    <string name="location_error">The current location could not be obtained.</string>
+    <string name="location_permission_denied">Location permission denied.</string>
+    <string name="location_error">Unable to get current location.</string>
     <string name="station_operator_format">Operator: %1$s</string>
     <string name="station_connector_format">Connector: %1$s</string>
-
     <string name="search_place_hint">Search destination</string>
     <string name="no_search_results">No results.</string>
     <string name="destination_default_name">Destination</string>
-    <string name="place_without_location">That place has no available location.</string>
-    <string name="place_search_error">The place could not be searched.</string>
+    <string name="place_without_location">This place has no location.</string>
+    <string name="place_search_error">Failed to search place.</string>
+    <string name="map_vehicle_summary_format">Current vehicle: %1$s · %2$.1f kWh · %3$.1f kWh/100 km</string>
 
+    <!-- ROUTE -->
+    <string name="route_info_title">Route information</string>
+    <string name="temperature_label">Temperature</string>
+    <string name="adjusted_consumption_label">Adjusted consumption</string>
+    <string name="arrival_battery_label">Estimated battery on arrival</string>
     <string name="route_info_format">Distance: %1$.1f km · Duration: %2$d min</string>
+    <string name="temperature_info_format">Origin: %1$.1f °C · Destination: %2$.1f °C · Average: %3$.1f °C</string>
+    <string name="adjusted_consumption_format">%1$.1f kWh/100 km</string>
+    <string name="estimated_range_format">%1$.1f km</string>
+    <string name="arrival_battery_format">%1$d %%</string>
+    <string name="route_options_title">Calculation options</string>
+    <string name="battery_percent_hint">Battery percentage</string>
+    <string name="calculate_route_action">Calculate route</string>
+    <string name="invalid_battery_percent">Enter a valid battery percentage (1-100).</string>
+    <string name="route_type_city">City and surroundings</string>
+    <string name="route_type_mixed">Mixed route</string>
+    <string name="route_type_highway">Road / highway</string>
+    <string name="save_route">Save route</string>
+
 </resources>
