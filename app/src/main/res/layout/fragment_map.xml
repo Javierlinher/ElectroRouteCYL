@@ -10,7 +10,6 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- TOP -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,39 +17,54 @@
         android:orientation="vertical"
         android:padding="12dp">
 
-        <EditText
-            android:id="@+id/etSearch"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/search_place_hint"
-            android:background="@android:color/white"
-            android:padding="10dp" />
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etSearch"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@android:color/white"
+                android:hint="@string/search_place_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:padding="10dp" />
+
+            <Button
+                android:id="@+id/btnSearchPlace"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/search_action" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvVehicleSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/no_vehicle_selected"
+            android:layout_marginTop="8dp"
             android:background="@android:color/white"
             android:padding="10dp"
-            android:layout_marginTop="8dp" />
+            android:text="@string/no_vehicle_selected" />
 
-        <!-- 🔥 NUEVO BOTÓN -->
         <Button
             android:id="@+id/btnCalculateRoute"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/calculate_route_action"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="8dp"
+            android:text="@string/calculate_route_action" />
     </LinearLayout>
 
     <Button
         android:id="@+id/btnMyLocation"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/my_location_button"
         android:layout_gravity="bottom|end"
-        android:layout_margin="16dp" />
+        android:layout_margin="16dp"
+        android:text="@string/my_location_button" />
 
     <androidx.cardview.widget.CardView
         android:id="@+id/cardRouteInfo"
@@ -72,8 +86,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/route_info_title"
-                android:textStyle="bold"
-                android:textSize="18sp" />
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDistanceDuration"
@@ -84,9 +98,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="@string/temperature_label"
-                android:textStyle="bold"
-                android:layout_marginTop="12dp" />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvTemperatureValue"
@@ -96,9 +110,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="@string/adjusted_consumption_label"
-                android:textStyle="bold"
-                android:layout_marginTop="12dp" />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvAdjustedConsumptionValue"
@@ -108,9 +122,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="@string/estimated_range_label"
-                android:textStyle="bold"
-                android:layout_marginTop="12dp" />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvEstimatedRangeValue"
@@ -120,9 +134,9 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="@string/arrival_battery_label"
-                android:textStyle="bold"
-                android:layout_marginTop="12dp" />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvArrivalBatteryValue"
@@ -133,9 +147,8 @@
                 android:id="@+id/btnSaveRoute"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/save_route"
-                android:layout_marginTop="16dp" />
-
+                android:layout_marginTop="16dp"
+                android:text="@string/save_route" />
         </LinearLayout>
 
     </androidx.cardview.widget.CardView>

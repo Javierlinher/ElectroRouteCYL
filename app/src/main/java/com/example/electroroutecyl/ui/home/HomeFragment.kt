@@ -8,8 +8,10 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.example.electroroutecyl.MainActivity
+import com.example.electroroutecyl.R
 import com.example.electroroutecyl.databinding.FragmentHomeBinding
 import com.example.electroroutecyl.viewmodel.HomeViewModel
+import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class HomeFragment : Fragment() {
 
@@ -35,18 +37,15 @@ class HomeFragment : Fragment() {
 
     private fun setupListeners() {
         binding.btnGoToMap.setOnClickListener {
-            (activity as? MainActivity)?.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(
-                com.example.electroroutecyl.R.id.bottomNavigation
-            )?.selectedItemId = com.example.electroroutecyl.R.id.menu_map
+            (activity as? MainActivity)
+                ?.findViewById<BottomNavigationView>(R.id.bottomNavigation)
+                ?.selectedItemId = R.id.menu_map
         }
     }
 
     private fun observeViewModel() {
         viewModel.userName.observe(viewLifecycleOwner) { userName ->
-            binding.tvGreeting.text = getString(
-                com.example.electroroutecyl.R.string.home_greeting_format,
-                userName
-            )
+            binding.tvGreeting.text = getString(R.string.home_greeting_format, userName)
         }
 
         viewModel.currentVehicle.observe(viewLifecycleOwner) { vehicle ->
@@ -59,16 +58,16 @@ class HomeFragment : Fragment() {
 
                 binding.tvVehicleName.text = vehicle.nombreVisible
                 binding.tvVehicleBrandModel.text = getString(
-                    com.example.electroroutecyl.R.string.vehicle_brand_model_format,
+                    R.string.vehicle_brand_model_format,
                     vehicle.marca,
                     vehicle.modelo
                 )
                 binding.tvBatteryValue.text = getString(
-                    com.example.electroroutecyl.R.string.vehicle_battery_value_format,
+                    R.string.vehicle_battery_value_format,
                     vehicle.bateriaMaximaKwh
                 )
                 binding.tvConsumptionValue.text = getString(
-                    com.example.electroroutecyl.R.string.vehicle_consumption_value_format,
+                    R.string.vehicle_consumption_value_format,
                     vehicle.consumoMedioKwh100km
                 )
             }
@@ -76,6 +75,28 @@ class HomeFragment : Fragment() {
 
         viewModel.estimatedRangeText.observe(viewLifecycleOwner) { rangeText ->
             binding.tvRangeValue.text = rangeText
+        }
+
+        viewModel.recentRoutes.observe(viewLifecycleOwner) { routes ->
+            if (routes.isEmpty()) {
+                binding.tvRecentRoutesPlaceholder.visibility = View.VISIBLE
+                binding.tvRecentRoutesList.visibility = View.GONE
+            } else {
+                binding.tvRecentRoutesPlaceholder.visibility = View.GONE
+                binding.tvRecentRoutesList.visibility = View.VISIBLE
+
+                val text = routes.joinToString("\n\n") { route ->
+                    getString(
+                        R.string.home_route_item_format,
+                        route.origenNombre,
+                        route.destinoNombre,
+                        route.distanciaKm,
+                        route.duracionMin
+                    )
+                }
+
+                binding.tvRecentRoutesList.text = text
+            }
         }
 
         viewModel.message.observe(viewLifecycleOwner) { message ->

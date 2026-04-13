@@ -3,7 +3,9 @@ package com.example.electroroutecyl.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.data.model.Vehicle
+import com.example.electroroutecyl.data.repository.RouteRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -11,6 +13,7 @@ class HomeViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
+    private val routeRepository = RouteRepository()
 
     private val _userName = MutableLiveData<String>()
     val userName: LiveData<String> = _userName
@@ -21,12 +24,16 @@ class HomeViewModel : ViewModel() {
     private val _estimatedRangeText = MutableLiveData<String>()
     val estimatedRangeText: LiveData<String> = _estimatedRangeText
 
+    private val _recentRoutes = MutableLiveData<List<RouteInfo>>()
+    val recentRoutes: LiveData<List<RouteInfo>> = _recentRoutes
+
     private val _message = MutableLiveData<String>()
     val message: LiveData<String> = _message
 
     fun loadHomeData() {
         loadUserProfile()
         loadCurrentVehicle()
+        loadRecentRoutes()
     }
 
     private fun loadUserProfile() {
@@ -95,6 +102,18 @@ class HomeViewModel : ViewModel() {
             .addOnFailureListener {
                 _message.value = it.message ?: "Error al cargar preferencias."
             }
+    }
+
+    private fun loadRecentRoutes() {
+        routeRepository.getSavedRoutes(
+            limit = 3,
+            onSuccess = {
+                _recentRoutes.value = it
+            },
+            onError = {
+                _message.value = it
+            }
+        )
     }
 
     private fun calculateEstimatedRange(

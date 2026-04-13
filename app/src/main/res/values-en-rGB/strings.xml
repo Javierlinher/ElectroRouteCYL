@@ -117,4 +117,32 @@
 
     <string name="place_list_item_format">%1$s - %2$s - %3$s</string>
 
+    <string name="search_action">Search</string>
+    <string name="destination_selected_format">Selected destination: %1$s</string>
+    <string name="select_origin_destination_first">Select origin and destination first.</string>
+
+    <string name="settings_name_label">Name</string>
+    <string name="settings_email_label">Email</string>
+    <string name="settings_current_vehicle_label">Current vehicle</string>
+    <string name="settings_current_vehicle_format">%1$s</string>
+
+    <string name="settings_safety_margin_label">Battery safety margin</string>
+    <string name="settings_safety_margin_hint">Safety percentage</string>
+
+    <string name="settings_connector_label">Preferred connector</string>
+    <string name="settings_default_power_label">Default charging power</string>
+    <string name="settings_default_power_hint">Power in kW</string>
+
+    <string name="connector_type_none">None</string>
+    <string name="connector_type_type2">Type 2</string>
+    <string name="connector_type_ccs">CCS</string>
+    <string name="connector_type_chademo">CHAdeMO</string>
+
+    <string name="logout_action">Log out</string>
+
+    <string name="invalid_safety_margin">Enter a valid margin between 0 and 100.</string>
+    <string name="invalid_default_power">Enter a valid power value.</string>
+
+    <string name="home_route_item_format">From %1$s to %2$s\n%3$.1f km · %4$d min</string>
+
 </resources>
