@@ -12,6 +12,7 @@ import androidx.fragment.app.setFragmentResultListener
 import androidx.fragment.app.viewModels
 import com.example.electroroutecyl.MainActivity
 import com.example.electroroutecyl.R
+import com.example.electroroutecyl.data.model.CatalogVehicle
 import com.example.electroroutecyl.data.model.Vehicle
 import com.example.electroroutecyl.databinding.FragmentVehiclesBinding
 import com.example.electroroutecyl.viewmodel.VehiclesViewModel
@@ -26,6 +27,7 @@ class VehiclesFragment : Fragment() {
     private lateinit var adapter: ArrayAdapter<String>
     private var vehicleList: List<Vehicle> = emptyList()
     private var currentVehicleId: String? = null
+    private var catalogVehicles: List<CatalogVehicle> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -41,7 +43,8 @@ class VehiclesFragment : Fragment() {
         setupListeners()
         setupResultListener()
         observeViewModel()
-        viewModel.loadData()
+
+        viewModel.loadData(requireContext())
     }
 
     private fun setupList() {
@@ -51,7 +54,7 @@ class VehiclesFragment : Fragment() {
 
     private fun setupListeners() {
         binding.btnAddVehicle.setOnClickListener {
-            (activity as? MainActivity)?.openAddVehicle()
+            showAddVehicleOptions()
         }
 
         binding.listVehicles.setOnItemClickListener { _, _, position, _ ->
@@ -81,9 +84,9 @@ class VehiclesFragment : Fragment() {
             )
 
             if (vehicle.id.isBlank()) {
-                viewModel.addVehicle(vehicle)
+                viewModel.addVehicle(vehicle, requireContext())
             } else {
-                viewModel.updateVehicle(vehicle)
+                viewModel.updateVehicle(vehicle, requireContext())
             }
         }
     }
@@ -92,6 +95,10 @@ class VehiclesFragment : Fragment() {
         viewModel.vehicles.observe(viewLifecycleOwner) { vehicles ->
             vehicleList = vehicles
             renderVehicleList()
+        }
+
+        viewModel.catalogVehicles.observe(viewLifecycleOwner) {
+            catalogVehicles = it
         }
 
         viewModel.currentVehicleId.observe(viewLifecycleOwner) { id ->
@@ -129,6 +136,51 @@ class VehiclesFragment : Fragment() {
         adapter.addAll(items)
     }
 
+    private fun showAddVehicleOptions() {
+        val options = arrayOf(
+            getString(R.string.add_vehicle_from_catalog),
+            getString(R.string.add_vehicle_manual)
+        )
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.add_vehicle_title)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showCatalogVehiclesDialog()
+                    1 -> (activity as? MainActivity)?.openAddVehicle()
+                }
+            }
+            .show()
+    }
+
+    private fun showCatalogVehiclesDialog() {
+        if (catalogVehicles.isEmpty()) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.catalog_empty_message),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val items = catalogVehicles.map {
+            getString(
+                R.string.catalog_vehicle_item_format,
+                it.nombre,
+                it.autonomiaElectricaKm,
+                it.consumoElectricoKwh100km
+            )
+        }.toTypedArray()
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.select_catalog_vehicle_title)
+            .setItems(items) { _, which ->
+                val selected = catalogVehicles[which]
+                viewModel.addVehicleFromCatalog(selected, requireContext())
+            }
+            .show()
+    }
+
     private fun showVehicleOptions(vehicle: Vehicle) {
         val options = arrayOf(
             getString(R.string.vehicle_option_select),
@@ -142,6 +194,14 @@ class VehiclesFragment : Fragment() {
                 when (which) {
                     0 -> viewModel.selectVehicle(vehicle.id)
                     1 -> {
+                        if (!vehicle.esPersonalizado) {
+                            Toast.makeText(
+                                requireContext(),
+                                getString(R.string.catalog_vehicle_edit_warning),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+
                         (activity as? MainActivity)?.openEditVehicle(
                             vehicleId = vehicle.id,
                             nombreVisible = vehicle.nombreVisible,
@@ -162,7 +222,7 @@ class VehiclesFragment : Fragment() {
             .setTitle(R.string.delete_vehicle_title)
             .setMessage(getString(R.string.delete_vehicle_message, vehicle.nombreVisible))
             .setPositiveButton(R.string.delete_action) { _, _ ->
-                viewModel.deleteVehicle(vehicle.id)
+                viewModel.deleteVehicle(vehicle.id, requireContext())
             }
             .setNegativeButton(R.string.cancel_action, null)
             .show()

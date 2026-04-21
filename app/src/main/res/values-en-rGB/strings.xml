@@ -145,4 +145,11 @@
 
     <string name="home_route_item_format">From %1$s to %2$s\n%3$.1f km · %4$d min</string>
 
+    <string name="add_vehicle_from_catalog">Choose from catalog</string>
+    <string name="add_vehicle_manual">Create manually</string>
+    <string name="catalog_empty_message">The vehicle catalog is empty.</string>
+    <string name="select_catalog_vehicle_title">Select a catalog vehicle</string>
+    <string name="catalog_vehicle_item_format">%1$s · %2$d km · %3$.1f kWh/100 km</string>
+    <string name="catalog_vehicle_edit_warning">This vehicle comes from the catalog, but you can customize its copy.</string>
+
 </resources>

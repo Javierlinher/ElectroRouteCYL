@@ -1,5 +1,7 @@
 package com.example.electroroutecyl.data.repository
 
+import android.content.Context
+import com.example.electroroutecyl.data.model.CatalogVehicle
 import com.example.electroroutecyl.data.model.Vehicle
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -9,6 +11,7 @@ class VehicleRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
+    private val localDataSource = CatalogVehicleLocalDataSource()
 
     private fun getUserId(): String? {
         return auth.currentUser?.uid
@@ -30,11 +33,98 @@ class VehicleRepository {
             .get()
             .addOnSuccessListener { result ->
                 val vehicles = result.documents.mapNotNull { it.toObject(Vehicle::class.java) }
-                onSuccess(vehicles)
+                onSuccess(vehicles.sortedBy { it.nombreVisible.lowercase() })
             }
             .addOnFailureListener {
                 onError(it.message ?: "Error al obtener vehículos.")
             }
+    }
+
+    fun getCatalogVehicles(
+        context: Context,
+        onSuccess: (List<CatalogVehicle>) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        db.collection("catalogVehicles")
+            .get()
+            .addOnSuccessListener { result ->
+                if (result.isEmpty) {
+                    seedCatalogVehiclesFromLocal(
+                        context = context,
+                        onSuccess = { seededVehicles ->
+                            onSuccess(seededVehicles)
+                        },
+                        onError = { seedError ->
+                            tryLocalFallback(context, onSuccess, seedError, onError)
+                        }
+                    )
+                } else {
+                    val vehicles = result.documents
+                        .mapNotNull { it.toObject(CatalogVehicle::class.java) }
+                        .sortedBy { it.nombre.lowercase() }
+
+                    onSuccess(vehicles)
+                }
+            }
+            .addOnFailureListener { firestoreError ->
+                tryLocalFallback(
+                    context = context,
+                    onSuccess = onSuccess,
+                    firestoreErrorMessage = firestoreError.message ?: "Error al leer Firestore.",
+                    onError = onError
+                )
+            }
+    }
+
+    private fun tryLocalFallback(
+        context: Context,
+        onSuccess: (List<CatalogVehicle>) -> Unit,
+        firestoreErrorMessage: String,
+        onError: (String) -> Unit
+    ) {
+        try {
+            val localVehicles = localDataSource.loadCatalogVehicles(context)
+            if (localVehicles.isEmpty()) {
+                onError(firestoreErrorMessage)
+            } else {
+                onSuccess(localVehicles)
+            }
+        } catch (e: Exception) {
+            onError(e.message ?: firestoreErrorMessage)
+        }
+    }
+
+    private fun seedCatalogVehiclesFromLocal(
+        context: Context,
+        onSuccess: (List<CatalogVehicle>) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        try {
+            val localVehicles = localDataSource.loadCatalogVehicles(context)
+
+            if (localVehicles.isEmpty()) {
+                onError("El catálogo local está vacío.")
+                return
+            }
+
+            val batch = db.batch()
+
+            localVehicles.forEach { vehicle ->
+                val docRef = db.collection("catalogVehicles").document(vehicle.id)
+                batch.set(docRef, vehicle, SetOptions.merge())
+            }
+
+            batch.commit()
+                .addOnSuccessListener {
+                    onSuccess(localVehicles)
+                }
+                .addOnFailureListener {
+                    onError(it.message ?: "Error al sembrar el catálogo en Firestore.")
+                }
+
+        } catch (e: Exception) {
+            onError(e.message ?: "Error leyendo el catálogo local.")
+        }
     }
 
     fun addVehicle(
@@ -60,6 +150,40 @@ class VehicleRepository {
             .addOnFailureListener {
                 onError(it.message ?: "Error al guardar vehículo.")
             }
+    }
+
+    fun addVehicleFromCatalog(
+        catalogVehicle: CatalogVehicle,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val vehicle = Vehicle(
+            id = "",
+            nombreVisible = catalogVehicle.nombre,
+            marca = catalogVehicle.marca,
+            modelo = catalogVehicle.modelo,
+            bateriaMaximaKwh = estimateBatteryFromCatalog(
+                autonomiaKm = catalogVehicle.autonomiaElectricaKm,
+                consumoKwh100km = catalogVehicle.consumoElectricoKwh100km
+            ),
+            consumoMedioKwh100km = catalogVehicle.consumoElectricoKwh100km,
+            esPersonalizado = false,
+            catalogVehicleId = catalogVehicle.id
+        )
+
+        addVehicle(
+            vehicle = vehicle,
+            onSuccess = onSuccess,
+            onError = onError
+        )
+    }
+
+    private fun estimateBatteryFromCatalog(
+        autonomiaKm: Int,
+        consumoKwh100km: Double
+    ): Double {
+        if (autonomiaKm <= 0 || consumoKwh100km <= 0.0) return 0.0
+        return (autonomiaKm * consumoKwh100km) / 100.0
     }
 
     fun updateVehicle(

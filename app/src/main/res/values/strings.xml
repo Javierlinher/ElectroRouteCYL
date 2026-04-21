@@ -145,4 +145,11 @@
 
     <string name="home_route_item_format">De %1$s a %2$s\n%3$.1f km · %4$d min</string>
 
+    <string name="add_vehicle_from_catalog">Elegir desde catálogo</string>
+    <string name="add_vehicle_manual">Crear manualmente</string>
+    <string name="catalog_empty_message">El catálogo de vehículos está vacío.</string>
+    <string name="select_catalog_vehicle_title">Selecciona un vehículo del catálogo</string>
+    <string name="catalog_vehicle_item_format">%1$s · %2$d km · %3$.1f kWh/100 km</string>
+    <string name="catalog_vehicle_edit_warning">Este vehículo viene del catálogo, pero puedes personalizar su copia.</string>
+
 </resources>
