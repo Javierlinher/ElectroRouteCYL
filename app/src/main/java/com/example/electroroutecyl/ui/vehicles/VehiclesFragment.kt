@@ -70,11 +70,17 @@ class VehiclesFragment : Fragment() {
     private fun setupResultListener() {
         setFragmentResultListener(AddEditVehicleFragment.REQUEST_KEY) { _, bundle ->
             val id = bundle.getString(AddEditVehicleFragment.BUNDLE_KEY_ID).orEmpty()
-            val nombreVisible = bundle.getString(AddEditVehicleFragment.BUNDLE_KEY_NOMBRE_VISIBLE).orEmpty()
+            val nombreVisible =
+                bundle.getString(AddEditVehicleFragment.BUNDLE_KEY_NOMBRE_VISIBLE).orEmpty()
             val marca = bundle.getString(AddEditVehicleFragment.BUNDLE_KEY_MARCA).orEmpty()
             val modelo = bundle.getString(AddEditVehicleFragment.BUNDLE_KEY_MODELO).orEmpty()
             val bateria = bundle.getDouble(AddEditVehicleFragment.BUNDLE_KEY_BATERIA, 0.0)
             val consumo = bundle.getDouble(AddEditVehicleFragment.BUNDLE_KEY_CONSUMO, 0.0)
+            val conectorCarga =
+                bundle.getString(AddEditVehicleFragment.BUNDLE_KEY_CONECTOR_CARGA)
+                    ?: "CCS Combo 2"
+            val potenciaCargaKw =
+                bundle.getDouble(AddEditVehicleFragment.BUNDLE_KEY_POTENCIA_CARGA_KW, 50.0)
 
             val vehicle = Vehicle(
                 id = id,
@@ -84,7 +90,9 @@ class VehiclesFragment : Fragment() {
                 bateriaMaximaKwh = bateria,
                 consumoMedioKwh100km = consumo,
                 esPersonalizado = true,
-                catalogVehicleId = null
+                catalogVehicleId = null,
+                conectorCarga = conectorCarga,
+                potenciaCargaKw = potenciaCargaKw
             )
 
             if (vehicle.id.isBlank()) {
@@ -119,8 +127,7 @@ class VehiclesFragment : Fragment() {
         adapter.clear()
 
         val items = vehicleList.map { vehicle ->
-            val isCurrent = vehicle.id == currentVehicleId
-            if (isCurrent) {
+            val baseText = if (vehicle.id == currentVehicleId) {
                 getString(
                     R.string.vehicle_list_item_current_format,
                     vehicle.nombreVisible,
@@ -135,6 +142,8 @@ class VehiclesFragment : Fragment() {
                     vehicle.modelo
                 )
             }
+
+            "$baseText\n${vehicle.conectorCarga} · ${vehicle.potenciaCargaKw} kW"
         }
 
         adapter.addAll(items)
@@ -178,6 +187,7 @@ class VehiclesFragment : Fragment() {
             android.R.layout.simple_list_item_1,
             filteredVehicles.map { formatCatalogVehicle(it) }
         )
+
         listView.adapter = listAdapter
 
         val dialog = AlertDialog.Builder(requireContext())
@@ -187,15 +197,27 @@ class VehiclesFragment : Fragment() {
             .create()
 
         listView.setOnItemClickListener { _, _, position, _ ->
+            if (filteredVehicles.isEmpty()) return@setOnItemClickListener
+
             val selected = filteredVehicles[position]
             viewModel.addVehicleFromCatalog(selected, requireContext())
             dialog.dismiss()
         }
 
         etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun beforeTextChanged(
+                s: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
+            ) = Unit
 
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            override fun onTextChanged(
+                s: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
+            ) {
                 val query = s?.toString().orEmpty().trim().lowercase()
 
                 filteredVehicles = if (query.isBlank()) {
@@ -209,11 +231,13 @@ class VehiclesFragment : Fragment() {
                 }
 
                 listAdapter.clear()
+
                 if (filteredVehicles.isEmpty()) {
                     listAdapter.add(getString(R.string.catalog_no_results))
                 } else {
                     listAdapter.addAll(filteredVehicles.map { formatCatalogVehicle(it) })
                 }
+
                 listAdapter.notifyDataSetChanged()
             }
 
@@ -244,6 +268,7 @@ class VehiclesFragment : Fragment() {
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> viewModel.selectVehicle(vehicle.id)
+
                     1 -> {
                         if (!vehicle.esPersonalizado) {
                             Toast.makeText(
@@ -259,9 +284,12 @@ class VehiclesFragment : Fragment() {
                             marca = vehicle.marca,
                             modelo = vehicle.modelo,
                             bateriaMaximaKwh = vehicle.bateriaMaximaKwh,
-                            consumoMedioKwh100km = vehicle.consumoMedioKwh100km
+                            consumoMedioKwh100km = vehicle.consumoMedioKwh100km,
+                            conectorCarga = vehicle.conectorCarga,
+                            potenciaCargaKw = vehicle.potenciaCargaKw
                         )
                     }
+
                     2 -> confirmDelete(vehicle)
                 }
             }

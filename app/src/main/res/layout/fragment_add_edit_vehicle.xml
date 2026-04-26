@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="20dp">
 
         <TextView
-            android:id="@+id/tvTitle"
+            android:id="@+id/tvAddEditVehicleTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/add_vehicle_title"
@@ -18,46 +19,80 @@
             android:textStyle="bold" />
 
         <EditText
-            android:id="@+id/etName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="@string/vehicle_name_hint" />
-
-        <EditText
-            android:id="@+id/etBrand"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="@string/vehicle_brand_hint" />
-
-        <EditText
-            android:id="@+id/etModel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="@string/vehicle_model_hint" />
-
-        <EditText
-            android:id="@+id/etBattery"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="@string/vehicle_battery_hint" />
-
-        <EditText
-            android:id="@+id/etConsumption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="@string/vehicle_consumption_hint" />
-
-        <Button
-            android:id="@+id/btnSave"
+            android:id="@+id/etVehicleName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
+            android:hint="@string/vehicle_name_hint"
+            android:inputType="text" />
+
+        <EditText
+            android:id="@+id/etVehicleBrand"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/vehicle_brand_hint"
+            android:inputType="text" />
+
+        <EditText
+            android:id="@+id/etVehicleModel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/vehicle_model_hint"
+            android:inputType="text" />
+
+        <EditText
+            android:id="@+id/etVehicleBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/vehicle_battery_hint"
+            android:inputType="numberDecimal" />
+
+        <EditText
+            android:id="@+id/etVehicleConsumption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/vehicle_consumption_hint"
+            android:inputType="numberDecimal" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/vehicle_connector_label"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinnerVehicleConnector"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" />
+
+        <EditText
+            android:id="@+id/etVehicleChargingPower"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/vehicle_charging_power_hint"
+            android:inputType="numberDecimal" />
+
+        <Button
+            android:id="@+id/btnSaveVehicle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
             android:text="@string/save_action" />
 
+        <Button
+            android:id="@+id/btnCancelVehicle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/cancel_action" />
+
     </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+
+</ScrollView>

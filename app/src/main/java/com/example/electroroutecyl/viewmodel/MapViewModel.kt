@@ -13,9 +13,11 @@ import com.example.electroroutecyl.data.model.RouteCalculation
 import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.data.model.RouteResultMode
 import com.example.electroroutecyl.data.model.RouteType
+import com.example.electroroutecyl.data.model.SavedPlace
 import com.example.electroroutecyl.data.model.Vehicle
 import com.example.electroroutecyl.data.repository.MapRepository
 import com.example.electroroutecyl.data.repository.RouteRepository
+import com.example.electroroutecyl.data.repository.SavedPlaceRepository
 import com.example.electroroutecyl.data.repository.WeatherRepository
 import com.example.electroroutecyl.utils.ChargingStationSelector
 import com.example.electroroutecyl.utils.ConsumptionUtils
@@ -26,13 +28,13 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 class MapViewModel : ViewModel() {
 
     private val mapRepository = MapRepository()
     private val routeRepository = RouteRepository()
     private val weatherRepository = WeatherRepository()
+    private val savedPlaceRepository = SavedPlaceRepository()
 
     private val _chargingStations = MutableLiveData<List<ChargingStation>>()
     val chargingStations: LiveData<List<ChargingStation>> = _chargingStations
@@ -143,6 +145,7 @@ class MapViewModel : ViewModel() {
                 )
 
                 val reserve = ConsumptionUtils.getReserveBatteryPercent(avgTemp)
+
                 val routeMode = if (arrivalBattery >= reserve) {
                     RouteResultMode.DIRECT
                 } else {
@@ -209,7 +212,8 @@ class MapViewModel : ViewModel() {
     }
 
     fun keepDirectRouteDespiteLowBattery() {
-        _message.value = "Ruta directa mantenida. La llegada estimada queda por debajo del margen de seguridad."
+        _message.value =
+            "Ruta directa mantenida. La llegada estimada queda por debajo del margen de seguridad."
     }
 
     fun calculateRouteViaBestChargingStation() {
@@ -235,11 +239,13 @@ class MapViewModel : ViewModel() {
                     batteryPercent = context.batteryPercent,
                     adjustedConsumptionKwh100km = context.adjustedConsumption,
                     reserveBatteryPercent = context.reserveBatteryPercent,
+                    vehicleConnector = context.vehicle.conectorCarga,
                     maxResults = 5
                 )
 
                 if (candidates.isEmpty()) {
-                    _message.value = "No se ha encontrado una estación útil y alcanzable cerca de la ruta."
+                    _message.value =
+                        "No se ha encontrado una estación compatible y alcanzable cerca de la ruta."
                     return@launch
                 }
 
@@ -286,11 +292,13 @@ class MapViewModel : ViewModel() {
 
                     val targetBattery = max(requiredDepartureBattery, batteryAtStation)
 
+                    val chargingPowerKw = getVehicleChargingPower(context.vehicle)
+
                     val chargingMinutes = ConsumptionUtils.calculateChargingTimeMinutes(
                         batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
                         startBatteryPercent = batteryAtStation,
                         targetBatteryPercent = targetBattery,
-                        chargingPowerKw = DEFAULT_CHARGING_POWER_KW
+                        chargingPowerKw = chargingPowerKw
                     )
 
                     val leg2Consumption = ConsumptionUtils.calculateRouteConsumption(
@@ -321,7 +329,8 @@ class MapViewModel : ViewModel() {
                         estimatedFinalBatteryPercent = finalBattery
                     )
 
-                    if (bestPlan == null ||
+                    if (
+                        bestPlan == null ||
                         plan.totalDurationWithChargingMin < bestPlan.totalDurationWithChargingMin
                     ) {
                         bestPlan = plan
@@ -331,7 +340,8 @@ class MapViewModel : ViewModel() {
                 val selectedPlan = bestPlan
 
                 if (selectedPlan == null) {
-                    _message.value = "No se ha encontrado una estación que permita completar la ruta con una sola parada."
+                    _message.value =
+                        "No se ha encontrado una estación compatible que permita completar la ruta con una sola parada."
                     return@launch
                 }
 
@@ -391,11 +401,12 @@ class MapViewModel : ViewModel() {
                     batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
                     batteryPercent = context.batteryPercent,
                     adjustedConsumptionKwh100km = context.adjustedConsumption,
-                    reserveBatteryPercent = context.reserveBatteryPercent
+                    vehicleConnector = context.vehicle.conectorCarga
                 )
 
                 if (station == null) {
-                    _message.value = "No hay ninguna estación de carga alcanzable con la batería actual."
+                    _message.value =
+                        "No hay ninguna estación compatible alcanzable con la batería actual."
                     return@launch
                 }
 
@@ -450,6 +461,30 @@ class MapViewModel : ViewModel() {
         }
     }
 
+    fun savePlaceFromMap(
+        name: String,
+        type: String,
+        latitude: Double,
+        longitude: Double
+    ) {
+        val place = SavedPlace(
+            nombre = name,
+            tipo = type,
+            latitud = latitude,
+            longitud = longitude
+        )
+
+        savedPlaceRepository.savePlace(
+            place = place,
+            onSuccess = {
+                _message.postValue("Lugar guardado correctamente.")
+            },
+            onError = {
+                _message.postValue(it)
+            }
+        )
+    }
+
     fun saveCurrentRoute() {
         val route = _lastRouteData.value ?: return
 
@@ -462,6 +497,14 @@ class MapViewModel : ViewModel() {
                 _message.postValue(it)
             }
         )
+    }
+
+    private fun getVehicleChargingPower(vehicle: Vehicle): Double {
+        return if (vehicle.potenciaCargaKw > 0.0) {
+            vehicle.potenciaCargaKw
+        } else {
+            DEFAULT_CHARGING_POWER_KW
+        }
     }
 
     private suspend fun getTemperatureSuspend(lat: Double, lng: Double): Double {

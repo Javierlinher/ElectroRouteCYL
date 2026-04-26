@@ -38,6 +38,7 @@ import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
 import com.google.android.libraries.places.api.Places
@@ -61,6 +62,8 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     private var currentLocation: LatLng? = null
     private var destination: LatLng? = null
     private var destinationTitle: String = ""
+
+    private var temporarySavedPlaceMarker: Marker? = null
 
     private val stationMarkers = mutableMapOf<String, ChargingStation>()
 
@@ -286,6 +289,7 @@ class MapFragment : Fragment(), OnMapReadyCallback {
 
         map.setOnMarkerClickListener(OnMarkerClickListener { marker ->
             val stationId = marker.tag as? String
+
             if (stationId != null && stationMarkers.containsKey(stationId)) {
                 val station = stationMarkers[stationId]
                 if (station != null) {
@@ -297,6 +301,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             marker.showInfoWindow()
             false
         })
+
+        map.setOnMapLongClickListener { latLng ->
+            showSavePlaceDialog(latLng)
+        }
 
         moveToUserLocation()
         redrawMap()
@@ -353,11 +361,13 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         val map = googleMap ?: return
 
         map.clear()
+        temporarySavedPlaceMarker = null
         stationMarkers.clear()
 
         val stationIcon = bitmapDescriptorFromVector(R.drawable.iconoestacioncarga)
 
         val stations = viewModel.chargingStations.value.orEmpty()
+
         stations.forEach { station ->
             if (station.latitud != 0.0 || station.longitud != 0.0) {
                 val position = LatLng(station.latitud, station.longitud)
@@ -398,6 +408,81 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         drawable.draw(canvas)
 
         return BitmapDescriptorFactory.fromBitmap(bitmap)
+    }
+
+    private fun showSavePlaceDialog(latLng: LatLng) {
+        temporarySavedPlaceMarker?.remove()
+
+        temporarySavedPlaceMarker = googleMap?.addMarker(
+            MarkerOptions()
+                .position(latLng)
+                .title(getString(R.string.save_place_title))
+        )
+
+        val dialogView = layoutInflater.inflate(R.layout.dialog_save_place, null)
+
+        val etName = dialogView.findViewById<EditText>(R.id.etSavedPlaceName)
+        val spinnerType = dialogView.findViewById<Spinner>(R.id.spinnerSavedPlaceType)
+
+        val typeLabels = listOf(
+            getString(R.string.place_type_home),
+            getString(R.string.place_type_work),
+            getString(R.string.place_type_other)
+        )
+
+        spinnerType.adapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            typeLabels
+        )
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle(R.string.save_place_title)
+            .setView(dialogView)
+            .setPositiveButton(R.string.save_place_action, null)
+            .setNegativeButton(R.string.cancel_action) { _, _ ->
+                temporarySavedPlaceMarker?.remove()
+                temporarySavedPlaceMarker = null
+            }
+            .create()
+
+        dialog.setOnShowListener {
+            val saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+
+            saveButton.setOnClickListener {
+                val name = etName.text.toString().trim()
+
+                if (name.isBlank()) {
+                    etName.error = getString(R.string.saved_place_empty_name)
+                    return@setOnClickListener
+                }
+
+                val type = when (spinnerType.selectedItemPosition) {
+                    0 -> "HOME"
+                    1 -> "WORK"
+                    else -> "OTHER"
+                }
+
+                viewModel.savePlaceFromMap(
+                    name = name,
+                    type = type,
+                    latitude = latLng.latitude,
+                    longitude = latLng.longitude
+                )
+
+                temporarySavedPlaceMarker?.title = name
+                temporarySavedPlaceMarker?.showInfoWindow()
+
+                dialog.dismiss()
+            }
+        }
+
+        dialog.setOnCancelListener {
+            temporarySavedPlaceMarker?.remove()
+            temporarySavedPlaceMarker = null
+        }
+
+        dialog.show()
     }
 
     private fun showStationBottomSheet(station: ChargingStation) {

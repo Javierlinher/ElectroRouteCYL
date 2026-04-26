@@ -172,4 +172,31 @@
     <string name="route_to_station_summary_format">Destino actual: %1$s</string>
     <string name="arrival_battery_with_reserve_format">%1$d %% · Margen: %2$d %%</string>
 
+    <string name="vehicle_connector_label">Conector de carga</string>
+    <string name="vehicle_charging_power_hint">Potencia máxima de carga (kW)</string>
+
+    <string name="connector_ccs_combo_2">CCS Combo 2</string>
+    <string name="connector_type_2">Type 2 / Mennekes</string>
+    <string name="connector_chademo">CHAdeMO</string>
+
+    <string name="invalid_charging_power">La potencia de carga no es válida.</string>
+
+    <string name="save_place_title">Guardar lugar</string>
+    <string name="save_place_name_hint">Nombre del lugar</string>
+    <string name="save_place_type_label">Tipo de lugar</string>
+
+    <string name="save_place_action">Guardar</string>
+    <string name="saved_place_success">Lugar guardado correctamente.</string>
+    <string name="saved_place_empty_name">Introduce un nombre para el lugar.</string>
+    <string name="save_place_long_press_hint">Mantén pulsado sobre el mapa para guardar un lugar.</string>
+
+    <string name="favorites_map_hint">Mantén pulsado sobre el mapa para guardar lugares personales.</string>
+    <string name="no_saved_places">Todavía no tienes lugares guardados.</string>
+
+    <string name="use_place_as_destination">Usar como destino</string>
+
+    <string name="saved_place_deleted">Lugar eliminado correctamente.</string>
+
+    <string name="place_coordinates_format">Lat: %1$.5f · Lng: %2$.5f</string>
+
 </resources>

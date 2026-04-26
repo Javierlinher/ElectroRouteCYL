@@ -25,13 +25,11 @@ class CatalogVehicleLocalDataSource {
                 nombre = item.optString("nombre"),
                 segmento = item.optString("segmento"),
                 categoria = item.optString("categoria"),
-                autonomiaElectricaKm = item.optInt("autonomiaElectricaKm"),
-                consumoElectricoKwh100km = item.optDouble("consumoElectricoKwh100km"),
-                fechaActualizacion = if (item.has("fechaActualizacion")) {
-                    item.optLong("fechaActualizacion")
-                } else {
-                    null
-                }
+                autonomiaElectricaKm = item.optInt("autonomiaElectricaKm", 0),
+                consumoElectricoKwh100km = item.optDouble("consumoElectricoKwh100km", 0.0),
+                fechaActualizacion = item.optLong("fechaActualizacion", 0L),
+                conectorCarga = item.optString("conectorCarga", "CCS Combo 2"),
+                potenciaCargaKw = item.optDouble("potenciaCargaKw", 50.0)
             )
 
             vehicles.add(vehicle)

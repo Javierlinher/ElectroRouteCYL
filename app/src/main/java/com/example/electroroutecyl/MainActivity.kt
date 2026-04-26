@@ -13,6 +13,7 @@ import com.example.electroroutecyl.ui.vehicles.AddEditVehicleFragment
 import com.example.electroroutecyl.ui.vehicles.VehiclesFragment
 import com.google.android.libraries.places.api.Places
 
+
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -89,7 +90,7 @@ class MainActivity : AppCompatActivity() {
 
     fun openAddVehicle() {
         supportFragmentManager.beginTransaction()
-            .replace(binding.mainFragmentContainer.id, AddEditVehicleFragment.newInstance(null))
+            .replace(R.id.mainFragmentContainer, AddEditVehicleFragment.newInstance())
             .addToBackStack(null)
             .commit()
     }
@@ -100,18 +101,22 @@ class MainActivity : AppCompatActivity() {
         marca: String,
         modelo: String,
         bateriaMaximaKwh: Double,
-        consumoMedioKwh100km: Double
+        consumoMedioKwh100km: Double,
+        conectorCarga: String,
+        potenciaCargaKw: Double
     ) {
         supportFragmentManager.beginTransaction()
             .replace(
-                binding.mainFragmentContainer.id,
+                R.id.mainFragmentContainer,
                 AddEditVehicleFragment.newInstance(
                     vehicleId = vehicleId,
                     nombreVisible = nombreVisible,
                     marca = marca,
                     modelo = modelo,
                     bateriaMaximaKwh = bateriaMaximaKwh,
-                    consumoMedioKwh100km = consumoMedioKwh100km
+                    consumoMedioKwh100km = consumoMedioKwh100km,
+                    conectorCarga = conectorCarga,
+                    potenciaCargaKw = potenciaCargaKw
                 )
             )
             .addToBackStack(null)

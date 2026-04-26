@@ -8,6 +8,8 @@ import kotlin.math.min
 
 object ChargingStationSelector {
 
+    private const val MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT = 2
+
     data class StationCandidate(
         val station: ChargingStation,
         val distanceOriginStationKm: Double,
@@ -27,6 +29,7 @@ object ChargingStationSelector {
         batteryPercent: Int,
         adjustedConsumptionKwh100km: Double,
         reserveBatteryPercent: Int,
+        vehicleConnector: String,
         maxResults: Int = 5
     ): List<StationCandidate> {
         val candidatesWithProgressRule = filterCandidates(
@@ -39,6 +42,7 @@ object ChargingStationSelector {
             batteryPercent = batteryPercent,
             adjustedConsumptionKwh100km = adjustedConsumptionKwh100km,
             reserveBatteryPercent = reserveBatteryPercent,
+            vehicleConnector = vehicleConnector,
             applyProgressRule = true
         )
 
@@ -55,6 +59,7 @@ object ChargingStationSelector {
                 batteryPercent = batteryPercent,
                 adjustedConsumptionKwh100km = adjustedConsumptionKwh100km,
                 reserveBatteryPercent = reserveBatteryPercent,
+                vehicleConnector = vehicleConnector,
                 applyProgressRule = false
             )
         }
@@ -73,16 +78,15 @@ object ChargingStationSelector {
         batteryCapacityKwh: Double,
         batteryPercent: Int,
         adjustedConsumptionKwh100km: Double,
-        reserveBatteryPercent: Int
+        vehicleConnector: String
     ): ChargingStation? {
         return stations
             .filter { hasValidCoordinates(it) }
+            .filter { isCompatibleWithVehicle(it, vehicleConnector) }
             .map { station ->
                 val stationPosition = LatLng(station.latitud, station.longitud)
                 val distanceKm = distanceKm(origin, stationPosition)
-                station to distanceKm
-            }
-            .filter { (_, distanceKm) ->
+
                 val batteryAtStation = ConsumptionUtils.calculateBatteryAfterDistancePercent(
                     batteryCapacityKwh = batteryCapacityKwh,
                     initialBatteryPercent = batteryPercent,
@@ -90,9 +94,14 @@ object ChargingStationSelector {
                     adjustedConsumptionKwh100km = adjustedConsumptionKwh100km
                 )
 
-                batteryAtStation >= reserveBatteryPercent
+                Triple(station, distanceKm, batteryAtStation)
             }
-            .minByOrNull { it.second }
+            .filter { (_, _, batteryAtStation) ->
+                batteryAtStation >= MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT
+            }
+            .minByOrNull { (_, distanceKm, _) ->
+                distanceKm
+            }
             ?.first
     }
 
@@ -106,11 +115,13 @@ object ChargingStationSelector {
         batteryPercent: Int,
         adjustedConsumptionKwh100km: Double,
         reserveBatteryPercent: Int,
+        vehicleConnector: String,
         applyProgressRule: Boolean
     ): List<StationCandidate> {
         if (directDistanceKm <= 0.0) return emptyList()
 
         val corridorMeters = getCorridorMeters(directDistanceKm)
+
         val progressMinKm = if (applyProgressRule) {
             getMinimumProgressKm(
                 batteryPercent = batteryPercent,
@@ -126,6 +137,7 @@ object ChargingStationSelector {
 
         return stations.mapNotNull { station ->
             if (!hasValidCoordinates(station)) return@mapNotNull null
+            if (!isCompatibleWithVehicle(station, vehicleConnector)) return@mapNotNull null
 
             val stationPosition = LatLng(station.latitud, station.longitud)
 
@@ -170,6 +182,62 @@ object ChargingStationSelector {
         }
     }
 
+    private fun isCompatibleWithVehicle(
+        station: ChargingStation,
+        vehicleConnector: String
+    ): Boolean {
+        val connector = normalizeConnector(vehicleConnector)
+
+        if (connector.isBlank()) {
+            return true
+        }
+
+        val stationConnectors = station.tipoConector.map { normalizeConnector(it) }
+
+        return when {
+            connector.contains("ccs") -> {
+                stationConnectors.any {
+                    it.contains("ccs") || it.contains("combo")
+                }
+            }
+
+            connector.contains("chademo") -> {
+                stationConnectors.any {
+                    it.contains("chademo")
+                }
+            }
+
+            connector.contains("type2") ||
+                    connector.contains("type 2") ||
+                    connector.contains("mennekes") -> {
+                stationConnectors.any {
+                    it.contains("type2") ||
+                            it.contains("type 2") ||
+                            it.contains("mennekes")
+                }
+            }
+
+            else -> {
+                stationConnectors.any {
+                    it.contains(connector) || connector.contains(it)
+                }
+            }
+        }
+    }
+
+    private fun normalizeConnector(value: String): String {
+        return value
+            .lowercase()
+            .replace(" ", "")
+            .replace("-", "")
+            .replace("_", "")
+            .replace("(", "")
+            .replace(")", "")
+            .replace("/", "")
+            .replace(".", "")
+            .trim()
+    }
+
     private fun getCorridorMeters(directDistanceKm: Double): Double {
         return when {
             directDistanceKm < 80.0 -> 5_000.0
@@ -185,8 +253,8 @@ object ChargingStationSelector {
         reserveBatteryPercent: Int
     ): Double {
         val usableBatteryPercent = (batteryPercent - reserveBatteryPercent).coerceAtLeast(0)
-
         val usableEnergyKwh = batteryCapacityKwh * usableBatteryPercent / 100.0
+
         val usableRangeKm = if (adjustedConsumptionKwh100km > 0.0) {
             usableEnergyKwh / adjustedConsumptionKwh100km * 100.0
         } else {

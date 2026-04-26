@@ -9,5 +9,9 @@ data class CatalogVehicle(
     val categoria: String = "",
     val autonomiaElectricaKm: Int = 0,
     val consumoElectricoKwh100km: Double = 0.0,
-    val fechaActualizacion: Long? = null
+    val fechaActualizacion: Long = 0L,
+
+    // Valores por defecto porque el dataset IDAE no trae esta información
+    val conectorCarga: String = "CCS",
+    val potenciaCargaKw: Double = 50.0
 )
