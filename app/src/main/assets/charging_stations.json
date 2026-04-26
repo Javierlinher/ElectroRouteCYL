@@ -1,0 +1,2692 @@
+[
+  {
+    "id": "0080_ayuntamiento_de_carrion_de_los_condes_plaza_condes_de_carrion_34120_carrion_de_los_condes_palencia_carrion_de_los_condes",
+    "nombre": "0080 - Ayuntamiento de Carrión de los Condes",
+    "direccion": "Plaza Condes de Carrión, 34120 - Carrión de los Condes (Palencia)",
+    "municipio": "Carrión De Los Condes",
+    "provincia": "Palencia",
+    "latitud": 42.337507,
+    "longitud": -4.604279,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0147_villadiego_plaza_mayor_2_09120_villadiego_burgos_villadiego",
+    "nombre": "0147 - Villadiego",
+    "direccion": "Plaza Mayor, 2, 09120 - Villadiego (Burgos)",
+    "municipio": "Villadiego",
+    "provincia": "Burgos",
+    "latitud": 42.516006,
+    "longitud": -4.00981,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 4,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0154_apremie_calle_industrias_2a_47016_arroyo_de_la_encomienda_valladolid_arroyo_de_la_encomienda",
+    "nombre": "0154 - Apremie",
+    "direccion": "Calle Industrias, 2A, 47016 - Arroyo de la Encomienda (Valladolid)",
+    "municipio": "Arroyo De La Encomienda",
+    "provincia": "Valladolid",
+    "latitud": 41.625599,
+    "longitud": -4.773881,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0158_aguilar_de_campoo_barrio_jose_gomez_briz_s_n_34800_aguilar_de_campoo_palencia_aguilar_de_campoo",
+    "nombre": "0158 - Aguilar de Campoo",
+    "direccion": "Barrio Jose Gómez Briz, S/N, 34800 - Aguilar de Campoo (Palencia)",
+    "municipio": "Aguilar De Campoo",
+    "provincia": "Palencia",
+    "latitud": 42.795425,
+    "longitud": -4.26558,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0162_azea_zamora_plaza_de_cristo_rey_5_49019_zamora_zamora_zamora",
+    "nombre": "0162 - Azea Zamora",
+    "direccion": "Plaza de Cristo Rey, 5, 49019 - Zamora (Zamora)",
+    "municipio": "Zamora",
+    "provincia": "Zamora",
+    "latitud": 41.506565,
+    "longitud": -5.736246,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0167_asprinelpa_calle_juan_ramon_jimenez_34001_palencia_palencia_palencia",
+    "nombre": "0167 - Asprinelpa",
+    "direccion": "Calle Juan Ramón Jiménez, 34001 - Palencia (Palencia)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.01115,
+    "longitud": -4.52991,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0174_ayuntamiento_de_almazan_aparcamiento_piscina_climatizada_paralelo_a_paseo_de_la_arboleda_3_42200_almazan_soria_almazan",
+    "nombre": "0174 - Ayuntamiento de Almazán",
+    "direccion": "Aparcamiento piscina climatizada (paralelo a Paseo de la Arboleda, 3), 42200 - Almazán (Soria)",
+    "municipio": "Almazán",
+    "provincia": "Soria",
+    "latitud": 41.489334,
+    "longitud": -2.538919,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0364_centro_de_exposiciones_y_congresos_lienzo_norte_avenida_de_madrid_102_05001_avila_avila_avila",
+    "nombre": "0364 - Centro de exposiciones y congresos Lienzo Norte",
+    "direccion": "Avenida de Madrid, 102, 05001 - Ávila (Ávila)",
+    "municipio": "Ávila",
+    "provincia": "Ávila",
+    "latitud": 40.659927,
+    "longitud": -4.705191,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)",
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0448_benavente_barrio_de_las_eras_calle_rio_duero_49600_benavente_zamora_benavente",
+    "nombre": "0448 - Benavente (Barrio de las Eras)",
+    "direccion": "Calle Río Duero, 49600 - Benavente (Zamora)",
+    "municipio": "Benavente",
+    "provincia": "Zamora",
+    "latitud": 42.005346,
+    "longitud": -5.680263,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0485_ayuntaiento_de_tinosillos_calle_laguna_8_05165_tinosillos_avila_tinosillos",
+    "nombre": "0485 - Ayuntaiento de Tiñosillos",
+    "direccion": "Calle Laguna, 8, 05165 - Tiñosillos (Ávila)",
+    "municipio": "Tiñosillos",
+    "provincia": "Ávila",
+    "latitud": 40.93402,
+    "longitud": -4.729674,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)",
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0497_el_barco_de_avila_plaza_de_la_constitucion_10_05600_el_barco_de_avila_avila_el_barco_de_avila",
+    "nombre": "0497 - El Barco de Ávila",
+    "direccion": "Plaza de la Constitución, 10, 05600 - El Barco de Ávila (Ávila)",
+    "municipio": "El Barco De Ávila",
+    "provincia": "Ávila",
+    "latitud": 40.358887,
+    "longitud": -5.52347,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0501_santibanez_carretera_la_magdalena_2_34879_santibanez_de_la_pena_palencia_santibanez_de_la_pena",
+    "nombre": "0501 - Santibañez",
+    "direccion": "Carretera La Magdalena, 2, 34879 - Santibáñez de la Peña (Palencia)",
+    "municipio": "Santibáñez De La Peña",
+    "provincia": "Palencia",
+    "latitud": 42.801944,
+    "longitud": -4.740278,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0502_aguilar_de_campoo_paseo_del_soto_9_34800_aguilar_de_campoo_palencia_aguilar_de_campoo",
+    "nombre": "0502 - Aguilar de Campoo",
+    "direccion": "Paseo del Soto, 9, 34800 - Aguilar de Campoo (Palencia)",
+    "municipio": "Aguilar De Campoo",
+    "provincia": "Palencia",
+    "latitud": 42.788998,
+    "longitud": -4.258028,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0503_banosera_calle_barriadal_13_34829_branosera_palencia_branosera",
+    "nombre": "0503 - Bañosera",
+    "direccion": "Calle Barriadal, 13, 34829 - Brañosera (Palencia)",
+    "municipio": "Brañosera",
+    "provincia": "Palencia",
+    "latitud": 42.936094,
+    "longitud": -4.307096,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "0504_centro_civico_sotopalacios_calle_carrebarriuso_3_09141_sotopalacios_burgos_sotopalacios",
+    "nombre": "0504 - Centro cívico Sotopalacios",
+    "direccion": "Calle Carrebarriuso, 3, 09141 - Sotopalacios (Burgos)",
+    "municipio": "Sotopalacios",
+    "provincia": "Burgos",
+    "latitud": 42.435114,
+    "longitud": -3.681294,
+    "operador": "FENÍE ENERGÍA, SA",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)",
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 4,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "a62_tordesillas_a62_salida_142_tordesillas_valladolid_tordesillas",
+    "nombre": "A62 - Tordesillas",
+    "direccion": "A62 Salida 142  - Tordesillas (VALLADOLID)",
+    "municipio": "Tordesillas",
+    "provincia": "Valladolid",
+    "latitud": 41.542203,
+    "longitud": -4.897237,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)",
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "adv_madrid_adv_madrid_n1_el_tiemblo_avila_el_tiemblo",
+    "nombre": "ADV. MADRID",
+    "direccion": "ADV. MADRID, N1 - El Tiemblo (ÁVILA)",
+    "municipio": "El Tiemblo",
+    "provincia": "Ávila",
+    "latitud": 40.410346,
+    "longitud": -4.496025,
+    "operador": "",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "agencia_de_innovacion_paseo_zorrilla_191_valladolid_valladolid_valladolid",
+    "nombre": "Agencia de Innovación",
+    "direccion": "Paseo Zorrilla 191 - Valladolid (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.618211,
+    "longitud": -4.747904,
+    "operador": "",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "agencia_innovacion_1_pseo_zorrilla_191_2_bajo_47007_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Agencia Innovación 1",
+    "direccion": "Pseo ZORRILLA, 191-2  , BAJO 47007-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.618776,
+    "longitud": -4.747981,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "agencia_innovacion_2_pseo_zorrilla_191_2_bajo_47007_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Agencia Innovación 2",
+    "direccion": "Pseo ZORRILLA, 191-2  , BAJO 47007-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.618773,
+    "longitud": -4.74791,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "aldeamayor_es_valcarce_el_brizo_a_601_km_13_7_47162_aldeamayor_de_san_martin_valladolid_aldeamayor_de_san_martin",
+    "nombre": "Aldeamayor - ES Valcarce – El Brizo",
+    "direccion": "A-601, Km 13,7 - 47162 - Aldeamayor de San Martín (VALLADOLID)",
+    "municipio": "Aldeamayor De San Martín",
+    "provincia": "Valladolid",
+    "latitud": 41.541513,
+    "longitud": -4.658719,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "allende_del_rio_travesia_de_vinalta_1_palencia_palencia_palencia",
+    "nombre": "ALLende del río",
+    "direccion": "Travesia de Viñalta 1 - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.00783,
+    "longitud": -4.540665,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "aparcamiento_el_grande_plaza_de_santa_teresa_s_n_avila_avila_avila",
+    "nombre": "Aparcamiento El Grande",
+    "direccion": "Plaza de Santa Teresa, s/n - Ávila  (ÁVILA)",
+    "municipio": "Ávila",
+    "provincia": "Ávila",
+    "latitud": 40.654211,
+    "longitud": -4.696795,
+    "operador": "TELPARK",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 3,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "area_tudanca_autovia_a_1_km_153_aranda_de_duero_burgos_aranda_de_duero",
+    "nombre": "Area Tudanca",
+    "direccion": "Autovía A-1, km 153 - Aranda de Duero (BURGOS)",
+    "municipio": "Aranda De Duero",
+    "provincia": "Burgos",
+    "latitud": 41.623461,
+    "longitud": -3.687533,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 11,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "arevalo_es_valcarce_poligono_industrial_tierra_de_arevalo_05200_arevalo_avila_arevalo",
+    "nombre": "Arevalo – ES VALCARCE",
+    "direccion": "Polígono Industrial Tierra de Arevalo, 05200 - Arévalo (ÁVILA)",
+    "municipio": "Arévalo",
+    "provincia": "Ávila",
+    "latitud": 41.077996,
+    "longitud": -4.734295,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "autoinsa_ford_segovia_c_navacerrada_7_40006_segovia_segovia_segovia_segovia_segovia",
+    "nombre": "AUTOINSA FORD Segovia",
+    "direccion": "C/ NAVACERRADA, 7 40006-SEGOVIA - SEGOVIA - SEGOVIA (SEGOVIA)",
+    "municipio": "Segovia",
+    "provincia": "Segovia",
+    "latitud": 40.926448,
+    "longitud": -4.112856,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "avenida_comunidad_europea_avenida_comunidad_europea_palencia_palencia_palencia",
+    "nombre": "Avenida Comunidad Europea",
+    "direccion": "Avenida Comunidad Europea - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.00731,
+    "longitud": -4.510549,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayto_villarramiel_1_avda_el_corro_1_34350_villarramiel_palencia_villarramiel_palencia_villarramiel",
+    "nombre": "AYTO VILLARRAMIEL 1",
+    "direccion": "Avda EL CORRO, 1 34350-VILLARRAMIEL - PALENCIA - VILLARRAMIEL (PALENCIA)",
+    "municipio": "Villarramiel",
+    "provincia": "Palencia",
+    "latitud": 42.043614,
+    "longitud": -4.912684,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayto_burgohondo_01_c_castilla_prox8_05113_burgohondo_avila_burgohondo_avila_burgohondo",
+    "nombre": "Ayto. Burgohondo 01",
+    "direccion": "C/ CASTILLA, PROX8 05113-BURGOHONDO - AVILA - BURGOHONDO (ÁVILA)",
+    "municipio": "Burgohondo",
+    "provincia": "Ávila",
+    "latitud": 40.415987,
+    "longitud": -4.78463,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_arevalo_plaza_del_real_12_bajo_arevalo_avila_arevalo",
+    "nombre": "Ayuntamiento de Arévalo",
+    "direccion": "Plaza del Real 12 bajo - Arévalo (ÁVILA)",
+    "municipio": "Arévalo",
+    "provincia": "Ávila",
+    "latitud": 41.064897,
+    "longitud": -4.720315,
+    "operador": "Ayuntamiento de Arévalo",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_barco_de_avila_plaza_de_la_constitucion_n_10_barco_de_avila_avila_barco_de_avila",
+    "nombre": "Ayuntamiento de Barco de Ávila",
+    "direccion": "Plaza de la Constitución, nº  10 - Barco de Ávila (ÁVILA)",
+    "municipio": "Barco De Ávila",
+    "provincia": "Ávila",
+    "latitud": 40.35875,
+    "longitud": -5.523556,
+    "operador": "Ayuntamiento de Barco de Ávila",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_burgohondo_carretera_avila_casavieja_n_31_b_bajo_burgohondo_avila_burgohondo",
+    "nombre": "Ayuntamiento de Burgohondo",
+    "direccion": "Carretera Ávila-Casavieja nº  31-B,  BAJO - Burgohondo (ÁVILA)",
+    "municipio": "Burgohondo",
+    "provincia": "Ávila",
+    "latitud": 40.416528,
+    "longitud": -4.7845,
+    "operador": "",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_candeleda_avenida_aviacion_espanola12_candeleda_avila_candeleda",
+    "nombre": "Ayuntamiento de Candeleda",
+    "direccion": "AVENIDA AVIACIÓN ESPAÑOLA12 - Candeleda (ÁVILA)",
+    "municipio": "Candeleda",
+    "provincia": "Ávila",
+    "latitud": 40.155755,
+    "longitud": -5.242152,
+    "operador": "Ayuntamiento de Candeleda",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_el_oso_plaza_de_la_cosntitucion_s_n_el_oso_avila_el_oso",
+    "nombre": "Ayuntamiento de El Oso",
+    "direccion": "PLAZA DE LA COSNTITUCION S/N - El Oso (ÁVILA)",
+    "municipio": "El Oso",
+    "provincia": "Ávila",
+    "latitud": 40.841097,
+    "longitud": -4.770127,
+    "operador": "Ayuntamiento de El Oso",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_el_tiemblo_avenida_de_madrid_1_el_tiemblo_avila_el_tiemblo",
+    "nombre": "Ayuntamiento de El Tiemblo",
+    "direccion": "Avenida de Madrid 1 - El Tiemblo (ÁVILA)",
+    "municipio": "El Tiemblo",
+    "provincia": "Ávila",
+    "latitud": 40.410346,
+    "longitud": -4.496025,
+    "operador": "Ayuntamiento de El Tiemblo",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_higuera_de_las_duenas_avenida_portugal_9_higuera_de_las_duenas_avila_higuera_de_las_duenas",
+    "nombre": "Ayuntamiento de Higuera de las Dueñas",
+    "direccion": "Avenida Portugal 9 - Higuera de las Dueñas (ÁVILA)",
+    "municipio": "Higuera De Las Dueñas",
+    "provincia": "Ávila",
+    "latitud": 40.241143,
+    "longitud": -4.60213,
+    "operador": "Ayuntamiento de Higuera de las Dueñas",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_las_navas_del_marques_c_luna_38_las_navas_del_marques_avila_las_navas_del_marques",
+    "nombre": "Ayuntamiento de Las Navas del Marqués",
+    "direccion": "C/ Luna 38 - Las Navas del Marqués (ÁVILA)",
+    "municipio": "Las Navas Del Marqués",
+    "provincia": "Ávila",
+    "latitud": 40.602306,
+    "longitud": -4.333889,
+    "operador": "Ayuntamiento de Las Navas del Marqués",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_martiherrero_calle_real_2_frente_a_carretera_avila_canizar_martiherrero_avila_martiherrero",
+    "nombre": "Ayuntamiento de Martiherrero",
+    "direccion": "Calle Real 2 (frente a carretera Ávila-Cañizar) - Martiherrero (ÁVILA)",
+    "municipio": "Martiherrero",
+    "provincia": "Ávila",
+    "latitud": 40.673889,
+    "longitud": -4.778583,
+    "operador": "Ayuntamiento de Martiherrero",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_navarrevisca_carretera_av_913_28_navarrevisca_avila_navarrevisca",
+    "nombre": "Ayuntamiento de Navarrevisca",
+    "direccion": "Carretera AV 913, 28 - Navarrevisca (ÁVILA)",
+    "municipio": "Navarrevisca",
+    "provincia": "Ávila",
+    "latitud": 40.363552,
+    "longitud": -4.891145,
+    "operador": "Ayuntamiento de Navarrevisca",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_san_esteban_del_valle_paseo_de_san_esteban_s_n_san_esteban_del_valle_avila_san_esteban_del_valle",
+    "nombre": "Ayuntamiento de San Esteban del Valle",
+    "direccion": "Paseo de San Esteban s/n - San Esteban del Valle (ÁVILA)",
+    "municipio": "San Esteban Del Valle",
+    "provincia": "Ávila",
+    "latitud": 40.274933,
+    "longitud": -4.982392,
+    "operador": "Ayuntamiento de San Esteban del Valle",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_san_pedro_del_arroyo_calle_calzada_6_san_pedro_del_arroyo_avila_san_pedro_del_arroyo",
+    "nombre": "Ayuntamiento de San Pedro del Arroyo",
+    "direccion": "Calle Calzada, 6 - San Pedro del Arroyo (ÁVILA)",
+    "municipio": "San Pedro Del Arroyo",
+    "provincia": "Ávila",
+    "latitud": 40.801833,
+    "longitud": -4.870028,
+    "operador": "Ayuntamiento de San Pedro del Arroyo",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_santa_maria_del_tietar_av_valle_del_tietar_n_16_santa_maria_del_tietar_avila_santa_maria_del_tietar",
+    "nombre": "Ayuntamiento de Santa María del Tiétar",
+    "direccion": "AV. VALLE DEL TIÉTAR Nº  16 - Santa María del Tiétar (ÁVILA)",
+    "municipio": "Santa María Del Tiétar",
+    "provincia": "Ávila",
+    "latitud": 40.302778,
+    "longitud": -4.553056,
+    "operador": "Ayuntamiento de Santa María del Tiétar",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ayuntamiento_de_tinosillos_calle_laguna_8_tinosillos_avila_tinosillos",
+    "nombre": "Ayuntamiento de Tiñosillos",
+    "direccion": "Calle Laguna 8 - Tiñosillos (ÁVILA)",
+    "municipio": "Tiñosillos",
+    "provincia": "Ávila",
+    "latitud": 40.934578,
+    "longitud": -4.729616,
+    "operador": "Ayuntamiento de Tiñosillos",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "becerro_de_bengoa_c_becerro_de_bengoa_palencia_palencia_palencia",
+    "nombre": "BECERRO DE BENGOA",
+    "direccion": "C/ Becerro de Bengoa - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.009012,
+    "longitud": -4.530841,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "bodega_matarromera_1_ctra_renedo_pesquera_de_duero_km_30_0_bajo_47359_valbuena_de_duero_valbuena_de_duero_valladolid_valbuena_de_duero",
+    "nombre": "BODEGA MATARROMERA 1",
+    "direccion": "Ctra RENEDO - PESQUERA DE DUERO, KM 30,0 , BAJO 47359-VALBUENA DE DUERO - VALBUENA DE DUERO (VALLADOLID)",
+    "municipio": "Valbuena De Duero",
+    "provincia": "Valladolid",
+    "latitud": 41.642668,
+    "longitud": -4.31832,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "bodega_matarromera_2_ctra_renedo_pesquera_de_duero_km_30_0_bajo_47359_valbuena_de_duero_valbuena_de_duero_valladolid_valbuena_de_duero",
+    "nombre": "BODEGA MATARROMERA 2",
+    "direccion": "Ctra RENEDO - PESQUERA DE DUERO, KM 30,0 , BAJO 47359-VALBUENA DE DUERO - VALBUENA DE DUERO (VALLADOLID)",
+    "municipio": "Valbuena De Duero",
+    "provincia": "Valladolid",
+    "latitud": 41.642696,
+    "longitud": -4.318316,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "brazacorta_1_c_san_juan_23_bajo_09490_brazacorta_burgos_brazacorta_burgos_brazacorta",
+    "nombre": "Brazacorta 1",
+    "direccion": "C/ SAN JUAN, 23 , BAJO 09490-BRAZACORTA - BURGOS - BRAZACORTA (BURGOS)",
+    "municipio": "Brazacorta",
+    "provincia": "Burgos",
+    "latitud": 41.717406,
+    "longitud": -3.367256,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "bejar_obispo_zarranz_y_pueyo_60_obispo_zarranz_y_pueyo_60_37700_bejar_salamanca_bejar",
+    "nombre": "Béjar - Obispo Zarranz y Pueyo, 60",
+    "direccion": "Obispo Zarranz y Pueyo, 60. 37700 - Béjar (SALAMANCA)",
+    "municipio": "Béjar",
+    "provincia": "Salamanca",
+    "latitud": 40.388157,
+    "longitud": -5.751917,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "calle_de_la_republica_dominicana_calle_de_la_republica_dominicana_14_palencia_palencia_palencia",
+    "nombre": "Calle de la República Dominicana",
+    "direccion": "Calle de la República Dominicana, 14 - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.028186,
+    "longitud": -4.533875,
+    "operador": "",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "carbadis_e_leclerc_av_e_leclerc_1_carbajosa_de_la_sagrada_salamanca_carbajosa_de_la_sagrada",
+    "nombre": "Carbadis (E. Leclerc)",
+    "direccion": "Av. E. Leclerc, 1 - Carbajosa de la Sagrada (SALAMANCA)",
+    "municipio": "Carbajosa De La Sagrada",
+    "provincia": "Salamanca",
+    "latitud": 40.94692,
+    "longitud": -5.641822,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 4,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "carrefour_segovia_pol_ind_el_cerro_ctra_de_madrid_s_n_segovia_segovia_segovia",
+    "nombre": "Carrefour Segovia",
+    "direccion": "Pol. Ind. El Cerro. Ctra. de Madrid, s/n - Segovia (SEGOVIA)",
+    "municipio": "Segovia",
+    "provincia": "Segovia",
+    "latitud": 40.921133,
+    "longitud": -4.11223,
+    "operador": "Repsol Comercial de Productos Petrolíferos",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "casa_de_indias_c_la_india_prox4_bajo_47007_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Casa de Indias",
+    "direccion": "C/ LA INDIA, PROX4 , BAJO 47007-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.640577,
+    "longitud": -4.733236,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "casa_de_la_reserva_natural_del_valle_de_iruelas_poblado_de_las_cruceras_s_n_el_barraco_avila_el_barraco",
+    "nombre": "Casa de la Reserva Natural del Valle de Iruelas",
+    "direccion": "Poblado de las Cruceras s/n - El Barraco (ÁVILA)",
+    "municipio": "El Barraco",
+    "provincia": "Ávila",
+    "latitud": 40.4202,
+    "longitud": -4.562069,
+    "operador": "Ayuntamiento de El Barraco",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "casa_del_parque_de_sierra_de_gredos_el_risquillo_paraje_el_risquillo_guisando_avila_guisando",
+    "nombre": "Casa del Parque de Sierra de Gredos \"El Risquillo\"",
+    "direccion": "Paraje El Risquillo - Guisando (ÁVILA)",
+    "municipio": "Guisando",
+    "provincia": "Ávila",
+    "latitud": 40.220639,
+    "longitud": -5.143333,
+    "operador": "Ayuntamiento de Guisando",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "casa_del_parque_de_sierra_de_gredos_pinos_cimeros_ctra_de_la_plataforma_km_0_2_hoyos_del_espino_avila_hoyos_del_espino",
+    "nombre": "Casa del Parque de Sierra de Gredos \"Pinos Cimeros\"",
+    "direccion": "Ctra. de la Plataforma, km 0,2 - Hoyos del Espino (ÁVILA)",
+    "municipio": "Hoyos Del Espino",
+    "provincia": "Ávila",
+    "latitud": 40.346444,
+    "longitud": -5.175361,
+    "operador": "Ayuntamiento de Hoyos del Espino",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "casado_del_alisal_c_casado_del_alisal_palencia_palencia_palencia",
+    "nombre": "CASADO DEL ALISAL",
+    "direccion": "C/ Casado del Alisal - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.01119,
+    "longitud": -4.529755,
+    "operador": "FENIE ENERGIA",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "cc_luz_de_castilla_pol_ind_el_cerro_s_n_segovia_segovia_segovia",
+    "nombre": "CC Luz de Castilla",
+    "direccion": "Pol. Ind. El Cerro s/n - Segovia (SEGOVIA)",
+    "municipio": "Segovia",
+    "provincia": "Segovia",
+    "latitud": 40.921111,
+    "longitud": -4.111944,
+    "operador": "INERGEV CITY/IBIL S.A.",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "cc_valderaduey_zamora_cc_valderaduey_av_cardenal_cisneros_s_n_zamora_zamora_zamora",
+    "nombre": "CC Valderaduey Zamora",
+    "direccion": "CC Valderaduey. Av. Cardenal Cisneros, s/n - Zamora (ZAMORA)",
+    "municipio": "Zamora",
+    "provincia": "Zamora",
+    "latitud": 41.515431,
+    "longitud": -5.747546,
+    "operador": "Repsol Comercial de Productos Petrolíferos",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "cdo_covaresa_c_felipe_sanchez_roman_850_bajo_47008_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "CDO Covaresa",
+    "direccion": "C/ FELIPE SANCHEZ ROMAN, 850 , BAJO 47008-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.612368,
+    "longitud": -4.748989,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ceees_geot_carburantes_slu_paseo_ezequiel_gonzalez_25_segovia_segovia_segovia",
+    "nombre": "CEEES - Geot Carburantes SLU",
+    "direccion": "Paseo Ezequiel González, 25 - Segovia (SEGOVIA)",
+    "municipio": "Segovia",
+    "provincia": "Segovia",
+    "latitud": 40.945511,
+    "longitud": -4.121866,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "COMBO - Cable",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 3,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "centro_comercial_las_huertas_avenida_de_madrid_37_palencia_palencia_palencia",
+    "nombre": "Centro Comercial Las Huertas",
+    "direccion": "Avenida de Madrid 37 - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 41.994535,
+    "longitud": -4.515974,
+    "operador": "",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "centro_de_servicios_al_transporte_de_guijuelo_ctra_nacional_630a_s_n_guijuelo_salamanca_guijuelo",
+    "nombre": "CENTRO DE SERVICIOS AL TRANSPORTE DE GUIJUELO",
+    "direccion": "CTRA. NACIONAL 630A S/N - Guijuelo (SALAMANCA)",
+    "municipio": "Guijuelo",
+    "provincia": "Salamanca",
+    "latitud": 40.544167,
+    "longitud": -5.675,
+    "operador": "GMS DE GUIJUELO SL",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 4,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "centro_polivalente_avbda_republica_dominicana_palencia_palencia_palencia",
+    "nombre": "Centro polivalente",
+    "direccion": "Avbda. República Dominicana - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.027799,
+    "longitud": -4.534859,
+    "operador": "Ayuntamiento de Palencia",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "centrolid_avda_euro_s_n_2_bajo_47009_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Centrolid",
+    "direccion": "Avda EURO, S/N 2 , BAJO 47009-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.674223,
+    "longitud": -4.720923,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "cereaduey_calle_francia_33_01_c_francia_35_2_bajo_supe_34004_palencia_palencia_palencia_palencia_palencia",
+    "nombre": "CEREADUEY Calle Francia 33 01",
+    "direccion": "C/ FRANCIA, 35 2  , BAJO , SUPE 34004-PALENCIA - PALENCIA - PALENCIA (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.004539,
+    "longitud": -4.510767,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "cereaduey_calle_francia_33_02_c_francia_35_2_bajo_supe_34004_palencia_palencia_palencia_palencia_palencia",
+    "nombre": "CEREADUEY Calle Francia 33 02",
+    "direccion": "C/ FRANCIA, 35 2  , BAJO , SUPE 34004-PALENCIA - PALENCIA - PALENCIA (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.004559,
+    "longitud": -4.510767,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ciberbiblioteca_c_de_la_nava_n_18_la_adrada_avila_la_adrada",
+    "nombre": "CIBERBIBLIOTECA",
+    "direccion": "C/ DE LA NAVA Nº 18 - La Adrada (ÁVILA)",
+    "municipio": "La Adrada",
+    "provincia": "Ávila",
+    "latitud": 40.302094,
+    "longitud": -4.635461,
+    "operador": "ELECTROMAPS",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "cuellar_es_el_surtidor_carretera_valladolid_km34_40200_cuellar_segovia_cuellar",
+    "nombre": "Cuellar - ES El Surtidor",
+    "direccion": "Carretera Valladolid, km34 40200 - Cuéllar (SEGOVIA)",
+    "municipio": "Cuéllar",
+    "provincia": "Segovia",
+    "latitud": 41.405524,
+    "longitud": -4.326788,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "doctrinos_c_doctrinos_4_valladolid_valladolid_valladolid",
+    "nombre": "Doctrinos",
+    "direccion": "C/ Doctrinos, 4 - Valladolid (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.649336,
+    "longitud": -4.72975,
+    "operador": "",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 4,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "e_s_avia_adenor_encinas_de_abajo_ctra_n501_km_77_1_37893_encinas_de_abajo_salamanca_encinas_de_abajo",
+    "nombre": "E.S. AVIA ADENOR ENCINAS DE ABAJO",
+    "direccion": "Ctra. N501, Km 77,1 37893 - Encinas de Abajo (SALAMANCA)",
+    "municipio": "Encinas De Abajo",
+    "provincia": "Salamanca",
+    "latitud": 40.932001,
+    "longitud": -5.466975,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "e_s_avia_aranda_de_duero_calle_bemposta_97_09400_aranda_de_duero_burgos_aranda_de_duero",
+    "nombre": "E.S. AVIA Aranda de Duero",
+    "direccion": "Calle Bemposta, 97 09400 - Aranda de Duero (BURGOS)",
+    "municipio": "Aranda De Duero",
+    "provincia": "Burgos",
+    "latitud": 41.670602,
+    "longitud": -3.707329,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "e_s_avia_castillo_benavente_av_de_las_americas_7_49600_benavente_zamora_benavente",
+    "nombre": "E.S. AVIA CASTILLO BENAVENTE",
+    "direccion": "Av. de las Américas, 7 49600 - Benavente (ZAMORA)",
+    "municipio": "Benavente",
+    "provincia": "Zamora",
+    "latitud": 42.003332,
+    "longitud": -5.660291,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "e_s_avia_vista_alegre_cc_el_mirador_carretera_santander_2_09006_burgos_burgos_burgos",
+    "nombre": "E.S. AVIA VISTA ALEGRE",
+    "direccion": "CC El Mirador – Carretera Santander, 2 09006 - Burgos (BURGOS)",
+    "municipio": "Burgos",
+    "provincia": "Burgos",
+    "latitud": 42.358563,
+    "longitud": -3.694062,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "e_s_el_pastor_avia_c_andalucia_180_bis_34003_palencia_palencia_palencia_palencia_palencia",
+    "nombre": "E.S. El Pastor - AVIA",
+    "direccion": "C/ ANDALUCIA, 180-BIS 34003-PALENCIA - PALENCIA - PALENCIA (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 41.990766,
+    "longitud": -4.511121,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "e_s_valcarce_c_vendimia_2_aranda_de_duero_burgos_aranda_de_duero",
+    "nombre": "E.S. VALCARCE",
+    "direccion": "C/ Vendimia, 2 - Aranda De Duero (BURGOS)",
+    "municipio": "Aranda De Duero",
+    "provincia": "Burgos",
+    "latitud": 41.65409,
+    "longitud": -3.698766,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "COMBO - Cable",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 3,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "e_s_valcarce_c_vendimia_3_aranda_de_duero_burgos_aranda_de_duero",
+    "nombre": "E.S. VALCARCE",
+    "direccion": "C/ Vendimia, 3 - Aranda De Duero (BURGOS)",
+    "municipio": "Aranda De Duero",
+    "provincia": "Burgos",
+    "latitud": 41.65412,
+    "longitud": -3.698796,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "COMBO - Cable",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 3,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "es_alhandiga_gestion_y_servicios_s_l_ctra_madrid_n_501_km_84_37181_calvarrasa_de_abajo_salamanca_calvarrasa_de_abajo",
+    "nombre": "ES Alhandiga Gestión y Servicios S.L.",
+    "direccion": "Ctra Madrid (N-501) Km 84 37181 - Calvarrasa de Abajo (SALAMANCA)",
+    "municipio": "Calvarrasa De Abajo",
+    "provincia": "Salamanca",
+    "latitud": 40.945756,
+    "longitud": -5.554553,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "es_la_portela_valcarce_carretera_n_vi_km_418_24524_la_portela_de_valcarce_leon_la_portela_de_valcarce",
+    "nombre": "ES La Portela - VALCARCE",
+    "direccion": "Carretera N-VI, km 418. 24524 - La Portela de Valcarce (LEÓN)",
+    "municipio": "La Portela De Valcarce",
+    "provincia": "León",
+    "latitud": 42.659191,
+    "longitud": -6.914013,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "estacion_de_autobuses_segovia_plza_de_la_estacion_de_autobuses_segovia_segovia_segovia",
+    "nombre": "Estación de autobuses Segovia",
+    "direccion": "Plza. de la Estación de Autobuses - Segovia (SEGOVIA)",
+    "municipio": "Segovia",
+    "provincia": "Segovia",
+    "latitud": 40.944714,
+    "longitud": -4.121772,
+    "operador": "Repsol Comercial de Productos Petrolíferos",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "estepar_es_valcarce_autovia_a_62_burgos_palencia_salida_21_09230_estepar_burgos_estepar",
+    "nombre": "Estepar – ES Valcarce",
+    "direccion": "Autovía A-62 Burgos-Palencia, salida 21 09230 - Estepar (BURGOS)",
+    "municipio": "Estepar",
+    "provincia": "Burgos",
+    "latitud": 42.275446,
+    "longitud": -3.896919,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "feria_de_muestras_c_ramon_pradera_valladolid_valladolid_valladolid",
+    "nombre": "Feria de Muestras",
+    "direccion": "C/ Ramón Pradera - Valladolid (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.656569,
+    "longitud": -4.737886,
+    "operador": "",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "feria_muestras_avda_ramon_pradera_prox5_bajo_1_47009_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Feria Muestras",
+    "direccion": "Avda RAMON PRADERA, PROX5 , BAJO , 1 47009-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.655851,
+    "longitud": -4.737783,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "fray_luis_de_leon_c_fray_luis_de_leon_29_leon_leon_leon",
+    "nombre": "Fray Luis de León",
+    "direccion": "C/ Fray Luis de León, 29 - León (LEÓN)",
+    "municipio": "León",
+    "provincia": "León",
+    "latitud": 42.590931,
+    "longitud": -5.568733,
+    "operador": "Senae Energy",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "galp_arevalo_autovia_a6_km_124_arevalo_avila_arevalo",
+    "nombre": "Galp Arévalo",
+    "direccion": "Autovia A6 km 124 - Arévalo (ÁVILA)",
+    "municipio": "Arévalo",
+    "provincia": "Ávila",
+    "latitud": 41.053032,
+    "longitud": -4.698921,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 6,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "golmayo_mcdonalds_centro_comercial_camaretas_42190_golmayo_soria_golmayo",
+    "nombre": "Golmayo - McDonalds",
+    "direccion": "Centro Comercial Camaretas 42190 - Golmayo (SORIA)",
+    "municipio": "Golmayo",
+    "provincia": "Soria",
+    "latitud": 41.773097,
+    "longitud": -2.499592,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "herrera_de_pisuerga_avenida_eusebio_salvador_59_plaza_de_ganado_herrera_de_pisuerga_palencia_herrera_de_pisuerga",
+    "nombre": "Herrera de Pisuerga",
+    "direccion": "Avenida Eusebio Salvador, 59 (Plaza de Ganado) - Herrera de Pisuerga (PALENCIA)",
+    "municipio": "Herrera De Pisuerga",
+    "provincia": "Palencia",
+    "latitud": 42.592425,
+    "longitud": -4.330742,
+    "operador": "",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "hospital_de_burgos_1_c_islas_baleares_3_09006_burgos_burgos_burgos_burgos_burgos",
+    "nombre": "Hospital de Burgos 1",
+    "direccion": "C/ ISLAS BALEARES, 3 09006-BURGOS - BURGOS - BURGOS (BURGOS)",
+    "municipio": "Burgos",
+    "provincia": "Burgos",
+    "latitud": 42.363036,
+    "longitud": -3.685098,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "hospital_de_burgos_2_c_islas_baleares_3_09006_burgos_burgos_burgos_burgos_burgos",
+    "nombre": "Hospital de Burgos 2",
+    "direccion": "C/ ISLAS BALEARES, 3 09006-BURGOS - BURGOS - BURGOS (BURGOS)",
+    "municipio": "Burgos",
+    "provincia": "Burgos",
+    "latitud": 42.362147,
+    "longitud": -3.687015,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "hotel_el_molino_n_i_km_306_09280_pancorbo_pancorbo_burgos_pancorbo",
+    "nombre": "Hotel El Molino",
+    "direccion": "N-I, km 306, 09280 Pancorbo - Pancorbo (BURGOS)",
+    "municipio": "Pancorbo",
+    "provincia": "Burgos",
+    "latitud": 42.651585,
+    "longitud": -3.085018,
+    "operador": "Cargacoches",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "hotel_restaurante_rya_plaza_san_antonio_7_boceguillas_segovia_boceguillas",
+    "nombre": "Hotel Restaurante Rya",
+    "direccion": "Plaza San Antonio, 7 - Boceguillas (SEGOVIA)",
+    "municipio": "Boceguillas",
+    "provincia": "Segovia",
+    "latitud": 41.332414,
+    "longitud": -3.634874,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "COMBO - Cable",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "hotel_tudanca_miranda_de_ebro_carretera_nacional_i_km_318_miranda_de_ebro_burgos_miranda_de_ebro",
+    "nombre": "HOTEL TUDANCA-MIRANDA DE EBRO",
+    "direccion": "Carretera Nacional I, km 318  - Miranda de Ebro (BURGOS)",
+    "municipio": "Miranda De Ebro",
+    "provincia": "Burgos",
+    "latitud": 42.688583,
+    "longitud": -2.953472,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "hotel_venta_juanilla_n_i_km_99_40590_santo_tome_del_puerto_santo_tome_del_puerto_segovia_santo_tome_del_puerto",
+    "nombre": "Hotel Venta Juanilla",
+    "direccion": "N-I, Km 99, 40590 Santo Tomé del Puerto - Santo Tomé del Puerto (SEGOVIA)",
+    "municipio": "Santo Tomé Del Puerto",
+    "provincia": "Segovia",
+    "latitud": 41.193767,
+    "longitud": -3.583206,
+    "operador": "Cargacoches",
+    "tipoConector": [
+      "Mennekes (Type 2)",
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ikea_valladolid_calle_me_falta_un_tornillo_n_5_parking_subterraneo_ikea_arroyo_de_la_encomienda_valladolid_arroyo_de_la_encomienda",
+    "nombre": "IKEA Valladolid",
+    "direccion": "Calle Me falta un Tornillo Nº 5, (Parking Subterráneo IKEA) - Arroyo de la Encomienda (VALLADOLID)",
+    "municipio": "Arroyo De La Encomienda",
+    "provincia": "Valladolid",
+    "latitud": 41.627462,
+    "longitud": -4.788026,
+    "operador": "",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 32,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ikea_rio_shopping_calle_me_falta_un_tornillo_3_arrollo_de_la_encomienda_valladolid_arrollo_de_la_encomienda",
+    "nombre": "IKEA-RIO SHOPPING",
+    "direccion": "Calle Me Falta un Tornillo, 3 - Arrollo de la Encomienda (VALLADOLID)",
+    "municipio": "Arrollo De La Encomienda",
+    "provincia": "Valladolid",
+    "latitud": 41.629871,
+    "longitud": -4.787193,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 8,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "independencia_av_independencia_5_7_leon_leon_leon",
+    "nombre": "Independencia.",
+    "direccion": "Av. Independencia, 5-7 - León (LEÓN)",
+    "municipio": "León",
+    "provincia": "León",
+    "latitud": 42.597169,
+    "longitud": -5.571681,
+    "operador": "Senae Energy",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "lhl0001_calle_altos_de_nava_s_n_24001_leon_leon_leon_leon",
+    "nombre": "LHL0001",
+    "direccion": "Calle Altos de Nava, S/N, 24001 León - León (León)",
+    "municipio": "León",
+    "provincia": "León",
+    "latitud": 42.617229,
+    "longitud": -5.572965,
+    "operador": "EMPARK APARCAMIENTOS Y SERVICIOS S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "lhl0002_calle_altos_de_nava_s_n_24001_leon_leon_leon_leon",
+    "nombre": "LHL0002",
+    "direccion": "Calle Altos de Nava, S/N, 24001 León - León (León)",
+    "municipio": "León",
+    "provincia": "León",
+    "latitud": 42.617229,
+    "longitud": -5.572965,
+    "operador": "EMPARK APARCAMIENTOS Y SERVICIOS S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "lhl0003_calle_altos_de_nava_s_n_24001_leon_leon_leon_leon",
+    "nombre": "LHL0003",
+    "direccion": "Calle Altos de Nava, S/N, 24001 León - León (León)",
+    "municipio": "León",
+    "provincia": "León",
+    "latitud": 42.617229,
+    "longitud": -5.572965,
+    "operador": "EMPARK APARCAMIENTOS Y SERVICIOS S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "lienzo_norte_avenida_de_madrid_102_05001_avila_avila_avila",
+    "nombre": "Lienzo Norte",
+    "direccion": "Avenida de Madrid, 102, 05001 - Ávila  (ÁVILA)",
+    "municipio": "Ávila",
+    "provincia": "Ávila",
+    "latitud": 40.659985,
+    "longitud": -4.705561,
+    "operador": "Fenie Energía",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "lola_de_la_fuente_c_lola_de_la_fuente_palencia_palencia_palencia",
+    "nombre": "LOLA DE LA FUENTE",
+    "direccion": "C/ Lola de la Fuente - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.01294,
+    "longitud": -4.516206,
+    "operador": "Ayuntamiento de Palencia",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "maria_de_molina_13_1_c_maria_de_molina_13_bis_47001_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "MARÍA DE MOLINA 13-1",
+    "direccion": "C/ MARIA DE MOLINA, 13-BIS 47001-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.64822,
+    "longitud": -4.730014,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "maria_de_molina_13_2_c_maria_de_molina_13_bis_47001_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "MARÍA DE MOLINA 13-2",
+    "direccion": "C/ MARIA DE MOLINA, 13-BIS 47001-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.648367,
+    "longitud": -4.73006,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "mcdonalds_calle_palillos_calle_palillos_s_n_47012_valladolid_valladolid_valladolid",
+    "nombre": "McDonalds – Calle Palillos",
+    "direccion": "Calle Palillos, s/n,  47012 - Valladolid (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.629352,
+    "longitud": -4.710149,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "miranda_de_ebro_leclerc_cc_las_californias_ctra_bilbao_s_n_09200_miranda_de_ebro_burgos_miranda_de_ebro",
+    "nombre": "Miranda de Ebro - LECLERC",
+    "direccion": "CC Las Californias - Ctra. Bilbao, s/n 09200 - Miranda de Ebro (BURGOS)",
+    "municipio": "Miranda De Ebro",
+    "provincia": "Burgos",
+    "latitud": 42.694788,
+    "longitud": -2.953716,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "museo_de_la_ciencia_avda_salamanca_59_bajo_1_47014_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Museo de la ciencia",
+    "direccion": "Avda SALAMANCA, 59 , BAJO , 1 47014-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.638195,
+    "longitud": -4.746001,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "museo_del_agua_c_museo_del_agua_palencia_palencia_palencia",
+    "nombre": "MUSEO DEL AGUA",
+    "direccion": "C/ Museo del agua - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.00782,
+    "longitud": -4.540679,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "naturavila_carretera_antigua_de_cebreros_0_avila_avila_avila",
+    "nombre": "Naturávila",
+    "direccion": "Carretera Antigua de Cebreros 0 - Ávila (ÁVILA)",
+    "municipio": "Ávila",
+    "provincia": "Ávila",
+    "latitud": 40.630476,
+    "longitud": -4.646932,
+    "operador": "Naturávila",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ord0001_av_ordono_ii_39_24001_leon_leon_leon_leon",
+    "nombre": "ORD0001",
+    "direccion": "Av. Ordoño II, 39, 24001 León - León (León)",
+    "municipio": "León",
+    "provincia": "León",
+    "latitud": 42.596557,
+    "longitud": -5.579213,
+    "operador": "EMPARK APARCAMIENTOS Y SERVICIOS S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ord0002_av_ordono_ii_39_24001_leon_leon_leon_leon",
+    "nombre": "ORD0002",
+    "direccion": "Av. Ordoño II, 39, 24001 León - León (León)",
+    "municipio": "León",
+    "provincia": "León",
+    "latitud": 42.596557,
+    "longitud": -5.579212,
+    "operador": "EMPARK APARCAMIENTOS Y SERVICIOS S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "ord0003_av_ordono_ii_39_24001_leon_leon_leon_leon",
+    "nombre": "ORD0003",
+    "direccion": "Av. Ordoño II, 39, 24001 León - León (León)",
+    "municipio": "León",
+    "provincia": "León",
+    "latitud": 42.596557,
+    "longitud": -5.579212,
+    "operador": "EMPARK APARCAMIENTOS Y SERVICIOS S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "parkia_acueducto_avenida_del_acueducto_s_n_segovia_segovia_segovia",
+    "nombre": "Parkia - Acueducto",
+    "direccion": "Avenida del Acueducto, S/N, - Segovia (SEGOVIA)",
+    "municipio": "Segovia",
+    "provincia": "Segovia",
+    "latitud": 40.94551,
+    "longitud": -4.121192,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "parkia_campillo_plaza_del_campillo_salamanca_salamanca_salamanca",
+    "nombre": "Parkia - Campillo",
+    "direccion": "Plaza del Campillo - Salamanca (SALAMANCA)",
+    "municipio": "Salamanca",
+    "provincia": "Salamanca",
+    "latitud": 40.968967,
+    "longitud": -5.661471,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "parkia_hospital_stma_trinidad_avenida_de_villamayor_1_salamanca_salamanca_salamanca",
+    "nombre": "Parkia - Hospital Stma. Trinidad",
+    "direccion": "Avenida de Villamayor, 1 - Salamanca (SALAMANCA)",
+    "municipio": "Salamanca",
+    "provincia": "Salamanca",
+    "latitud": 40.967469,
+    "longitud": -5.669022,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "parkia_reyes_de_espana_av_de_los_reyes_de_espana_salamanca_salamanca_salamanca",
+    "nombre": "Parkia - Reyes de España",
+    "direccion": "Av. de los Reyes de España - Salamanca (SALAMANCA)",
+    "municipio": "Salamanca",
+    "provincia": "Salamanca",
+    "latitud": 40.957455,
+    "longitud": -5.665631,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "parking_municipal_de_guijuelo_plaza_mayor_3_guijuelo_salamanca_guijuelo",
+    "nombre": "PARKING MUNICIPAL DE GUIJUELO",
+    "direccion": "PLAZA MAYOR, 3  - Guijuelo (SALAMANCA)",
+    "municipio": "Guijuelo",
+    "provincia": "Salamanca",
+    "latitud": 40.550556,
+    "longitud": -5.671667,
+    "operador": "GMS DE GUIJUELO SL",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "parque_comercial_arambol_avenida_brasilia_5_34004_palencia_palencia_palencia",
+    "nombre": "Parque Comercial Arambol",
+    "direccion": "Avenida Brasilia, 5 34004 - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.012667,
+    "longitud": -4.518778,
+    "operador": "",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "pedrajas_de_san_esteban_c_pinar_n_2_pedrajas_de_san_esteban_valladolid_pedrajas_de_san_esteban",
+    "nombre": "PEDRAJAS DE SAN ESTEBAN",
+    "direccion": "C/ Pinar nº 2 - Pedrajas de San Esteban (VALLADOLID)",
+    "municipio": "Pedrajas De San Esteban",
+    "provincia": "Valladolid",
+    "latitud": 41.337581,
+    "longitud": -4.582463,
+    "operador": "Iberdrola",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "peregrinos_av_peregrinos_1_leon_leon_leon",
+    "nombre": "Peregrinos.",
+    "direccion": "Av. Peregrinos, 1 - León. (LEÓN)",
+    "municipio": "León.",
+    "provincia": "León",
+    "latitud": 42.603325,
+    "longitud": -5.579994,
+    "operador": "Senae Energy",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "pl_milenio_exterior_1_c_francesco_scrimieri_3_1_bajo_47014_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Pl. Milenio exterior 1",
+    "direccion": "C/ FRANCESCO SCRIMIERI, 3-1  , BAJO 47014-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.648734,
+    "longitud": -4.736001,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "pl_milenio_exterior_2_c_francesco_scrimieri_3_1_bajo_47014_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Pl. Milenio exterior 2",
+    "direccion": "C/ FRANCESCO SCRIMIERI, 3-1  , BAJO 47014-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.648764,
+    "longitud": -4.736096,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "pl_milenio_parking_int_1_c_francesco_scrimieri_3_1_sotano1_47014_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Pl. Milenio parking int. 1",
+    "direccion": "C/ FRANCESCO SCRIMIERI, 3-1  , SOTANO1 47014-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.648947,
+    "longitud": -4.735636,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "pl_milenio_parking_int_2_c_francesco_scrimieri_3_1_sotano1_47014_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Pl. Milenio parking int. 2",
+    "direccion": "C/ FRANCESCO SCRIMIERI, 3-1  , SOTANO1 47014-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.648903,
+    "longitud": -4.735524,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "plaza_de_zurradores_plaza_de_zurradores_palencia_palencia_palencia",
+    "nombre": "Plaza de Zurradores",
+    "direccion": "Plaza de Zurradores - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.00873,
+    "longitud": -4.533387,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "plaza_del_milenio_exterior_c_de_francesco_scrimieri_3_47014_valladolid_valladolid_valladolid",
+    "nombre": "Plaza del Milenio Exterior",
+    "direccion": "C/ de Francesco Scrimieri, 3, 47014 - Valladolid (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.648873,
+    "longitud": -4.736067,
+    "operador": "",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "plaza_mayor_plaza_mayor_palencia_palencia_palencia",
+    "nombre": "PLAZA MAYOR",
+    "direccion": "Plaza Mayor - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.010717,
+    "longitud": -4.532057,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "plaza_mayor_1_plza_mayor_1_49840_vezdemarban_zamora_vezdemarban_zamora_vezdemarban",
+    "nombre": "Plaza Mayor 1",
+    "direccion": "Plza MAYOR, 1 49840-VEZDEMARBAN - ZAMORA - VEZDEMARBAN (ZAMORA)",
+    "municipio": "Vezdemarban",
+    "provincia": "Zamora",
+    "latitud": 41.654822,
+    "longitud": -5.365855,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "plaza_zurradores_plaza_zurradores_palencia_palencia_palencia",
+    "nombre": "PLAZA ZURRADORES",
+    "direccion": "Plaza Zurradores - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.008625,
+    "longitud": -4.533353,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "plazoleta_de_la_sal_plazoleta_de_la_sal_palencia_palencia_palencia",
+    "nombre": "Plazoleta de la Sal",
+    "direccion": "Plazoleta de la Sal - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.01066,
+    "longitud": -4.532353,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "poligono_industrial_orbigo_01_ctra_n_120_km_33_5_24286_hospital_de_orbigo_leon_hospital_de_orbigo_leon_hospital_de_orbigo",
+    "nombre": "POLIGONO INDUSTRIAL ORBIGO-01",
+    "direccion": "Ctra N-120, KM 33,5 24286-HOSPITAL DE ORBIGO - LEON - HOSPITAL DE ORBIGO (LEÓN)",
+    "municipio": "Hospital De Orbigo",
+    "provincia": "León",
+    "latitud": 42.461902,
+    "longitud": -5.868871,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "poligono_industrial_orbigo_02_ctra_n_120_km_33_5_24286_hospital_de_orbigo_leon_hospital_de_orbigo_leon_hospital_de_orbigo",
+    "nombre": "POLIGONO INDUSTRIAL ORBIGO-02",
+    "direccion": "Ctra N-120, KM 33,5 24286-HOSPITAL DE ORBIGO - LEON - HOSPITAL DE ORBIGO (LEÓN)",
+    "municipio": "Hospital De Orbigo",
+    "provincia": "León",
+    "latitud": 42.461936,
+    "longitud": -5.86892,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "poligono_industrial_avda_comunidad_europea_palencia_palencia_palencia",
+    "nombre": "Polígono Industrial",
+    "direccion": "Avda.  Comunidad Europea - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.007363,
+    "longitud": -4.510479,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "poligono_san_cristobal_c_galena_48_valladolid_valladolid_valladolid",
+    "nombre": "Polígono San Cristóbal",
+    "direccion": "C/ Galena 48 - Valladolid (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.616591,
+    "longitud": -4.706387,
+    "operador": "",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "prve_jose_carlos_n_630_37773_la_cabeza_de_bejar_salamanca_la_cabeza_de_bejar",
+    "nombre": "PRVE José Carlos",
+    "direccion": "N-630, 37773 - La Cabeza de Béjar (Salamanca)",
+    "municipio": "La Cabeza De Béjar",
+    "provincia": "Salamanca",
+    "latitud": 40.490242,
+    "longitud": -5.676969,
+    "operador": "Wenea",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "prve_la_vasca_crta_burgos_portugal_km_55_5_34250_quintana_del_puente_palencia_quintana_del_puente",
+    "nombre": "PRVE La Vasca",
+    "direccion": "Crta. Burgos - Portugal, Km. 55,5, 34250 - Quintana del Puente  (Palencia)",
+    "municipio": "Quintana Del Puente",
+    "provincia": "Palencia",
+    "latitud": 42.084742,
+    "longitud": -4.209492,
+    "operador": "Wenea",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "prve_maragato_crta_madrid_coruna_km_326_n_386_24700_astorga_leon_astorga",
+    "nombre": "PRVE Maragato",
+    "direccion": "Crta. Madrid-Coruña , KM 326 N°386, 24700 - Astorga (León)",
+    "municipio": "Astorga",
+    "provincia": "León",
+    "latitud": 42.464999,
+    "longitud": -6.073377,
+    "operador": "Wenea",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "prve_mirasierra_autovia_a1_salida_99_santo_tome_del_puerto_40590_santo_tome_del_puerto_segovia_santo_tome_del_puerto",
+    "nombre": "PRVE Mirasierra",
+    "direccion": "Autovía A1, Salida 99. Santo Tomé del Puerto, 40590 - Santo Tomé del Puerto (Segovia)",
+    "municipio": "Santo Tomé Del Puerto",
+    "provincia": "Segovia",
+    "latitud": 41.188229,
+    "longitud": -3.583324,
+    "operador": "Wenea",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "prve_palacios_de_goda_autovia_del_noroeste_km_135_05215_palacios_de_goda_avila_palacios_de_goda",
+    "nombre": "PRVE Palacios de Goda",
+    "direccion": "Autovía del Noroeste, Km. 135, 05215  - Palacios de Goda  (Ávila)",
+    "municipio": "Palacios De Goda",
+    "provincia": "Ávila",
+    "latitud": 41.13253,
+    "longitud": -4.777463,
+    "operador": "Wenea",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "prve_terradillos_paseo_pte_37190_el_encinar_terradillos_salamanca_terradillos",
+    "nombre": "PRVE Terradillos",
+    "direccion": "Paseo Pte., 37190 El Encinar - Terradillos (Salamanca)",
+    "municipio": "Terradillos",
+    "provincia": "Salamanca",
+    "latitud": 40.880236,
+    "longitud": -5.582498,
+    "operador": "Wenea",
+    "tipoConector": [
+      "Mennekes (Type sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "prve_torremar_ctra_lodares_42248_lodares_medinaceli_soria_medinaceli",
+    "nombre": "PRVE Torremar",
+    "direccion": "Ctra. Lodares, 42248 Lodares - Medinaceli (Soria)",
+    "municipio": "Medinaceli",
+    "provincia": "Soria",
+    "latitud": 41.189312,
+    "longitud": -2.401307,
+    "operador": "Wenea",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "puebla_de_sanabria_cobreros_a52_salida_79_85_carr_nacional_525_km_84_cobreros_zamora_cobreros",
+    "nombre": "Puebla de Sanabria/ COBREROS",
+    "direccion": "A52 SALIDA 79/ 85-Carr. Nacional 525,km 84.  - Cobreros (ZAMORA)",
+    "municipio": "Cobreros",
+    "provincia": "Zamora",
+    "latitud": 42.061141,
+    "longitud": -6.642669,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 5,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "puerta_de_la_montana_eess_puerta_de_la_montana_a67_salida_94_alar_del_rey_palencia_alar_del_rey",
+    "nombre": "Puerta de la Montaña",
+    "direccion": "EESS PUERTA DE LA MONTAÑA - A67 SALIDA 94 - Alar del Rey (PALENCIA)",
+    "municipio": "Alar Del Rey",
+    "provincia": "Palencia",
+    "latitud": 42.717789,
+    "longitud": -4.291774,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 6,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "repostar_7_parcela_1_1_poligono_industrial_calle_del_rio_duero_11_avila_avila_avila",
+    "nombre": "Repostar 7",
+    "direccion": "Parcela 1-1 Polígono Industrial, Calle del Río Duero, 11 - Ávila (ÁVILA)",
+    "municipio": "Ávila",
+    "provincia": "Ávila",
+    "latitud": 40.664743,
+    "longitud": -4.679473,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "COMBO - Cable",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 3,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "repsol_avda_asturias_av_de_asturias_38_palencia_palencia_palencia",
+    "nombre": "Repsol, Avda. Asturias",
+    "direccion": "Av. de Asturias, 38 - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.025748,
+    "longitud": -4.548834,
+    "operador": "Repsol Comercial de Productos Petrolíferos",
+    "tipoConector": [
+      "Mennekes (Type 2)",
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "repsol_cardenajimeno_ctra_n_120_logrono_vigo_km_106_cardenajimeno_burgos_cardenajimeno",
+    "nombre": "Repsol, Cardeñajimeno",
+    "direccion": "Ctra. N-120 (Logroño-Vigo), KM 106 - Cardeñajimeno (BURGOS)",
+    "municipio": "Cardeñajimeno",
+    "provincia": "Burgos",
+    "latitud": 42.341296,
+    "longitud": -3.612233,
+    "operador": "Repsol Comercial de Productos Petrolíferos",
+    "tipoConector": [
+      "Mennekes (Type 2)",
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "repsol_valladolid_c_camino_viejo_de_simancas_46_valladolid_valladolid_valladolid",
+    "nombre": "Repsol, Valladolid",
+    "direccion": "C/ Camino Viejo de Simancas, 46 - Valladolid (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.621506,
+    "longitud": -4.756304,
+    "operador": "Repsol Comercial de Productos Petrolíferos",
+    "tipoConector": [
+      "Mennekes (Type 2)",
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "salamanca_paseo_de_la_estacion_11_paseo_de_la_estacion_11_37004_salamanca_salamanca_salamanca",
+    "nombre": "Salamanca - Paseo de la Estación, 11",
+    "direccion": "Paseo de la Estación, 11 37004 - Salamanca (SALAMANCA)",
+    "municipio": "Salamanca",
+    "provincia": "Salamanca",
+    "latitud": 40.96916,
+    "longitud": -5.656893,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "salamanca_paseo_del_rector_esperabe_16_18_paseo_del_rector_esperabe_16_18_37008_salamanca_salamanca_salamanca",
+    "nombre": "Salamanca - Paseo del Rector Esperabé, 16-18",
+    "direccion": "Paseo del Rector Esperabé, 16-18  37008 - Salamanca (SALAMANCA)",
+    "municipio": "Salamanca",
+    "provincia": "Salamanca",
+    "latitud": 40.958989,
+    "longitud": -5.665279,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "san_agustin_c_san_agustin_1_1_bajo_47003_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "San Agustín",
+    "direccion": "C/ SAN AGUSTIN, 1-1  , BAJO 47003-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.655772,
+    "longitud": -4.731015,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "san_agustin_c_san_agustin_2_leon_leon_leon",
+    "nombre": "San Agustín.",
+    "direccion": "C/ San Agustín, 2. - León. (LEÓN)",
+    "municipio": "León.",
+    "provincia": "León",
+    "latitud": 42.598769,
+    "longitud": -5.574236,
+    "operador": "Senae Energy",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "san_cristobal_c_plata_41_1_bajo_99_47012_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "San Cristóbal",
+    "direccion": "C/ PLATA, 41-1  , BAJO , 99 47012-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.616332,
+    "longitud": -4.705924,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "san_francisco_plaza_jardin_de_san_francisco_s_n_leon_leon_leon",
+    "nombre": "San Francisco.",
+    "direccion": "Plaza Jardín de San Francisco s/n. - León. (LEÓN)",
+    "municipio": "León.",
+    "provincia": "León",
+    "latitud": 42.594361,
+    "longitud": -5.570831,
+    "operador": "Senae Energy",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "santa_colomba_de_somoza_1_c_antonio_perez_crespo_67_24722_santa_colomba_de_somoza_leon_santa_colomba_de_somoza_leon_santa_colomba_de_somoza",
+    "nombre": "Santa Colomba de Somoza 1",
+    "direccion": "C/ ANTONIO PÉREZ CRESPO, 67 24722-SANTA COLOMBA DE SOMOZA - LEON - SANTA COLOMBA DE SOMOZA (LEÓN)",
+    "municipio": "Santa Colomba De Somoza",
+    "provincia": "León",
+    "latitud": 42.444233,
+    "longitud": -6.242184,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "sarracin_1_dir_burgos_autovia_a1_km_227_sarracin_burgos_sarracin",
+    "nombre": "SARRACÍN 1-Dir. Burgos",
+    "direccion": "Autovia A1 km 227 - Sarracín (BURGOS)",
+    "municipio": "Sarracín",
+    "provincia": "Burgos",
+    "latitud": 42.245823,
+    "longitud": -3.702886,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 6,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "sarracin_2_dir_madrid_a1_km_228_sarracin_burgos_sarracin",
+    "nombre": "SARRACÍN 2- Dir Madrid",
+    "direccion": "A1 km 228  - Sarracín (BURGOS)",
+    "municipio": "Sarracín",
+    "provincia": "Burgos",
+    "latitud": 42.244933,
+    "longitud": -3.7064,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)",
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)"
+    ],
+    "numeroPuntosCarga": 6,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "segovia_hotel_candido_avenida_gerardo_diego_s_n_40004_segovia_segovia_segovia_segovia",
+    "nombre": "Segovia – Hotel Cándido",
+    "direccion": "Avenida Gerardo Diego s/n,  40004 Segovia - Segovia (SEGOVIA)",
+    "municipio": "Segovia",
+    "provincia": "Segovia",
+    "latitud": 40.935026,
+    "longitud": -4.101716,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "sg_rest_el_riscal_01_1_ctra_segovia_33_bar_40270_carbonero_el_mayor_segovia_carbonero_el_mayor_segovia_carbonero_el_mayor",
+    "nombre": "SG-REST. EL RISCAL-01-1",
+    "direccion": "Ctra SEGOVIA, 33 , BAR 40270-CARBONERO EL MAYOR - SEGOVIA - CARBONERO EL MAYOR (SEGOVIA)",
+    "municipio": "Carbonero El Mayor",
+    "provincia": "Segovia",
+    "latitud": 41.118435,
+    "longitud": -4.262797,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "sg_rest_el_riscal_01_2_ctra_segovia_33_bar_40270_carbonero_el_mayor_segovia_carbonero_el_mayor_segovia_carbonero_el_mayor",
+    "nombre": "SG-REST. EL RISCAL-01-2",
+    "direccion": "Ctra SEGOVIA, 33 , BAR 40270-CARBONERO EL MAYOR - SEGOVIA - CARBONERO EL MAYOR (SEGOVIA)",
+    "municipio": "Carbonero El Mayor",
+    "provincia": "Segovia",
+    "latitud": 41.118419,
+    "longitud": -4.262786,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "taxi_monasterio_silos_c_m_de_sto_domingo_de_silos_1_bis_bajo_1_47015_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Taxi - Monasterio Silos",
+    "direccion": "C/ Mº DE STO. DOMINGO DE SILOS, 1-BIS , BAJO , 1 47015-VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.645048,
+    "longitud": -4.745014,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "taxi_pio_del_rio_hortega_c_pio_del_rio_hortega_prox2_pr_47014_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Taxi - Pio del Rio Hortega",
+    "direccion": "C/ PIO DEL RIO HORTEGA, PROX2-PR 47014-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.65314,
+    "longitud": -4.740017,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "taxi_puente_colgante_c_puente_colgante_prox55_47007_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Taxi - Puente Colgante",
+    "direccion": "C/ PUENTE COLGANTE, PROX55 47007-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.640663,
+    "longitud": -4.738982,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "taxi_vega_sicilia_c_vega_sicilia_1_1_bajo_47008_valladolid_valladolid_valladolid_valladolid_valladolid",
+    "nombre": "Taxi - Vega Sicilia",
+    "direccion": "C/ VEGA SICILIA, 1 1  , BAJO 47008-VALLADOLID - VALLADOLID - VALLADOLID (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.619063,
+    "longitud": -4.747645,
+    "operador": "IBERDROLA S.A.",
+    "tipoConector": [
+      "Schuko"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "toral_de_los_vados_es_valcarce_calle_rio_selmo_parcela_58_poligono_industrial_24560_toral_de_los_vados_leon_toral_de_los_vados",
+    "nombre": "Toral de los Vados – ES VALCARCE",
+    "direccion": "Calle Río Selmo, parcela 58 Polígono Industrial 24560 - Toral de los Vados (LEÓN)",
+    "municipio": "Toral De Los Vados",
+    "provincia": "León",
+    "latitud": 42.544666,
+    "longitud": -6.782585,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "torquemada_a62_salida_68_torquemada_palencia_torquemada",
+    "nombre": "TORQUEMADA",
+    "direccion": "A62 Salida 68 - Torquemada (PALENCIA)",
+    "municipio": "Torquemada",
+    "provincia": "Palencia",
+    "latitud": 42.036158,
+    "longitud": -4.280604,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 6,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "trabazos_pabellon_multiusos_parking_pabellon_multiusos_49516_trabazos_zamora_trabazos",
+    "nombre": "Trabazos - Pabellón multiusos",
+    "direccion": "Parking pabellón multiusos, 49516 - Trabazos (ZAMORA)",
+    "municipio": "Trabazos",
+    "provincia": "Zamora",
+    "latitud": 41.743751,
+    "longitud": -6.496523,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "valladolid_paseo_zorrilla_s_n_valladolid_valladolid_valladolid",
+    "nombre": "VALLADOLID",
+    "direccion": "Paseo Zorrilla S/N  - Valladolid (VALLADOLID)",
+    "municipio": "Valladolid",
+    "provincia": "Valladolid",
+    "latitud": 41.623455,
+    "longitud": -4.750183,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "vicauto_sa_poligono_industrial_senora_de_los_angeles_c_extremadura_13_palencia_palencia_palencia",
+    "nombre": "Vicauto SA",
+    "direccion": "Polígono Industrial Señora de los Ángeles, C/ Extremadura, 13 - Palencia (PALENCIA)",
+    "municipio": "Palencia",
+    "provincia": "Palencia",
+    "latitud": 42.004862,
+    "longitud": -4.518477,
+    "operador": "Endesa X Servicios S.L.",
+    "tipoConector": [
+      "CHAdeMO (DC)",
+      "COMBO - Cable",
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "villadiego_plaza_mayor_2_villadiego_burgos_villadiego",
+    "nombre": "VILLADIEGO",
+    "direccion": "PLAZA MAYOR 2 - Villadiego (BURGOS)",
+    "municipio": "Villadiego",
+    "provincia": "Burgos",
+    "latitud": 42.517042,
+    "longitud": -4.008603,
+    "operador": "FENIE ENERGIA",
+    "tipoConector": [
+      "Schuko",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "villalpando_complejo_el_raso_autovia_a6_km_231_villalpando_zamora_villalpando",
+    "nombre": "VILLALPANDO-Complejo El Raso",
+    "direccion": "Autovia A6, Km 231 - Villalpando  (ZAMORA)",
+    "municipio": "Villalpando",
+    "provincia": "Zamora",
+    "latitud": 41.826118,
+    "longitud": -5.378892,
+    "operador": "EasyCharger",
+    "tipoConector": [
+      "Mennekes (Type 2)",
+      "CHAdeMO (DC)",
+      "CCS Combo (DC)"
+    ],
+    "numeroPuntosCarga": 8,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "villamanin_casa_ezequiel_carretera_asturias_7_24680_villamanin_leon_villamanin",
+    "nombre": "Villamanín – Casa Ezequiel",
+    "direccion": "Carretera Asturias, 7 24680 - Villamanín (LEÓN)",
+    "municipio": "Villamanín",
+    "provincia": "León",
+    "latitud": 42.938077,
+    "longitud": -5.659927,
+    "operador": "IBERDROLA CLIENTES, SAU",
+    "tipoConector": [
+      "CCS Combo (DC)",
+      "CHAdeMO (DC)",
+      "Mennekes (Type 2)"
+    ],
+    "numeroPuntosCarga": 2,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "via_p_c_compostilla_12_c_compostilla_12_ponferrada_leon_ponferrada",
+    "nombre": "Vía P. C/ Compostilla, 12",
+    "direccion": "C/ Compostilla, 12 - Ponferrada (LEÓN)",
+    "municipio": "Ponferrada",
+    "provincia": "León",
+    "latitud": 42.550413,
+    "longitud": -6.597891,
+    "operador": "Repsol Comercial de Productos Petrolíferos",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 3,
+    "ultimaActualizacion": 1641988020583
+  },
+  {
+    "id": "via_p_valle_de_mena_c_felix_rodriguez_de_la_fuente_2l_valle_de_mena_burgos_valle_de_mena",
+    "nombre": "Vía P. Valle de Mena",
+    "direccion": "C/ Félix Rodríguez de la Fuente, 2L - Valle de Mena (BURGOS)",
+    "municipio": "Valle De Mena",
+    "provincia": "Burgos",
+    "latitud": 43.098232,
+    "longitud": -3.283376,
+    "operador": "Repsol Comercial de Productos Petrolíferos",
+    "tipoConector": [
+      "Mennekes (Type 2 sin cable)"
+    ],
+    "numeroPuntosCarga": 1,
+    "ultimaActualizacion": 1641988020583
+  }
+]

@@ -1,30 +1,103 @@
 package com.example.electroroutecyl.data.repository
 
+import android.content.Context
 import com.example.electroroutecyl.data.model.ChargingStation
 import com.example.electroroutecyl.data.model.Vehicle
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 
 class MapRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
+    private val localDataSource = ChargingStationLocalDataSource()
 
     fun getChargingStations(
+        context: Context,
         onSuccess: (List<ChargingStation>) -> Unit,
         onError: (String) -> Unit
     ) {
         db.collection("chargingStations")
             .get()
             .addOnSuccessListener { result ->
-                val stations = result.documents.mapNotNull { document ->
-                    document.toObject(ChargingStation::class.java)
+                if (result.isEmpty) {
+                    seedChargingStationsFromLocal(
+                        context = context,
+                        onSuccess = { seededStations ->
+                            onSuccess(seededStations)
+                        },
+                        onError = { seedError ->
+                            tryLocalFallback(context, onSuccess, seedError, onError)
+                        }
+                    )
+                } else {
+                    val stations = result.documents
+                        .mapNotNull { it.toObject(ChargingStation::class.java) }
+                        .sortedBy { it.nombre.lowercase() }
+
+                    onSuccess(stations)
                 }
-                onSuccess(stations)
             }
-            .addOnFailureListener {
-                onError(it.message ?: "Error al cargar puntos de carga.")
+            .addOnFailureListener { firestoreError ->
+                tryLocalFallback(
+                    context = context,
+                    onSuccess = onSuccess,
+                    firestoreErrorMessage = firestoreError.message ?: "Error al leer puntos de carga.",
+                    onError = onError
+                )
             }
+    }
+
+    private fun tryLocalFallback(
+        context: Context,
+        onSuccess: (List<ChargingStation>) -> Unit,
+        firestoreErrorMessage: String,
+        onError: (String) -> Unit
+    ) {
+        try {
+            val localStations = localDataSource.loadChargingStations(context)
+            if (localStations.isEmpty()) {
+                onError(firestoreErrorMessage)
+            } else {
+                onSuccess(localStations)
+            }
+        } catch (e: Exception) {
+            onError(e.message ?: firestoreErrorMessage)
+        }
+    }
+
+    private fun seedChargingStationsFromLocal(
+        context: Context,
+        onSuccess: (List<ChargingStation>) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        try {
+            val localStations = localDataSource.loadChargingStations(context)
+
+            if (localStations.isEmpty()) {
+                onError("El catálogo local de estaciones está vacío.")
+                return
+            }
+
+            val batch = db.batch()
+
+            localStations.forEach { station ->
+                val docRef = db.collection("chargingStations").document(station.id)
+                batch.set(docRef, station, SetOptions.merge())
+            }
+
+            batch.commit()
+                .addOnSuccessListener {
+                    onSuccess(localStations)
+                }
+                .addOnFailureListener {
+                    onError(it.message ?: "Error al sembrar estaciones en Firestore.")
+                }
+
+        } catch (e: Exception) {
+            onError(e.message ?: "Error leyendo charging_stations.json")
+        }
     }
 
     fun getCurrentVehicle(

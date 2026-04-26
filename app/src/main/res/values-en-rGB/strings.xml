@@ -152,4 +152,24 @@
     <string name="catalog_vehicle_item_format">%1$s · %2$d km · %3$.1f kWh/100 km</string>
     <string name="catalog_vehicle_edit_warning">This vehicle comes from the catalog, but you can customize its copy.</string>
 
+    <string name="station_points_format">Charging points: %1$d</string>
+    <string name="station_points_unknown">Charging points: unavailable</string>
+    <string name="use_station_as_destination">Use as destination</string>
+    <string name="station_selected_as_destination">Station selected as destination: %1$s</string>
+
+    <string name="search_vehicle_catalog_hint">Search by brand or model</string>
+    <string name="catalog_no_results">No vehicles match the search.</string>
+
+    <string name="insufficient_battery_title">Insufficient battery</string>
+    <string name="insufficient_battery_message">The direct route would arrive with %1$d%% battery, below the safety margin of %2$d%%.\n\nDistance: %3$.1f km\nCurrent estimated range: %4$.1f km\n\nWhat do you want to do?</string>
+
+    <string name="route_option_find_charging_station">Find useful station</string>
+    <string name="route_option_continue_anyway">Continue anyway</string>
+    <string name="route_option_nearest_station">Go to nearby station</string>
+
+    <string name="route_info_with_charge_format">Distance: %1$.1f km · Driving: %2$d min · Charging: %3$d min · Total: %4$d min</string>
+    <string name="charging_station_route_summary_format">Stop: %1$s · Arrival at station: %2$d%% · Estimated departure: %3$d%%</string>
+    <string name="route_to_station_summary_format">Current destination: %1$s</string>
+    <string name="arrival_battery_with_reserve_format">%1$d %% · Margin: %2$d %%</string>
+
 </resources>

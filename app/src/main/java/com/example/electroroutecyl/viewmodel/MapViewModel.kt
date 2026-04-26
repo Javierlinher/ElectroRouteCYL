@@ -1,13 +1,32 @@
 package com.example.electroroutecyl.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import com.example.electroroutecyl.data.model.*
+import androidx.lifecycle.viewModelScope
+import com.example.electroroutecyl.data.model.ChargeStopPlan
+import com.example.electroroutecyl.data.model.ChargingStation
+import com.example.electroroutecyl.data.model.InsufficientBatteryInfo
+import com.example.electroroutecyl.data.model.RouteApiResult
+import com.example.electroroutecyl.data.model.RouteCalculation
+import com.example.electroroutecyl.data.model.RouteInfo
+import com.example.electroroutecyl.data.model.RouteResultMode
+import com.example.electroroutecyl.data.model.RouteType
+import com.example.electroroutecyl.data.model.Vehicle
 import com.example.electroroutecyl.data.repository.MapRepository
 import com.example.electroroutecyl.data.repository.RouteRepository
 import com.example.electroroutecyl.data.repository.WeatherRepository
+import com.example.electroroutecyl.utils.ChargingStationSelector
 import com.example.electroroutecyl.utils.ConsumptionUtils
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.PolyUtil
+import kotlinx.coroutines.launch
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.suspendCoroutine
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 class MapViewModel : ViewModel() {
 
@@ -30,25 +49,39 @@ class MapViewModel : ViewModel() {
     private val _lastRouteData = MutableLiveData<RouteInfo>()
     val lastRouteData: LiveData<RouteInfo> = _lastRouteData
 
+    private val _insufficientBatteryInfo = MutableLiveData<InsufficientBatteryInfo>()
+    val insufficientBatteryInfo: LiveData<InsufficientBatteryInfo> = _insufficientBatteryInfo
+
     private val _message = MutableLiveData<String>()
     val message: LiveData<String> = _message
 
-    fun loadInitialData() {
-        loadChargingStations()
+    private var pendingRouteContext: PendingRouteContext? = null
+
+    fun loadInitialData(context: Context) {
+        loadChargingStations(context)
         loadCurrentVehicle()
     }
 
-    private fun loadChargingStations() {
+    private fun loadChargingStations(context: Context) {
         mapRepository.getChargingStations(
-            onSuccess = { _chargingStations.value = it },
-            onError = { _message.value = it }
+            context = context,
+            onSuccess = {
+                _chargingStations.value = it
+            },
+            onError = {
+                _message.value = it
+            }
         )
     }
 
     private fun loadCurrentVehicle() {
         mapRepository.getCurrentVehicle(
-            onSuccess = { _currentVehicle.value = it },
-            onError = { _message.value = it }
+            onSuccess = {
+                _currentVehicle.value = it
+            },
+            onError = {
+                _message.value = it
+            }
         )
     }
 
@@ -68,102 +101,353 @@ class MapViewModel : ViewModel() {
             return
         }
 
-        routeRepository.getRoute(
-            originLat,
-            originLng,
-            destLat,
-            destLng,
-            apiKey,
-            onSuccess = { polyline, distanceKm, durationMin ->
-
-                _routePolyline.postValue(polyline)
-
-                weatherRepository.getTemperature(
-                    originLat,
-                    originLng,
-                    onSuccess = { tempOrigin ->
-
-                        weatherRepository.getTemperature(
-                            destLat,
-                            destLng,
-                            onSuccess = { tempDest ->
-
-                                val avgTemp = ConsumptionUtils.getAverageTemperature(tempOrigin, tempDest)
-
-                                val tempAdjusted =
-                                    ConsumptionUtils.applyTemperatureFactor(
-                                        vehicle.consumoMedioKwh100km,
-                                        avgTemp
-                                    )
-
-                                val finalConsumption =
-                                    ConsumptionUtils.applyRouteTypeFactor(
-                                        tempAdjusted,
-                                        routeType
-                                    )
-
-                                val availableEnergy =
-                                    ConsumptionUtils.calculateAvailableEnergy(
-                                        vehicle.bateriaMaximaKwh,
-                                        batteryPercent
-                                    )
-
-                                val range =
-                                    ConsumptionUtils.calculateRange(
-                                        availableEnergy,
-                                        finalConsumption
-                                    )
-
-                                val routeConsumption =
-                                    ConsumptionUtils.calculateRouteConsumption(
-                                        distanceKm,
-                                        finalConsumption
-                                    )
-
-                                val arrivalBattery =
-                                    ConsumptionUtils.calculateArrivalBatteryPercent(
-                                        vehicle.bateriaMaximaKwh,
-                                        availableEnergy,
-                                        routeConsumption
-                                    )
-
-                                _routeCalculation.postValue(
-                                    RouteCalculation(
-                                        distanceKm = distanceKm,
-                                        durationMin = durationMin,
-                                        originTemperature = tempOrigin,
-                                        destinationTemperature = tempDest,
-                                        averageTemperature = avgTemp,
-                                        adjustedConsumption = finalConsumption,
-                                        estimatedRangeKm = range,
-                                        estimatedArrivalBatteryPercent = arrivalBattery
-                                    )
-                                )
-
-                                // 🔥 GUARDADO PREPARADO
-                                _lastRouteData.postValue(
-                                    RouteInfo(
-                                        origenNombre = "Ubicación actual",
-                                        origenLatitud = originLat,
-                                        origenLongitud = originLng,
-                                        destinoNombre = "Destino",
-                                        destinoLatitud = destLat,
-                                        destinoLongitud = destLng,
-                                        distanciaKm = distanceKm,
-                                        duracionMin = durationMin,
-                                        vehicleId = vehicle.id
-                                    )
-                                )
-
-                            },
-                            onError = { _message.postValue(it) }
-                        )
-                    },
-                    onError = { _message.postValue(it) }
+        viewModelScope.launch {
+            try {
+                val directRoute = routeRepository.fetchRoute(
+                    originLat = originLat,
+                    originLng = originLng,
+                    destLat = destLat,
+                    destLng = destLng,
+                    apiKey = apiKey
                 )
-            },
-            onError = { _message.postValue(it) }
-        )
+
+                val tempOrigin = getTemperatureSuspend(originLat, originLng)
+                val tempDest = getTemperatureSuspend(destLat, destLng)
+                val avgTemp = ConsumptionUtils.getAverageTemperature(tempOrigin, tempDest)
+
+                val adjustedConsumption = ConsumptionUtils.calculateAdjustedConsumption(
+                    baseConsumption = vehicle.consumoMedioKwh100km,
+                    averageTemperature = avgTemp,
+                    routeType = routeType
+                )
+
+                val availableEnergy = ConsumptionUtils.calculateAvailableEnergy(
+                    batteryCapacityKwh = vehicle.bateriaMaximaKwh,
+                    batteryPercent = batteryPercent
+                )
+
+                val estimatedRange = ConsumptionUtils.calculateRange(
+                    availableEnergyKwh = availableEnergy,
+                    adjustedConsumptionKwh100km = adjustedConsumption
+                )
+
+                val routeConsumption = ConsumptionUtils.calculateRouteConsumption(
+                    distanceKm = directRoute.distanceKm,
+                    adjustedConsumptionKwh100km = adjustedConsumption
+                )
+
+                val arrivalBattery = ConsumptionUtils.calculateArrivalBatteryPercent(
+                    batteryCapacityKwh = vehicle.bateriaMaximaKwh,
+                    availableEnergyKwh = availableEnergy,
+                    routeConsumptionKwh = routeConsumption
+                )
+
+                val reserve = ConsumptionUtils.getReserveBatteryPercent(avgTemp)
+                val routeMode = if (arrivalBattery >= reserve) {
+                    RouteResultMode.DIRECT
+                } else {
+                    RouteResultMode.DIRECT_LOW_BATTERY
+                }
+
+                _routePolyline.value = directRoute.encodedPolyline
+
+                _routeCalculation.value = RouteCalculation(
+                    distanceKm = directRoute.distanceKm,
+                    durationMin = directRoute.durationMin,
+                    originTemperature = tempOrigin,
+                    destinationTemperature = tempDest,
+                    averageTemperature = avgTemp,
+                    adjustedConsumption = adjustedConsumption,
+                    estimatedRangeKm = estimatedRange,
+                    estimatedArrivalBatteryPercent = arrivalBattery,
+                    reserveBatteryPercent = reserve,
+                    routeResultMode = routeMode
+                )
+
+                _lastRouteData.value = RouteInfo(
+                    origenNombre = "Ubicación actual",
+                    origenLatitud = originLat,
+                    origenLongitud = originLng,
+                    destinoNombre = "Destino",
+                    destinoLatitud = destLat,
+                    destinoLongitud = destLng,
+                    distanciaKm = directRoute.distanceKm,
+                    duracionMin = directRoute.durationMin,
+                    vehicleId = vehicle.id
+                )
+
+                pendingRouteContext = PendingRouteContext(
+                    origin = LatLng(originLat, originLng),
+                    destination = LatLng(destLat, destLng),
+                    apiKey = apiKey,
+                    batteryPercent = batteryPercent,
+                    routeType = routeType,
+                    vehicle = vehicle,
+                    directRoute = directRoute,
+                    originTemperature = tempOrigin,
+                    destinationTemperature = tempDest,
+                    averageTemperature = avgTemp,
+                    adjustedConsumption = adjustedConsumption,
+                    estimatedRangeKm = estimatedRange,
+                    arrivalBatteryPercent = arrivalBattery,
+                    reserveBatteryPercent = reserve
+                )
+
+                if (arrivalBattery < reserve) {
+                    _insufficientBatteryInfo.value = InsufficientBatteryInfo(
+                        estimatedArrivalBatteryPercent = arrivalBattery,
+                        reserveBatteryPercent = reserve,
+                        distanceKm = directRoute.distanceKm,
+                        estimatedRangeKm = estimatedRange
+                    )
+                }
+
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Error al calcular la ruta."
+            }
+        }
+    }
+
+    fun keepDirectRouteDespiteLowBattery() {
+        _message.value = "Ruta directa mantenida. La llegada estimada queda por debajo del margen de seguridad."
+    }
+
+    fun calculateRouteViaBestChargingStation() {
+        val context = pendingRouteContext
+
+        if (context == null) {
+            _message.value = "No hay una ruta pendiente para recalcular."
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val stations = _chargingStations.value.orEmpty()
+                val routePoints = PolyUtil.decode(context.directRoute.encodedPolyline)
+
+                val candidates = ChargingStationSelector.findUsefulCandidates(
+                    stations = stations,
+                    origin = context.origin,
+                    destination = context.destination,
+                    routePolylinePoints = routePoints,
+                    directDistanceKm = context.directRoute.distanceKm,
+                    batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                    batteryPercent = context.batteryPercent,
+                    adjustedConsumptionKwh100km = context.adjustedConsumption,
+                    reserveBatteryPercent = context.reserveBatteryPercent,
+                    maxResults = 5
+                )
+
+                if (candidates.isEmpty()) {
+                    _message.value = "No se ha encontrado una estación útil y alcanzable cerca de la ruta."
+                    return@launch
+                }
+
+                var bestPlan: ChargeStopPlan? = null
+
+                for (candidate in candidates) {
+                    val station = candidate.station
+
+                    val routeViaStation = routeRepository.fetchRoute(
+                        originLat = context.origin.latitude,
+                        originLng = context.origin.longitude,
+                        destLat = context.destination.latitude,
+                        destLng = context.destination.longitude,
+                        intermediateLat = station.latitud,
+                        intermediateLng = station.longitud,
+                        apiKey = context.apiKey
+                    )
+
+                    val leg1DistanceKm = routeViaStation.leg1DistanceKm ?: continue
+                    val leg2DistanceKm = routeViaStation.leg2DistanceKm ?: continue
+
+                    val batteryAtStation = ConsumptionUtils.calculateBatteryAfterDistancePercent(
+                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                        initialBatteryPercent = context.batteryPercent,
+                        distanceKm = leg1DistanceKm,
+                        adjustedConsumptionKwh100km = context.adjustedConsumption
+                    )
+
+                    if (batteryAtStation < context.reserveBatteryPercent) {
+                        continue
+                    }
+
+                    val requiredDepartureBattery =
+                        ConsumptionUtils.calculateRequiredDepartureBatteryPercent(
+                            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                            distanceKm = leg2DistanceKm,
+                            adjustedConsumptionKwh100km = context.adjustedConsumption,
+                            reserveBatteryPercent = context.reserveBatteryPercent
+                        )
+
+                    if (requiredDepartureBattery > 90) {
+                        continue
+                    }
+
+                    val targetBattery = max(requiredDepartureBattery, batteryAtStation)
+
+                    val chargingMinutes = ConsumptionUtils.calculateChargingTimeMinutes(
+                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                        startBatteryPercent = batteryAtStation,
+                        targetBatteryPercent = targetBattery,
+                        chargingPowerKw = DEFAULT_CHARGING_POWER_KW
+                    )
+
+                    val leg2Consumption = ConsumptionUtils.calculateRouteConsumption(
+                        distanceKm = leg2DistanceKm,
+                        adjustedConsumptionKwh100km = context.adjustedConsumption
+                    )
+
+                    val energyAfterCharge = ConsumptionUtils.calculateAvailableEnergy(
+                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                        batteryPercent = targetBattery
+                    )
+
+                    val finalBattery = ConsumptionUtils.calculateArrivalBatteryPercent(
+                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                        availableEnergyKwh = energyAfterCharge,
+                        routeConsumptionKwh = leg2Consumption
+                    )
+
+                    val totalDurationWithCharging = routeViaStation.durationMin + chargingMinutes
+
+                    val plan = ChargeStopPlan(
+                        station = station,
+                        route = routeViaStation,
+                        batteryAtStationPercent = batteryAtStation,
+                        targetBatteryAfterChargePercent = targetBattery,
+                        estimatedChargingMinutes = chargingMinutes,
+                        totalDurationWithChargingMin = totalDurationWithCharging,
+                        estimatedFinalBatteryPercent = finalBattery
+                    )
+
+                    if (bestPlan == null ||
+                        plan.totalDurationWithChargingMin < bestPlan.totalDurationWithChargingMin
+                    ) {
+                        bestPlan = plan
+                    }
+                }
+
+                val selectedPlan = bestPlan
+
+                if (selectedPlan == null) {
+                    _message.value = "No se ha encontrado una estación que permita completar la ruta con una sola parada."
+                    return@launch
+                }
+
+                _routePolyline.value = selectedPlan.route.encodedPolyline
+
+                _routeCalculation.value = RouteCalculation(
+                    distanceKm = selectedPlan.route.distanceKm,
+                    durationMin = selectedPlan.route.durationMin,
+                    originTemperature = context.originTemperature,
+                    destinationTemperature = context.destinationTemperature,
+                    averageTemperature = context.averageTemperature,
+                    adjustedConsumption = context.adjustedConsumption,
+                    estimatedRangeKm = context.estimatedRangeKm,
+                    estimatedArrivalBatteryPercent = selectedPlan.estimatedFinalBatteryPercent,
+                    reserveBatteryPercent = context.reserveBatteryPercent,
+                    routeResultMode = RouteResultMode.VIA_CHARGING_STATION,
+                    chargingStationName = selectedPlan.station.nombre,
+                    batteryAtStationPercent = selectedPlan.batteryAtStationPercent,
+                    targetBatteryAfterChargePercent = selectedPlan.targetBatteryAfterChargePercent,
+                    estimatedChargingMinutes = selectedPlan.estimatedChargingMinutes,
+                    totalDurationWithChargingMin = selectedPlan.totalDurationWithChargingMin
+                )
+
+                _lastRouteData.value = RouteInfo(
+                    origenNombre = "Ubicación actual",
+                    origenLatitud = context.origin.latitude,
+                    origenLongitud = context.origin.longitude,
+                    destinoNombre = "Destino",
+                    destinoLatitud = context.destination.latitude,
+                    destinoLongitud = context.destination.longitude,
+                    distanciaKm = selectedPlan.route.distanceKm,
+                    duracionMin = selectedPlan.totalDurationWithChargingMin,
+                    vehicleId = context.vehicle.id
+                )
+
+                _message.value = "Ruta calculada pasando por ${selectedPlan.station.nombre}"
+
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Error al buscar estación de carga."
+            }
+        }
+    }
+
+    fun calculateRouteToNearestReachableStation() {
+        val context = pendingRouteContext
+
+        if (context == null) {
+            _message.value = "No hay una ruta pendiente para recalcular."
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val station = ChargingStationSelector.findNearestReachableStation(
+                    stations = _chargingStations.value.orEmpty(),
+                    origin = context.origin,
+                    batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                    batteryPercent = context.batteryPercent,
+                    adjustedConsumptionKwh100km = context.adjustedConsumption,
+                    reserveBatteryPercent = context.reserveBatteryPercent
+                )
+
+                if (station == null) {
+                    _message.value = "No hay ninguna estación de carga alcanzable con la batería actual."
+                    return@launch
+                }
+
+                val routeToStation = routeRepository.fetchRoute(
+                    originLat = context.origin.latitude,
+                    originLng = context.origin.longitude,
+                    destLat = station.latitud,
+                    destLng = station.longitud,
+                    apiKey = context.apiKey
+                )
+
+                val batteryAtStation = ConsumptionUtils.calculateBatteryAfterDistancePercent(
+                    batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                    initialBatteryPercent = context.batteryPercent,
+                    distanceKm = routeToStation.distanceKm,
+                    adjustedConsumptionKwh100km = context.adjustedConsumption
+                )
+
+                _routePolyline.value = routeToStation.encodedPolyline
+
+                _routeCalculation.value = RouteCalculation(
+                    distanceKm = routeToStation.distanceKm,
+                    durationMin = routeToStation.durationMin,
+                    originTemperature = context.originTemperature,
+                    destinationTemperature = context.originTemperature,
+                    averageTemperature = context.originTemperature,
+                    adjustedConsumption = context.adjustedConsumption,
+                    estimatedRangeKm = context.estimatedRangeKm,
+                    estimatedArrivalBatteryPercent = batteryAtStation,
+                    reserveBatteryPercent = context.reserveBatteryPercent,
+                    routeResultMode = RouteResultMode.TO_CHARGING_STATION,
+                    chargingStationName = station.nombre
+                )
+
+                _lastRouteData.value = RouteInfo(
+                    origenNombre = "Ubicación actual",
+                    origenLatitud = context.origin.latitude,
+                    origenLongitud = context.origin.longitude,
+                    destinoNombre = station.nombre,
+                    destinoLatitud = station.latitud,
+                    destinoLongitud = station.longitud,
+                    distanciaKm = routeToStation.distanceKm,
+                    duracionMin = routeToStation.durationMin,
+                    vehicleId = context.vehicle.id
+                )
+
+                _message.value = "Ruta calculada hasta ${station.nombre}"
+
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Error al calcular ruta hasta la estación."
+            }
+        }
     }
 
     fun saveCurrentRoute() {
@@ -179,4 +463,40 @@ class MapViewModel : ViewModel() {
             }
         )
     }
+
+    private suspend fun getTemperatureSuspend(lat: Double, lng: Double): Double {
+        return suspendCoroutine { continuation ->
+            weatherRepository.getTemperature(
+                lat,
+                lng,
+                onSuccess = { temperature ->
+                    continuation.resume(temperature)
+                },
+                onError = { error ->
+                    continuation.resumeWithException(Exception(error))
+                }
+            )
+        }
+    }
+
+    companion object {
+        private const val DEFAULT_CHARGING_POWER_KW = 50.0
+    }
 }
+
+private data class PendingRouteContext(
+    val origin: LatLng,
+    val destination: LatLng,
+    val apiKey: String,
+    val batteryPercent: Int,
+    val routeType: RouteType,
+    val vehicle: Vehicle,
+    val directRoute: RouteApiResult,
+    val originTemperature: Double,
+    val destinationTemperature: Double,
+    val averageTemperature: Double,
+    val adjustedConsumption: Double,
+    val estimatedRangeKm: Double,
+    val arrivalBatteryPercent: Int,
+    val reserveBatteryPercent: Int
+)

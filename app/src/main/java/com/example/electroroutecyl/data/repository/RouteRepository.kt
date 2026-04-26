@@ -1,17 +1,22 @@
 package com.example.electroroutecyl.data.repository
 
+import android.util.Log
+import com.example.electroroutecyl.data.model.RouteApiResult
 import com.example.electroroutecyl.data.model.RouteInfo
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.math.ceil
 
 class RouteRepository {
 
-    private val client = OkHttpClient()
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
@@ -21,89 +26,208 @@ class RouteRepository {
         destLat: Double,
         destLng: Double,
         apiKey: String,
-        onSuccess: (encodedPolyline: String, distanceKm: Double, durationMin: Int) -> Unit,
+        onSuccess: (String, Double, Int) -> Unit,
         onError: (String) -> Unit
     ) {
-        val url = "https://routes.googleapis.com/directions/v2:computeRoutes"
-
-        val jsonBody = """
-            {
-              "origin": {
-                "location": {
-                  "latLng": {
-                    "latitude": $originLat,
-                    "longitude": $originLng
-                  }
-                }
-              },
-              "destination": {
-                "location": {
-                  "latLng": {
-                    "latitude": $destLat,
-                    "longitude": $destLng
-                  }
-                }
-              },
-              "travelMode": "DRIVE"
-            }
-        """.trimIndent()
-
-        val requestBody = jsonBody.toRequestBody("application/json".toMediaType())
-
-        val request = Request.Builder()
-            .url(url)
-            .addHeader("Content-Type", "application/json")
-            .addHeader("X-Goog-Api-Key", apiKey)
-            .addHeader(
-                "X-Goog-FieldMask",
-                "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline"
-            )
-            .post(requestBody)
-            .build()
-
-        Thread {
+        CoroutineScope(Dispatchers.Main).launch {
             try {
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        onError("Error al calcular la ruta.")
-                        return@use
-                    }
+                val result = fetchRoute(
+                    originLat = originLat,
+                    originLng = originLng,
+                    destLat = destLat,
+                    destLng = destLng,
+                    apiKey = apiKey
+                )
 
-                    val responseBody = response.body?.string()
-                    if (responseBody.isNullOrBlank()) {
-                        onError("La respuesta de rutas está vacía.")
-                        return@use
-                    }
-
-                    val json = JSONObject(responseBody)
-                    val routesArray = json.optJSONArray("routes")
-
-                    if (routesArray == null || routesArray.length() == 0) {
-                        onError("No se encontró ninguna ruta.")
-                        return@use
-                    }
-
-                    val route = routesArray.getJSONObject(0)
-
-                    val encodedPolyline = route
-                        .getJSONObject("polyline")
-                        .getString("encodedPolyline")
-
-                    val distanceMeters = route.getDouble("distanceMeters")
-
-                    val durationString = route.getString("duration")
-                    val durationSeconds =
-                        durationString.removeSuffix("s").toDoubleOrNull()?.toInt() ?: 0
-
-                    val distanceKm = distanceMeters / 1000.0
-                    val durationMin = durationSeconds / 60
-
-                    onSuccess(encodedPolyline, distanceKm, durationMin)
-                }
+                onSuccess(
+                    result.encodedPolyline,
+                    result.distanceKm,
+                    result.durationMin
+                )
             } catch (e: Exception) {
-                onError(e.message ?: "Error inesperado al calcular la ruta.")
+                Log.e("ROUTES_API_ERROR", "getRoute error", e)
+                onError(e.message ?: "Error al calcular la ruta.")
             }
-        }.start()
+        }
+    }
+
+    suspend fun fetchRoute(
+        originLat: Double,
+        originLng: Double,
+        destLat: Double,
+        destLng: Double,
+        apiKey: String,
+        intermediateLat: Double? = null,
+        intermediateLng: Double? = null
+    ): RouteApiResult {
+        return withContext(Dispatchers.IO) {
+            val url = URL("https://routes.googleapis.com/directions/v2:computeRoutes")
+            val connection = url.openConnection() as HttpURLConnection
+
+            val body = buildRequestBody(
+                originLat = originLat,
+                originLng = originLng,
+                destLat = destLat,
+                destLng = destLng,
+                intermediateLat = intermediateLat,
+                intermediateLng = intermediateLng
+            )
+
+            Log.d("ROUTES_API_DEBUG", "Request body: $body")
+
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.connectTimeout = 20000
+            connection.readTimeout = 20000
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("X-Goog-Api-Key", apiKey)
+            connection.setRequestProperty(
+                "X-Goog-FieldMask",
+                "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.legs.distanceMeters,routes.legs.duration"
+            )
+
+            connection.outputStream.use { output ->
+                output.write(body.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            val responseCode = connection.responseCode
+
+            val responseText = if (responseCode in 200..299) {
+                connection.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            }
+
+            connection.disconnect()
+
+            Log.d("ROUTES_API_DEBUG", "Response code: $responseCode")
+            Log.d("ROUTES_API_DEBUG", "Response body: $responseText")
+
+            if (responseCode !in 200..299) {
+                throw Exception("Routes API error $responseCode: $responseText")
+            }
+
+            parseRouteResponse(responseText)
+        }
+    }
+
+    private fun buildRequestBody(
+        originLat: Double,
+        originLng: Double,
+        destLat: Double,
+        destLng: Double,
+        intermediateLat: Double?,
+        intermediateLng: Double?
+    ): JSONObject {
+        val body = JSONObject()
+
+        body.put(
+            "origin",
+            JSONObject().put(
+                "location",
+                JSONObject().put(
+                    "latLng",
+                    JSONObject()
+                        .put("latitude", originLat)
+                        .put("longitude", originLng)
+                )
+            )
+        )
+
+        body.put(
+            "destination",
+            JSONObject().put(
+                "location",
+                JSONObject().put(
+                    "latLng",
+                    JSONObject()
+                        .put("latitude", destLat)
+                        .put("longitude", destLng)
+                )
+            )
+        )
+
+        if (intermediateLat != null && intermediateLng != null) {
+            val intermediates = JSONArray()
+
+            intermediates.put(
+                JSONObject().put(
+                    "location",
+                    JSONObject().put(
+                        "latLng",
+                        JSONObject()
+                            .put("latitude", intermediateLat)
+                            .put("longitude", intermediateLng)
+                    )
+                )
+            )
+
+            body.put("intermediates", intermediates)
+        }
+
+        body.put("travelMode", "DRIVE")
+        body.put("routingPreference", "TRAFFIC_UNAWARE")
+        body.put("computeAlternativeRoutes", false)
+        body.put("polylineQuality", "OVERVIEW")
+
+        return body
+    }
+
+    private fun parseRouteResponse(responseText: String): RouteApiResult {
+        val root = JSONObject(responseText)
+        val routes = root.optJSONArray("routes") ?: JSONArray()
+
+        if (routes.length() == 0) {
+            throw Exception("No se encontró ninguna ruta.")
+        }
+
+        val route = routes.getJSONObject(0)
+
+        val distanceMeters = route.optDouble("distanceMeters", 0.0)
+        val duration = route.optString("duration", "0s")
+
+        val encodedPolyline = route
+            .optJSONObject("polyline")
+            ?.optString("encodedPolyline")
+            .orEmpty()
+
+        if (encodedPolyline.isBlank()) {
+            throw Exception("La ruta no contiene polyline.")
+        }
+
+        val legs = route.optJSONArray("legs")
+
+        var leg1DistanceKm: Double? = null
+        var leg1DurationMin: Int? = null
+        var leg2DistanceKm: Double? = null
+        var leg2DurationMin: Int? = null
+
+        if (legs != null && legs.length() > 0) {
+            val leg1 = legs.getJSONObject(0)
+            leg1DistanceKm = leg1.optDouble("distanceMeters", 0.0) / 1000.0
+            leg1DurationMin = parseDurationMinutes(leg1.optString("duration", "0s"))
+
+            if (legs.length() > 1) {
+                val leg2 = legs.getJSONObject(1)
+                leg2DistanceKm = leg2.optDouble("distanceMeters", 0.0) / 1000.0
+                leg2DurationMin = parseDurationMinutes(leg2.optString("duration", "0s"))
+            }
+        }
+
+        return RouteApiResult(
+            encodedPolyline = encodedPolyline,
+            distanceKm = distanceMeters / 1000.0,
+            durationMin = parseDurationMinutes(duration),
+            leg1DistanceKm = leg1DistanceKm,
+            leg1DurationMin = leg1DurationMin,
+            leg2DistanceKm = leg2DistanceKm,
+            leg2DurationMin = leg2DurationMin
+        )
+    }
+
+    private fun parseDurationMinutes(duration: String): Int {
+        val seconds = duration.removeSuffix("s").toDoubleOrNull() ?: 0.0
+        return ceil(seconds / 60.0).toInt()
     }
 
     fun saveRoute(
@@ -112,6 +236,7 @@ class RouteRepository {
         onError: (String) -> Unit
     ) {
         val uid = auth.currentUser?.uid
+
         if (uid == null) {
             onError("Usuario no autenticado.")
             return
@@ -122,12 +247,14 @@ class RouteRepository {
             .collection("savedRoutes")
             .document()
 
-        val routeWithId = route.copy(id = docRef.id)
+        val routeToSave = route.copy(id = docRef.id)
 
-        docRef.set(routeWithId)
-            .addOnSuccessListener { onSuccess() }
-            .addOnFailureListener {
-                onError(it.message ?: "Error guardando ruta.")
+        docRef.set(routeToSave)
+            .addOnSuccessListener {
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                onError(exception.message ?: "Error al guardar la ruta.")
             }
     }
 
@@ -137,6 +264,7 @@ class RouteRepository {
         onError: (String) -> Unit
     ) {
         val uid = auth.currentUser?.uid
+
         if (uid == null) {
             onError("Usuario no autenticado.")
             return
@@ -150,13 +278,13 @@ class RouteRepository {
             .get()
             .addOnSuccessListener { result ->
                 val routes = result.documents
-                    .mapNotNull { it.toObject(RouteInfo::class.java) }
-                    .sortedByDescending { it.fechaGuardado }
+                    .mapNotNull { document -> document.toObject(RouteInfo::class.java) }
+                    .sortedByDescending { route -> route.fechaGuardado }
 
                 onSuccess(routes)
             }
-            .addOnFailureListener {
-                onError(it.message ?: "Error al cargar rutas guardadas.")
+            .addOnFailureListener { exception ->
+                onError(exception.message ?: "Error al cargar rutas guardadas.")
             }
     }
 }

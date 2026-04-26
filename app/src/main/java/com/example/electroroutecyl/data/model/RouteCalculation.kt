@@ -1,12 +1,26 @@
 package com.example.electroroutecyl.data.model
 
+enum class RouteResultMode {
+    DIRECT,
+    DIRECT_LOW_BATTERY,
+    VIA_CHARGING_STATION,
+    TO_CHARGING_STATION
+}
+
 data class RouteCalculation(
-    val distanceKm: Double,
-    val durationMin: Int,
-    val originTemperature: Double,
-    val destinationTemperature: Double,
-    val averageTemperature: Double,
-    val adjustedConsumption: Double,
-    val estimatedRangeKm: Double,
-    val estimatedArrivalBatteryPercent: Int
+    val distanceKm: Double = 0.0,
+    val durationMin: Int = 0,
+    val originTemperature: Double = 0.0,
+    val destinationTemperature: Double = 0.0,
+    val averageTemperature: Double = 0.0,
+    val adjustedConsumption: Double = 0.0,
+    val estimatedRangeKm: Double = 0.0,
+    val estimatedArrivalBatteryPercent: Int = 0,
+    val reserveBatteryPercent: Int = 15,
+    val routeResultMode: RouteResultMode = RouteResultMode.DIRECT,
+    val chargingStationName: String? = null,
+    val batteryAtStationPercent: Int? = null,
+    val targetBatteryAfterChargePercent: Int? = null,
+    val estimatedChargingMinutes: Int? = null,
+    val totalDurationWithChargingMin: Int? = null
 )

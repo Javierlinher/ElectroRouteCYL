@@ -11,5 +11,5 @@ data class ChargingStation(
     val operador: String = "",
     val tipoConector: List<String> = emptyList(),
     val numeroPuntosCarga: Int? = null,
-    val ultimaActualizacion: com.google.firebase.Timestamp? = null
+    val ultimaActualizacion: Long? = null
 )

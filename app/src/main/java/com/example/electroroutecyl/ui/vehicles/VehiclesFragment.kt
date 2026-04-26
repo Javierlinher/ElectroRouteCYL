@@ -2,10 +2,14 @@ package com.example.electroroutecyl.ui.vehicles
 
 import android.app.AlertDialog
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.ListView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResultListener
@@ -163,22 +167,69 @@ class VehiclesFragment : Fragment() {
             return
         }
 
-        val items = catalogVehicles.map {
-            getString(
-                R.string.catalog_vehicle_item_format,
-                it.nombre,
-                it.autonomiaElectricaKm,
-                it.consumoElectricoKwh100km
-            )
-        }.toTypedArray()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_catalog_vehicles, null)
+        val etSearch = dialogView.findViewById<EditText>(R.id.etSearchCatalogVehicle)
+        val listView = dialogView.findViewById<ListView>(R.id.listCatalogVehicles)
 
-        AlertDialog.Builder(requireContext())
+        var filteredVehicles = catalogVehicles.toList()
+
+        val listAdapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_list_item_1,
+            filteredVehicles.map { formatCatalogVehicle(it) }
+        )
+        listView.adapter = listAdapter
+
+        val dialog = AlertDialog.Builder(requireContext())
             .setTitle(R.string.select_catalog_vehicle_title)
-            .setItems(items) { _, which ->
-                val selected = catalogVehicles[which]
-                viewModel.addVehicleFromCatalog(selected, requireContext())
+            .setView(dialogView)
+            .setNegativeButton(R.string.cancel_action, null)
+            .create()
+
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val selected = filteredVehicles[position]
+            viewModel.addVehicleFromCatalog(selected, requireContext())
+            dialog.dismiss()
+        }
+
+        etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString().orEmpty().trim().lowercase()
+
+                filteredVehicles = if (query.isBlank()) {
+                    catalogVehicles
+                } else {
+                    catalogVehicles.filter { vehicle ->
+                        vehicle.nombre.lowercase().contains(query) ||
+                                vehicle.marca.lowercase().contains(query) ||
+                                vehicle.modelo.lowercase().contains(query)
+                    }
+                }
+
+                listAdapter.clear()
+                if (filteredVehicles.isEmpty()) {
+                    listAdapter.add(getString(R.string.catalog_no_results))
+                } else {
+                    listAdapter.addAll(filteredVehicles.map { formatCatalogVehicle(it) })
+                }
+                listAdapter.notifyDataSetChanged()
             }
-            .show()
+
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+
+        dialog.show()
+    }
+
+    private fun formatCatalogVehicle(vehicle: CatalogVehicle): String {
+        return getString(
+            R.string.catalog_vehicle_item_format,
+            vehicle.nombre,
+            vehicle.autonomiaElectricaKm,
+            vehicle.consumoElectricoKwh100km
+        )
     }
 
     private fun showVehicleOptions(vehicle: Vehicle) {
