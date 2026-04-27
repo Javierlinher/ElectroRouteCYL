@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.example.electroroutecyl.AuthActivity
@@ -22,6 +24,11 @@ class SettingsFragment : Fragment() {
 
     private val viewModel: SettingsViewModel by viewModels()
 
+    private val languageTags = listOf(
+        LANGUAGE_SPANISH,
+        LANGUAGE_ENGLISH_GB
+    )
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -34,6 +41,7 @@ class SettingsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupInputs()
         setupConnectorSpinner()
+        setupLanguageSpinner()
         setupListeners()
         observeViewModel()
         viewModel.loadData()
@@ -60,9 +68,28 @@ class SettingsFragment : Fragment() {
         )
     }
 
+    private fun setupLanguageSpinner() {
+        val languages = listOf(
+            getString(R.string.language_spanish),
+            getString(R.string.language_english)
+        )
+
+        binding.spinnerLanguage.adapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            languages
+        )
+
+        binding.spinnerLanguage.setSelection(getCurrentLanguagePosition())
+    }
+
     private fun setupListeners() {
         binding.btnSaveSettings.setOnClickListener {
             saveSettings()
+        }
+
+        binding.btnApplyLanguage.setOnClickListener {
+            applySelectedLanguage()
         }
 
         binding.btnLogout.setOnClickListener {
@@ -94,6 +121,7 @@ class SettingsFragment : Fragment() {
                 "CHADEMO" -> 3
                 else -> 0
             }
+
             binding.spinnerConnector.setSelection(connectorPosition)
         }
 
@@ -160,8 +188,59 @@ class SettingsFragment : Fragment() {
         )
     }
 
+    private fun getCurrentLanguagePosition(): Int {
+        return when (getCurrentLanguageTag()) {
+            LANGUAGE_ENGLISH_GB -> 1
+            else -> 0
+        }
+    }
+
+    private fun getCurrentLanguageTag(): String {
+        val appLocales = AppCompatDelegate.getApplicationLocales()
+        val selectedAppLanguage = appLocales[0]?.toLanguageTag().orEmpty()
+
+        if (selectedAppLanguage.startsWith("en")) {
+            return LANGUAGE_ENGLISH_GB
+        }
+
+        if (selectedAppLanguage.startsWith("es")) {
+            return LANGUAGE_SPANISH
+        }
+
+        val systemLanguage = resources.configuration.locales[0]?.toLanguageTag().orEmpty()
+
+        return if (systemLanguage.startsWith("en")) {
+            LANGUAGE_ENGLISH_GB
+        } else {
+            LANGUAGE_SPANISH
+        }
+    }
+
+    private fun applySelectedLanguage() {
+        val selectedPosition = binding.spinnerLanguage.selectedItemPosition
+        val selectedLanguageTag = languageTags[selectedPosition]
+        val currentLanguageTag = getCurrentLanguageTag()
+
+        if (currentLanguageTag == selectedLanguageTag) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.language_already_selected),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val appLocale = LocaleListCompat.forLanguageTags(selectedLanguageTag)
+        AppCompatDelegate.setApplicationLocales(appLocale)
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val LANGUAGE_SPANISH = "es"
+        private const val LANGUAGE_ENGLISH_GB = "en-GB"
     }
 }

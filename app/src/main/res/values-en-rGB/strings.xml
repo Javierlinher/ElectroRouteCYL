@@ -199,4 +199,14 @@
 
     <string name="place_coordinates_format">Lat: %1$.5f · Lng: %2$.5f</string>
 
+    <string name="settings_language_title">Application language</string>
+    <string name="settings_language_description">Select the language you want to use ElectroRoute CYL in.</string>
+
+    <string name="language_spanish">Spanish</string>
+    <string name="language_english">English</string>
+
+    <string name="apply_language_action">Apply language</string>
+    <string name="language_changed_message">Language changed successfully.</string>
+    <string name="language_already_selected">That language is already selected.</string>
+
 </resources>

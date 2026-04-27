@@ -63,6 +63,8 @@ dependencies {
     implementation("com.google.maps.android:android-maps-utils:2.4.0")
     implementation("androidx.cardview:cardview:1.0.0")
 
+    implementation("androidx.appcompat:appcompat:1.7.1")
+
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.livedata.ktx)
     implementation(libs.androidx.fragment.ktx)
