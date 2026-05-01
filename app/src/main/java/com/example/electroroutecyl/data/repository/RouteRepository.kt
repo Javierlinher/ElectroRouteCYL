@@ -287,4 +287,26 @@ class RouteRepository {
                 onError(exception.message ?: "Error al cargar rutas guardadas.")
             }
     }
+    fun deleteRoute(
+        routeId: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+
+        if (uid == null) {
+            onError("Usuario no autenticado.")
+            return
+        }
+
+        db.collection("users")
+            .document(uid)
+            .collection("savedRoutes")
+            .document(routeId)
+            .delete()
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener {
+                onError(it.message ?: "Error al eliminar ruta")
+            }
+    }
 }

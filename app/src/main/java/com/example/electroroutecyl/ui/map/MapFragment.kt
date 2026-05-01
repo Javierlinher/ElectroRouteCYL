@@ -264,13 +264,16 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                 }
 
                 viewModel.calculateRouteWithConditions(
-                    origin.latitude,
-                    origin.longitude,
-                    dest.latitude,
-                    dest.longitude,
-                    BuildConfig.ROUTES_API_KEY,
-                    battery,
-                    type
+                    originLat = origin.latitude,
+                    originLng = origin.longitude,
+                    destLat = dest.latitude,
+                    destLng = dest.longitude,
+                    apiKey = BuildConfig.ROUTES_API_KEY,
+                    batteryPercent = battery,
+                    routeType = type,
+                    destinationName = destinationTitle.ifBlank {
+                        getString(R.string.destination_default_name)
+                    }
                 )
             }
             .setNegativeButton(R.string.cancel_action, null)

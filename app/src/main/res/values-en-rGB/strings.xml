@@ -209,4 +209,52 @@
     <string name="language_changed_message">Language changed successfully.</string>
     <string name="language_already_selected">That language is already selected.</string>
 
+    <string name="forgot_password_action">Forgot your password?</string>
+    <string name="recover_password_empty_email">Enter your email address.</string>
+    <string name="recover_password_success">Password recovery email sent.</string>
+    <string name="recover_password_error">The password recovery email could not be sent.</string>
+
+    <string name="saved_route_dialog_title">Saved route</string>
+    <string name="saved_route_dialog_message">Do you want to prepare a new route to %1$s from your current location?</string>
+    <string name="saved_route_go_action">Go to this destination</string>
+    <string name="saved_route_invalid_destination">This saved route does not have a valid destination.</string>
+
+    <string name="routes_empty">No saved routes</string>
+
+    <string name="routes_title">Route</string>
+    <string name="routes_option_detail">View details</string>
+    <string name="routes_option_use">Use destination</string>
+    <string name="routes_option_delete">Delete</string>
+
+    <string name="route_detail_title">Route details</string>
+    <string name="route_detail_format">
+    Origin: %1$s
+    Destination: %2$s
+
+    Distance: %3$.1f km
+    Duration: %4$d min
+    </string>
+
+    <string name="route_use_title">Use route</string>
+    <string name="route_use_message">Do you want to use this destination?</string>
+
+    <string name="route_delete_title">Delete route</string>
+    <string name="route_delete_message">Are you sure you want to delete it?</string>
+
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_yes">Yes</string>
+
+    <string name="edit_place">Edit place</string>
+    <string name="delete_place">Delete place</string>
+    <string name="delete_place_confirm">Delete %1$s?</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="place_detail">Place detail</string>
+    <string name="place_name">Name</string>
+    <string name="go_to_map">Go to map</string>
+    <string name="edit">Edit</string>
+
 </resources>

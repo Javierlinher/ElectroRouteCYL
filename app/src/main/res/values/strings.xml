@@ -209,4 +209,52 @@
     <string name="language_changed_message">Idioma cambiado correctamente.</string>
     <string name="language_already_selected">Ese idioma ya está seleccionado.</string>
 
+    <string name="forgot_password_action">¿Has olvidado tu contraseña?</string>
+    <string name="recover_password_empty_email">Introduce tu correo electrónico.</string>
+    <string name="recover_password_success">Correo de recuperación enviado.</string>
+    <string name="recover_password_error">No se ha podido enviar el correo de recuperación.</string>
+
+    <string name="saved_route_dialog_title">Ruta guardada</string>
+    <string name="saved_route_dialog_message">¿Quieres preparar una nueva ruta hasta %1$s desde tu ubicación actual?</string>
+    <string name="saved_route_go_action">Ir a este destino</string>
+    <string name="saved_route_invalid_destination">Esta ruta guardada no tiene un destino válido.</string>
+
+    <string name="routes_empty">No hay rutas guardadas</string>
+
+    <string name="routes_title">Ruta</string>
+    <string name="routes_option_detail">Ver detalle</string>
+    <string name="routes_option_use">Usar destino</string>
+    <string name="routes_option_delete">Eliminar</string>
+
+    <string name="route_detail_title">Detalle de ruta</string>
+    <string name="route_detail_format">
+    Origen: %1$s
+    Destino: %2$s
+
+    Distancia: %3$.1f km
+    Duración: %4$d min
+    </string>
+
+    <string name="route_use_title">Usar ruta</string>
+    <string name="route_use_message">¿Quieres usar este destino?</string>
+
+    <string name="route_delete_title">Eliminar ruta</string>
+    <string name="route_delete_message">¿Seguro que quieres eliminarla?</string>
+
+    <string name="action_ok">Aceptar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_yes">Sí</string>
+
+    <string name="edit_place">Editar lugar</string>
+    <string name="delete_place">Eliminar lugar</string>
+    <string name="delete_place_confirm">¿Eliminar %1$s?</string>
+    <string name="save">Guardar</string>
+    <string name="delete">Eliminar</string>
+    <string name="cancel">Cancelar</string>
+
+    <string name="place_detail">Detalle del lugar</string>
+    <string name="place_name">Nombre</string>
+    <string name="go_to_map">Ir al mapa</string>
+    <string name="edit">Editar</string>
+
 </resources>

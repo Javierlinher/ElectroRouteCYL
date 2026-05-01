@@ -2,174 +2,152 @@ package com.example.electroroutecyl.ui.favorites
 
 import android.app.AlertDialog
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.Toast
+import android.view.*
+import android.widget.*
 import androidx.fragment.app.Fragment
+import com.example.electroroutecyl.MainActivity
 import com.example.electroroutecyl.R
 import com.example.electroroutecyl.data.model.SavedPlace
 import com.example.electroroutecyl.data.repository.SavedPlaceRepository
-import com.example.electroroutecyl.databinding.FragmentFavoritesBinding
 import com.example.electroroutecyl.ui.map.MapFragment
 
 class FavoritesFragment : Fragment() {
 
-    private var _binding: FragmentFavoritesBinding? = null
-    private val binding get() = _binding!!
+    private lateinit var listView: ListView
+    private lateinit var tvEmpty: TextView
 
-    private val repository = SavedPlaceRepository()
-
-    private lateinit var adapter: ArrayAdapter<String>
-    private var savedPlaces: List<SavedPlace> = emptyList()
+    private val repo = SavedPlaceRepository()
+    private var places: MutableList<SavedPlace> = mutableListOf()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentFavoritesBinding.inflate(inflater, container, false)
-        return binding.root
+        return inflater.inflate(R.layout.fragment_favorites, container, false)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        setupList()
-        loadSavedPlaces()
-    }
+        listView = view.findViewById(R.id.listFavorites)
+        tvEmpty = view.findViewById(R.id.tvEmptyFavorites)
 
-    private fun setupList() {
-        adapter = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1)
-        binding.listSavedPlaces.adapter = adapter
+        loadPlaces()
 
-        binding.listSavedPlaces.setOnItemClickListener { _, _, position, _ ->
-            val place = savedPlaces[position]
-            showPlaceOptions(place)
+        listView.setOnItemClickListener { _, _, position, _ ->
+            showDetailDialog(places[position])
         }
     }
 
-    private fun loadSavedPlaces() {
-        repository.getSavedPlaces(
-            onSuccess = { places ->
-                savedPlaces = places
-                renderSavedPlaces()
-            },
-            onError = { error ->
-                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
-            }
-        )
-    }
-
-    private fun renderSavedPlaces() {
-        adapter.clear()
-
-        if (savedPlaces.isEmpty()) {
-            binding.tvEmptyFavorites.visibility = View.VISIBLE
-            binding.listSavedPlaces.visibility = View.GONE
-            return
-        }
-
-        binding.tvEmptyFavorites.visibility = View.GONE
-        binding.listSavedPlaces.visibility = View.VISIBLE
-
-        val items = savedPlaces.map { place ->
-            formatSavedPlace(place)
-        }
-
-        adapter.addAll(items)
-    }
-
-    private fun formatSavedPlace(place: SavedPlace): String {
-        val typeText = getReadablePlaceType(place.tipo)
-
-        val coordinatesText = getString(
-            R.string.place_coordinates_format,
-            place.latitud,
-            place.longitud
-        )
-
-        return if (place.direccion.isBlank()) {
-            "${place.nombre}\n$typeText · $coordinatesText"
-        } else {
-            "${place.nombre}\n$typeText · ${place.direccion}"
-        }
-    }
-
-    private fun getReadablePlaceType(type: String): String {
-        return when (type.uppercase()) {
-            "HOME" -> getString(R.string.place_type_home)
-            "WORK" -> getString(R.string.place_type_work)
-            else -> getString(R.string.place_type_other)
-        }
-    }
-
-    private fun showPlaceOptions(place: SavedPlace) {
-        val options = arrayOf(
-            getString(R.string.use_place_as_destination),
-            getString(R.string.delete_action)
-        )
-
-        AlertDialog.Builder(requireContext())
-            .setTitle(place.nombre)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> openPlaceInMap(place)
-                    1 -> confirmDeletePlace(place)
-                }
-            }
-            .show()
-    }
-
-    private fun openPlaceInMap(place: SavedPlace) {
-        parentFragmentManager.beginTransaction()
-            .replace(
-                R.id.mainFragmentContainer,
-                MapFragment.newInstance(
-                    lat = place.latitud,
-                    lng = place.longitud,
-                    name = place.nombre
-                )
-            )
-            .addToBackStack(null)
-            .commit()
-    }
-
-    private fun confirmDeletePlace(place: SavedPlace) {
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_place_title)
-            .setMessage(getString(R.string.delete_place_message, place.nombre))
-            .setPositiveButton(R.string.delete_action) { _, _ ->
-                deletePlace(place)
-            }
-            .setNegativeButton(R.string.cancel_action, null)
-            .show()
-    }
-
-    private fun deletePlace(place: SavedPlace) {
-        repository.deletePlace(
-            placeId = place.id,
+    private fun loadPlaces() {
+        repo.getSavedPlaces(
             onSuccess = {
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.saved_place_deleted),
-                    Toast.LENGTH_SHORT
-                ).show()
+                places = it.toMutableList()
 
-                loadSavedPlaces()
+                if (places.isEmpty()) {
+                    tvEmpty.visibility = View.VISIBLE
+                    listView.visibility = View.GONE
+                } else {
+                    tvEmpty.visibility = View.GONE
+                    listView.visibility = View.VISIBLE
+
+                    val names = places.map { it.nombre }
+
+                    listView.adapter = ArrayAdapter(
+                        requireContext(),
+                        android.R.layout.simple_list_item_1,
+                        names
+                    )
+                }
             },
-            onError = { error ->
-                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show()
+            onError = {
+                Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
             }
         )
     }
 
-    override fun onResume() {
-        super.onResume()
-        loadSavedPlaces()
+    // 🔥 DETALLE COMPLETO
+    private fun showDetailDialog(place: SavedPlace) {
+        val message = """
+${getString(R.string.place_name)}: ${place.nombre}
+
+Lat: ${place.latitud}
+Lng: ${place.longitud}
+        """.trimIndent()
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(getString(R.string.place_detail))
+            .setMessage(message)
+            .setPositiveButton(getString(R.string.go_to_map)) { _, _ ->
+                openInMap(place)
+            }
+            .setNeutralButton(getString(R.string.edit)) { _, _ ->
+                showEditDialog(place)
+            }
+            .setNegativeButton(getString(R.string.delete)) { _, _ ->
+                showDeleteDialog(place)
+            }
+            .show()
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+    // 🔥 IR AL MAPA (IMPORTANTE)
+    private fun openInMap(place: SavedPlace) {
+        val fragment = MapFragment.newInstance(
+            place.latitud,
+            place.longitud,
+            place.nombre
+        )
+
+        (activity as? MainActivity)?.supportFragmentManager
+            ?.beginTransaction()
+            ?.replace(R.id.mainFragmentContainer, fragment)
+            ?.addToBackStack(null)
+            ?.commit()
+    }
+
+    private fun showEditDialog(place: SavedPlace) {
+        val input = EditText(requireContext())
+        input.setText(place.nombre)
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(getString(R.string.edit_place))
+            .setView(input)
+            .setPositiveButton(getString(R.string.save)) { _, _ ->
+                val newName = input.text.toString()
+
+                val updated = place.copy(nombre = newName)
+
+                repo.updatePlace(
+                    updated,
+                    onSuccess = {
+                        Toast.makeText(requireContext(), "Actualizado", Toast.LENGTH_SHORT).show()
+                        loadPlaces()
+                    },
+                    onError = {
+                        Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
+    private fun showDeleteDialog(place: SavedPlace) {
+        AlertDialog.Builder(requireContext())
+            .setTitle(getString(R.string.delete_place))
+            .setMessage(getString(R.string.delete_place_confirm, place.nombre))
+            .setPositiveButton(getString(R.string.delete)) { _, _ ->
+                repo.deletePlace(
+                    place.id,
+                    onSuccess = {
+                        Toast.makeText(requireContext(), "Eliminado", Toast.LENGTH_SHORT).show()
+                        loadPlaces()
+                    },
+                    onError = {
+                        Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
     }
 }

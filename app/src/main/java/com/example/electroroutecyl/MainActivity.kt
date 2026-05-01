@@ -153,4 +153,18 @@ class MainActivity : AppCompatActivity() {
             .addToBackStack(null)
             .commit()
     }
+    fun openMapWithDestination(lat: Double, lng: Double, name: String) {
+        binding.bottomNavigation.selectedItemId = R.id.menu_map
+
+        supportFragmentManager.beginTransaction()
+            .replace(
+                binding.mainFragmentContainer.id,
+                com.example.electroroutecyl.ui.map.MapFragment.newInstance(
+                    lat = lat,
+                    lng = lng,
+                    name = name
+                )
+            )
+            .commit()
+    }
 }

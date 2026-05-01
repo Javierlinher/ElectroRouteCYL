@@ -122,6 +122,12 @@
             android:layout_marginTop="20dp"
             android:text="@string/go_to_map_button" />
 
+        <Button
+            android:id="@+id/btnAllRoutes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ver todas las rutas"/>
+
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -150,11 +156,12 @@
                     android:layout_marginTop="12dp"
                     android:text="@string/recent_routes_placeholder" />
 
-                <TextView
-                    android:id="@+id/tvRecentRoutesList"
+                <LinearLayout
+                    android:id="@+id/layoutRecentRoutesList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:orientation="vertical"
                     android:visibility="gone" />
 
             </LinearLayout>

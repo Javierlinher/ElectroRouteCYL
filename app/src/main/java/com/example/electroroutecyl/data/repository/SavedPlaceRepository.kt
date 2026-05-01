@@ -3,7 +3,6 @@ package com.example.electroroutecyl.data.repository
 import com.example.electroroutecyl.data.model.SavedPlace
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 
 class SavedPlaceRepository {
 
@@ -15,58 +14,55 @@ class SavedPlaceRepository {
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
-        val uid = auth.currentUser?.uid
+        val uid = auth.currentUser?.uid ?: return
 
-        if (uid == null) {
-            onError("Usuario no autenticado.")
-            return
-        }
-
-        val docRef = db.collection("users")
+        val doc = db.collection("users")
             .document(uid)
             .collection("savedPlaces")
             .document()
 
-        val placeToSave = place.copy(
-            id = docRef.id,
-            createdAt = System.currentTimeMillis()
-        )
+        val placeWithId = place.copy(id = doc.id)
 
-        docRef.set(placeToSave)
-            .addOnSuccessListener {
-                onSuccess()
-            }
-            .addOnFailureListener { exception ->
-                onError(exception.message ?: "Error al guardar el lugar.")
-            }
+        doc.set(placeWithId)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onError(it.message ?: "Error") }
     }
 
     fun getSavedPlaces(
         onSuccess: (List<SavedPlace>) -> Unit,
         onError: (String) -> Unit
     ) {
-        val uid = auth.currentUser?.uid
-
-        if (uid == null) {
-            onError("Usuario no autenticado.")
-            return
-        }
+        val uid = auth.currentUser?.uid ?: return
 
         db.collection("users")
             .document(uid)
             .collection("savedPlaces")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
             .get()
-            .addOnSuccessListener { result ->
-                val places = result.documents.mapNotNull { document ->
-                    document.toObject(SavedPlace::class.java)
+            .addOnSuccessListener {
+                val list = it.documents.mapNotNull { doc ->
+                    doc.toObject(SavedPlace::class.java)
                 }
+                onSuccess(list)
+            }
+            .addOnFailureListener {
+                onError(it.message ?: "Error al cargar")
+            }
+    }
 
-                onSuccess(places)
-            }
-            .addOnFailureListener { exception ->
-                onError(exception.message ?: "Error al cargar los lugares guardados.")
-            }
+    fun updatePlace(
+        place: SavedPlace,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid ?: return
+
+        db.collection("users")
+            .document(uid)
+            .collection("savedPlaces")
+            .document(place.id)
+            .set(place)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onError(it.message ?: "Error") }
     }
 
     fun deletePlace(
@@ -74,23 +70,14 @@ class SavedPlaceRepository {
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
-        val uid = auth.currentUser?.uid
-
-        if (uid == null) {
-            onError("Usuario no autenticado.")
-            return
-        }
+        val uid = auth.currentUser?.uid ?: return
 
         db.collection("users")
             .document(uid)
             .collection("savedPlaces")
             .document(placeId)
             .delete()
-            .addOnSuccessListener {
-                onSuccess()
-            }
-            .addOnFailureListener { exception ->
-                onError(exception.message ?: "Error al eliminar el lugar.")
-            }
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { onError(it.message ?: "Error") }
     }
 }

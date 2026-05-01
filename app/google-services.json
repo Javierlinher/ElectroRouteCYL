@@ -12,7 +12,20 @@
           "package_name": "com.example.electroroutecyl"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "540007465913-uie07dmfs1rfdamq22mu99nanmc4mnhv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.electroroutecyl",
+            "certificate_hash": "119f608f32da4c17c5856d7c05a8a9993607bfb6"
+          }
+        },
+        {
+          "client_id": "540007465913-f0v2gsjl5i0oq7m2cenbo7pt3nba69p8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDViNjdH-6KWqH2KsTVsl6gAo9CR7ID8Ts"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "540007465913-f0v2gsjl5i0oq7m2cenbo7pt3nba69p8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

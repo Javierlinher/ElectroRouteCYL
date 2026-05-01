@@ -5,6 +5,9 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.electroroutecyl.data.repository.AuthRepository
 
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.FirebaseAuth
+
 class AuthViewModel(
     private val authRepository: AuthRepository = AuthRepository()
 ) : ViewModel() {
@@ -69,6 +72,23 @@ class AuthViewModel(
     fun logout() {
         authRepository.logout()
         _authState.value = AuthState.Unauthenticated
+    }
+
+    fun loginWithGoogle(idToken: String) {
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+
+        _authState.value = AuthState.Loading
+
+        FirebaseAuth.getInstance().signInWithCredential(credential)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    _authState.value = AuthState.Authenticated
+                } else {
+                    _authState.value = AuthState.Error(
+                        task.exception?.message ?: "Error con Google"
+                    )
+                }
+            }
     }
 }
 

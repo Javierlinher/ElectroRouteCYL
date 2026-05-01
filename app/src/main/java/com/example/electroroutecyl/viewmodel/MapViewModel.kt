@@ -94,7 +94,8 @@ class MapViewModel : ViewModel() {
         destLng: Double,
         apiKey: String,
         batteryPercent: Int,
-        routeType: RouteType
+        routeType: RouteType,
+        destinationName: String = "Destino"
     ) {
         val vehicle = _currentVehicle.value
 
@@ -154,7 +155,7 @@ class MapViewModel : ViewModel() {
 
                 _routePolyline.value = directRoute.encodedPolyline
 
-                _routeCalculation.value = RouteCalculation(
+                val calculation = RouteCalculation(
                     distanceKm = directRoute.distanceKm,
                     durationMin = directRoute.durationMin,
                     originTemperature = tempOrigin,
@@ -167,21 +168,27 @@ class MapViewModel : ViewModel() {
                     routeResultMode = routeMode
                 )
 
-                _lastRouteData.value = RouteInfo(
-                    origenNombre = "Ubicación actual",
-                    origenLatitud = originLat,
-                    origenLongitud = originLng,
-                    destinoNombre = "Destino",
-                    destinoLatitud = destLat,
-                    destinoLongitud = destLng,
-                    distanciaKm = directRoute.distanceKm,
-                    duracionMin = directRoute.durationMin,
-                    vehicleId = vehicle.id
+                _routeCalculation.value = calculation
+
+                _lastRouteData.value = buildRouteInfo(
+                    originName = "Ubicación actual",
+                    originLat = originLat,
+                    originLng = originLng,
+                    destinationName = destinationName,
+                    destinationLat = destLat,
+                    destinationLng = destLng,
+                    routeDistanceKm = directRoute.distanceKm,
+                    routeDurationMin = directRoute.durationMin,
+                    vehicle = vehicle,
+                    initialBatteryPercent = batteryPercent,
+                    routeType = routeType,
+                    calculation = calculation
                 )
 
                 pendingRouteContext = PendingRouteContext(
                     origin = LatLng(originLat, originLng),
                     destination = LatLng(destLat, destLng),
+                    destinationName = destinationName,
                     apiKey = apiKey,
                     batteryPercent = batteryPercent,
                     routeType = routeType,
@@ -347,7 +354,7 @@ class MapViewModel : ViewModel() {
 
                 _routePolyline.value = selectedPlan.route.encodedPolyline
 
-                _routeCalculation.value = RouteCalculation(
+                val calculation = RouteCalculation(
                     distanceKm = selectedPlan.route.distanceKm,
                     durationMin = selectedPlan.route.durationMin,
                     originTemperature = context.originTemperature,
@@ -365,16 +372,23 @@ class MapViewModel : ViewModel() {
                     totalDurationWithChargingMin = selectedPlan.totalDurationWithChargingMin
                 )
 
-                _lastRouteData.value = RouteInfo(
-                    origenNombre = "Ubicación actual",
-                    origenLatitud = context.origin.latitude,
-                    origenLongitud = context.origin.longitude,
-                    destinoNombre = "Destino",
-                    destinoLatitud = context.destination.latitude,
-                    destinoLongitud = context.destination.longitude,
-                    distanciaKm = selectedPlan.route.distanceKm,
-                    duracionMin = selectedPlan.totalDurationWithChargingMin,
-                    vehicleId = context.vehicle.id
+                _routeCalculation.value = calculation
+
+                _lastRouteData.value = buildRouteInfo(
+                    originName = "Ubicación actual",
+                    originLat = context.origin.latitude,
+                    originLng = context.origin.longitude,
+                    destinationName = context.destinationName,
+                    destinationLat = context.destination.latitude,
+                    destinationLng = context.destination.longitude,
+                    routeDistanceKm = selectedPlan.route.distanceKm,
+                    routeDurationMin = selectedPlan.totalDurationWithChargingMin,
+                    vehicle = context.vehicle,
+                    initialBatteryPercent = context.batteryPercent,
+                    routeType = context.routeType,
+                    calculation = calculation,
+                    chargingStationId = selectedPlan.station.id,
+                    chargingPowerKw = getVehicleChargingPower(context.vehicle)
                 )
 
                 _message.value = "Ruta calculada pasando por ${selectedPlan.station.nombre}"
@@ -427,7 +441,7 @@ class MapViewModel : ViewModel() {
 
                 _routePolyline.value = routeToStation.encodedPolyline
 
-                _routeCalculation.value = RouteCalculation(
+                val calculation = RouteCalculation(
                     distanceKm = routeToStation.distanceKm,
                     durationMin = routeToStation.durationMin,
                     originTemperature = context.originTemperature,
@@ -441,16 +455,23 @@ class MapViewModel : ViewModel() {
                     chargingStationName = station.nombre
                 )
 
-                _lastRouteData.value = RouteInfo(
-                    origenNombre = "Ubicación actual",
-                    origenLatitud = context.origin.latitude,
-                    origenLongitud = context.origin.longitude,
-                    destinoNombre = station.nombre,
-                    destinoLatitud = station.latitud,
-                    destinoLongitud = station.longitud,
-                    distanciaKm = routeToStation.distanceKm,
-                    duracionMin = routeToStation.durationMin,
-                    vehicleId = context.vehicle.id
+                _routeCalculation.value = calculation
+
+                _lastRouteData.value = buildRouteInfo(
+                    originName = "Ubicación actual",
+                    originLat = context.origin.latitude,
+                    originLng = context.origin.longitude,
+                    destinationName = station.nombre,
+                    destinationLat = station.latitud,
+                    destinationLng = station.longitud,
+                    routeDistanceKm = routeToStation.distanceKm,
+                    routeDurationMin = routeToStation.durationMin,
+                    vehicle = context.vehicle,
+                    initialBatteryPercent = context.batteryPercent,
+                    routeType = context.routeType,
+                    calculation = calculation,
+                    chargingStationId = station.id,
+                    chargingPowerKw = getVehicleChargingPower(context.vehicle)
                 )
 
                 _message.value = "Ruta calculada hasta ${station.nombre}"
@@ -486,7 +507,12 @@ class MapViewModel : ViewModel() {
     }
 
     fun saveCurrentRoute() {
-        val route = _lastRouteData.value ?: return
+        val route = _lastRouteData.value
+
+        if (route == null) {
+            _message.postValue("No hay ninguna ruta calculada para guardar.")
+            return
+        }
 
         routeRepository.saveRoute(
             route,
@@ -496,6 +522,71 @@ class MapViewModel : ViewModel() {
             onError = {
                 _message.postValue(it)
             }
+        )
+    }
+
+    private fun buildRouteInfo(
+        originName: String,
+        originLat: Double,
+        originLng: Double,
+        destinationName: String,
+        destinationLat: Double,
+        destinationLng: Double,
+        routeDistanceKm: Double,
+        routeDurationMin: Int,
+        vehicle: Vehicle,
+        initialBatteryPercent: Int,
+        routeType: RouteType,
+        calculation: RouteCalculation,
+        chargingStationId: String? = null,
+        chargingPowerKw: Double? = null
+    ): RouteInfo {
+        val routeConsumptionKwh = ConsumptionUtils.calculateRouteConsumption(
+            distanceKm = routeDistanceKm,
+            adjustedConsumptionKwh100km = calculation.adjustedConsumption
+        )
+
+        return RouteInfo(
+            origenNombre = originName,
+            origenLatitud = originLat,
+            origenLongitud = originLng,
+
+            destinoNombre = destinationName,
+            destinoLatitud = destinationLat,
+            destinoLongitud = destinationLng,
+
+            distanciaKm = routeDistanceKm,
+            duracionMin = routeDurationMin,
+
+            vehicleId = vehicle.id,
+            vehicleName = vehicle.nombreVisible,
+            vehicleBrand = vehicle.marca,
+            vehicleModel = vehicle.modelo,
+            vehicleBatteryCapacityKwh = vehicle.bateriaMaximaKwh,
+            vehicleBaseConsumptionKwh100km = vehicle.consumoMedioKwh100km,
+            vehicleConnector = vehicle.conectorCarga,
+
+            initialBatteryPercent = initialBatteryPercent,
+            estimatedArrivalBatteryPercent = calculation.estimatedArrivalBatteryPercent,
+            reserveBatteryPercent = calculation.reserveBatteryPercent,
+            adjustedConsumptionKwh100km = calculation.adjustedConsumption,
+            estimatedRangeKm = calculation.estimatedRangeKm,
+            estimatedRouteConsumptionKwh = routeConsumptionKwh,
+
+            originTemperature = calculation.originTemperature,
+            destinationTemperature = calculation.destinationTemperature,
+            averageTemperature = calculation.averageTemperature,
+
+            routeType = routeType.name,
+            routeResultMode = calculation.routeResultMode.name,
+
+            chargingStationId = chargingStationId,
+            chargingStationName = calculation.chargingStationName,
+            batteryAtStationPercent = calculation.batteryAtStationPercent,
+            targetBatteryAfterChargePercent = calculation.targetBatteryAfterChargePercent,
+            estimatedChargingMinutes = calculation.estimatedChargingMinutes,
+            totalDurationWithChargingMin = calculation.totalDurationWithChargingMin,
+            chargingPowerKw = chargingPowerKw
         )
     }
 
@@ -530,6 +621,7 @@ class MapViewModel : ViewModel() {
 private data class PendingRouteContext(
     val origin: LatLng,
     val destination: LatLng,
+    val destinationName: String,
     val apiKey: String,
     val batteryPercent: Int,
     val routeType: RouteType,
