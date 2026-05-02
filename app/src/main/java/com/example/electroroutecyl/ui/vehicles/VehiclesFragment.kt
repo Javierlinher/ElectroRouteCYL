@@ -119,7 +119,10 @@ class VehiclesFragment : Fragment() {
         }
 
         viewModel.message.observe(viewLifecycleOwner) { message ->
-            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+            if (!message.isNullOrBlank()) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                viewModel.clearMessage()
+            }
         }
     }
 

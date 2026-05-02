@@ -3,6 +3,7 @@ package com.example.electroroutecyl.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.example.electroroutecyl.data.cache.AppSessionCache
 import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.data.model.Vehicle
 import com.example.electroroutecyl.data.repository.RouteRepository
@@ -32,9 +33,43 @@ class HomeViewModel : ViewModel() {
     val message: LiveData<String> = _message
 
     fun loadHomeData() {
+        loadCachedHomeData()
         loadUserProfile()
         loadCurrentVehicle()
         loadRecentRoutes()
+    }
+
+    private fun loadCachedHomeData() {
+        val uid = auth.currentUser?.uid
+
+        if (!AppSessionCache.hasDataForUser(uid)) {
+            return
+        }
+
+        if (AppSessionCache.userName.isNotBlank()) {
+            _userName.value = AppSessionCache.userName
+        }
+
+        val cachedCurrentVehicle = AppSessionCache.currentVehicle
+            ?: AppSessionCache.userVehicles.firstOrNull {
+                it.id == AppSessionCache.currentVehicleId
+            }
+
+        _currentVehicle.value = cachedCurrentVehicle
+
+        if (cachedCurrentVehicle != null) {
+            val estimatedRange = calculateEstimatedRange(
+                batteryCapacityKwh = cachedCurrentVehicle.bateriaMaximaKwh,
+                consumptionKwh100km = cachedCurrentVehicle.consumoMedioKwh100km
+            )
+            _estimatedRangeText.value = "$estimatedRange km"
+        } else {
+            _estimatedRangeText.value = ""
+        }
+
+        if (AppSessionCache.recentRoutes.isNotEmpty()) {
+            _recentRoutes.value = AppSessionCache.recentRoutes
+        }
     }
 
     private fun loadUserProfile() {
@@ -68,6 +103,10 @@ class HomeViewModel : ViewModel() {
 
                 _userName.value = finalName
 
+                AppSessionCache.userId = uid
+                AppSessionCache.userName = finalName
+                AppSessionCache.userEmail = finalEmail
+
                 if (firestoreName.isBlank() || firestoreEmail.isBlank()) {
                     updateUserDocumentSilently(
                         uid = uid,
@@ -82,6 +121,10 @@ class HomeViewModel : ViewModel() {
                 }
 
                 _userName.value = fallbackName
+
+                AppSessionCache.userId = uid
+                AppSessionCache.userName = fallbackName
+                AppSessionCache.userEmail = firebaseEmail
 
                 updateUserDocumentSilently(
                     uid = uid,
@@ -124,9 +167,12 @@ class HomeViewModel : ViewModel() {
             .addOnSuccessListener { preferencesDocument ->
                 val currentVehicleId = preferencesDocument.getString("ultimoVehiculoSeleccionadoId")
 
+                AppSessionCache.currentVehicleId = currentVehicleId
+
                 if (currentVehicleId.isNullOrBlank()) {
                     _currentVehicle.value = null
                     _estimatedRangeText.value = ""
+                    AppSessionCache.currentVehicle = null
                     return@addOnSuccessListener
                 }
 
@@ -137,7 +183,9 @@ class HomeViewModel : ViewModel() {
                     .get()
                     .addOnSuccessListener { vehicleDocument ->
                         val vehicle = vehicleDocument.toObject(Vehicle::class.java)
+
                         _currentVehicle.value = vehicle
+                        AppSessionCache.currentVehicle = vehicle
 
                         if (vehicle != null) {
                             val estimatedRange = calculateEstimatedRange(
@@ -162,6 +210,7 @@ class HomeViewModel : ViewModel() {
         routeRepository.getSavedRoutes(
             limit = 3,
             onSuccess = {
+                AppSessionCache.recentRoutes = it
                 _recentRoutes.value = it
             },
             onError = {

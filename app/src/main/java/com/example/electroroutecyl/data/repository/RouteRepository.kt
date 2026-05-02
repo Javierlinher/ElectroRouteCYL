@@ -1,6 +1,7 @@
 package com.example.electroroutecyl.data.repository
 
 import android.util.Log
+import com.example.electroroutecyl.data.cache.AppSessionCache
 import com.example.electroroutecyl.data.model.RouteApiResult
 import com.example.electroroutecyl.data.model.RouteInfo
 import com.google.firebase.auth.FirebaseAuth
@@ -251,6 +252,12 @@ class RouteRepository {
 
         docRef.set(routeToSave)
             .addOnSuccessListener {
+                AppSessionCache.recentRoutes =
+                    (listOf(routeToSave) + AppSessionCache.recentRoutes)
+                        .distinctBy { it.id }
+                        .sortedByDescending { it.fechaGuardado }
+                        .take(3)
+
                 onSuccess()
             }
             .addOnFailureListener { exception ->
@@ -281,12 +288,17 @@ class RouteRepository {
                     .mapNotNull { document -> document.toObject(RouteInfo::class.java) }
                     .sortedByDescending { route -> route.fechaGuardado }
 
+                if (limit <= 3) {
+                    AppSessionCache.recentRoutes = routes
+                }
+
                 onSuccess(routes)
             }
             .addOnFailureListener { exception ->
                 onError(exception.message ?: "Error al cargar rutas guardadas.")
             }
     }
+
     fun deleteRoute(
         routeId: String,
         onSuccess: () -> Unit,
@@ -304,7 +316,12 @@ class RouteRepository {
             .collection("savedRoutes")
             .document(routeId)
             .delete()
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                AppSessionCache.recentRoutes =
+                    AppSessionCache.recentRoutes.filterNot { it.id == routeId }
+
+                onSuccess()
+            }
             .addOnFailureListener {
                 onError(it.message ?: "Error al eliminar ruta")
             }

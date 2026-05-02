@@ -1,6 +1,7 @@
 package com.example.electroroutecyl.data.repository
 
 import android.content.Context
+import com.example.electroroutecyl.data.cache.AppSessionCache
 import com.example.electroroutecyl.data.model.CatalogVehicle
 import com.example.electroroutecyl.data.model.Vehicle
 import com.google.firebase.auth.FirebaseAuth
@@ -32,8 +33,17 @@ class VehicleRepository {
             .collection("userVehicles")
             .get()
             .addOnSuccessListener { result ->
-                val vehicles = result.documents.mapNotNull { it.toObject(Vehicle::class.java) }
-                onSuccess(vehicles.sortedBy { it.nombreVisible.lowercase() })
+                val vehicles = result.documents
+                    .mapNotNull { it.toObject(Vehicle::class.java) }
+                    .sortedBy { it.nombreVisible.lowercase() }
+
+                AppSessionCache.userId = uid
+                AppSessionCache.userVehicles = vehicles
+                AppSessionCache.currentVehicle = vehicles.firstOrNull {
+                    it.id == AppSessionCache.currentVehicleId
+                }
+
+                onSuccess(vehicles)
             }
             .addOnFailureListener {
                 onError(it.message ?: "Error al obtener vehículos.")
@@ -52,6 +62,7 @@ class VehicleRepository {
                     seedCatalogVehiclesFromLocal(
                         context = context,
                         onSuccess = { seededVehicles ->
+                            AppSessionCache.catalogVehicles = seededVehicles
                             onSuccess(seededVehicles)
                         },
                         onError = { seedError ->
@@ -63,6 +74,7 @@ class VehicleRepository {
                         .mapNotNull { it.toObject(CatalogVehicle::class.java) }
                         .sortedBy { it.nombre.lowercase() }
 
+                    AppSessionCache.catalogVehicles = vehicles
                     onSuccess(vehicles)
                 }
             }
@@ -87,6 +99,7 @@ class VehicleRepository {
             if (localVehicles.isEmpty()) {
                 onError(firestoreErrorMessage)
             } else {
+                AppSessionCache.catalogVehicles = localVehicles
                 onSuccess(localVehicles)
             }
         } catch (e: Exception) {
@@ -116,6 +129,7 @@ class VehicleRepository {
 
             batch.commit()
                 .addOnSuccessListener {
+                    AppSessionCache.catalogVehicles = localVehicles
                     onSuccess(localVehicles)
                 }
                 .addOnFailureListener {
@@ -146,7 +160,13 @@ class VehicleRepository {
         val vehicleToSave = vehicle.copy(id = docRef.id)
 
         docRef.set(vehicleToSave)
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                AppSessionCache.userVehicles =
+                    (AppSessionCache.userVehicles + vehicleToSave)
+                        .sortedBy { it.nombreVisible.lowercase() }
+
+                onSuccess()
+            }
             .addOnFailureListener {
                 onError(it.message ?: "Error al guardar vehículo.")
             }
@@ -207,7 +227,17 @@ class VehicleRepository {
             .collection("userVehicles")
             .document(vehicle.id)
             .set(vehicle)
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                AppSessionCache.userVehicles = AppSessionCache.userVehicles
+                    .map { if (it.id == vehicle.id) vehicle else it }
+                    .sortedBy { it.nombreVisible.lowercase() }
+
+                if (AppSessionCache.currentVehicleId == vehicle.id) {
+                    AppSessionCache.currentVehicle = vehicle
+                }
+
+                onSuccess()
+            }
             .addOnFailureListener {
                 onError(it.message ?: "Error al actualizar vehículo.")
             }
@@ -229,7 +259,16 @@ class VehicleRepository {
             .collection("userVehicles")
             .document(vehicleId)
             .delete()
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                AppSessionCache.userVehicles =
+                    AppSessionCache.userVehicles.filterNot { it.id == vehicleId }
+
+                if (AppSessionCache.currentVehicleId == vehicleId) {
+                    AppSessionCache.currentVehicle = null
+                }
+
+                onSuccess()
+            }
             .addOnFailureListener {
                 onError(it.message ?: "Error al eliminar vehículo.")
             }
@@ -252,6 +291,12 @@ class VehicleRepository {
             .get()
             .addOnSuccessListener { document ->
                 val vehicleId = document.getString("ultimoVehiculoSeleccionadoId")
+
+                AppSessionCache.currentVehicleId = vehicleId
+                AppSessionCache.currentVehicle = AppSessionCache.userVehicles.firstOrNull {
+                    it.id == vehicleId
+                }
+
                 onSuccess(vehicleId)
             }
             .addOnFailureListener {
@@ -279,7 +324,14 @@ class VehicleRepository {
             .collection("settings")
             .document("preferences")
             .set(data, SetOptions.merge())
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                AppSessionCache.currentVehicleId = vehicleId
+                AppSessionCache.currentVehicle = AppSessionCache.userVehicles.firstOrNull {
+                    it.id == vehicleId
+                }
+
+                onSuccess()
+            }
             .addOnFailureListener {
                 onError(it.message ?: "Error al seleccionar vehículo.")
             }

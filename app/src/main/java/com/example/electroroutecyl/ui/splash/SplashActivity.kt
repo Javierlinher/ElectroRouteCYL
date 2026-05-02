@@ -7,20 +7,26 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.electroroutecyl.AuthActivity
 import com.example.electroroutecyl.MainActivity
+import com.example.electroroutecyl.data.cache.AppSessionCache
+import com.example.electroroutecyl.data.repository.AppPreloadRepository
 import com.example.electroroutecyl.databinding.ActivitySplashBinding
 import com.example.electroroutecyl.viewmodel.AuthState
 import com.example.electroroutecyl.viewmodel.AuthViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class SplashActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySplashBinding
     private val authViewModel: AuthViewModel by viewModels()
 
+    private val preloadRepository = AppPreloadRepository()
+
     private var minimumTimeFinished = false
     private var pendingIntent: Intent? = null
     private var hasNavigated = false
+    private var preloadStarted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,24 +51,40 @@ class SplashActivity : AppCompatActivity() {
         authViewModel.authState.observe(this) { state ->
             when (state) {
                 is AuthState.Authenticated -> {
-                    pendingIntent = Intent(this, MainActivity::class.java)
-                    navigateIfReady()
+                    startPreloadAndGoToMain()
                 }
 
                 is AuthState.Unauthenticated -> {
+                    AppSessionCache.clear()
                     pendingIntent = Intent(this, AuthActivity::class.java)
                     navigateIfReady()
                 }
 
                 is AuthState.Loading -> {
-                    // No hacemos nada. Se mantiene la pantalla de carga.
+                    // Se mantiene la pantalla de carga.
                 }
 
                 is AuthState.Error -> {
+                    AppSessionCache.clear()
                     pendingIntent = Intent(this, AuthActivity::class.java)
                     navigateIfReady()
                 }
             }
+        }
+    }
+
+    private fun startPreloadAndGoToMain() {
+        if (preloadStarted) return
+
+        preloadStarted = true
+
+        lifecycleScope.launch {
+            withTimeoutOrNull(PRELOAD_MAX_TIME_MS) {
+                preloadRepository.preload(applicationContext)
+            }
+
+            pendingIntent = Intent(this@SplashActivity, MainActivity::class.java)
+            navigateIfReady()
         }
     }
 
@@ -80,5 +102,6 @@ class SplashActivity : AppCompatActivity() {
 
     companion object {
         private const val SPLASH_MINIMUM_TIME_MS = 1000L
+        private const val PRELOAD_MAX_TIME_MS = 2500L
     }
 }

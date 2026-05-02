@@ -1,6 +1,7 @@
 package com.example.electroroutecyl.data.repository
 
 import android.content.Context
+import com.example.electroroutecyl.data.cache.AppSessionCache
 import com.example.electroroutecyl.data.model.ChargingStation
 import com.example.electroroutecyl.data.model.Vehicle
 import com.google.firebase.auth.FirebaseAuth
@@ -25,6 +26,7 @@ class MapRepository {
                     seedChargingStationsFromLocal(
                         context = context,
                         onSuccess = { seededStations ->
+                            AppSessionCache.chargingStations = seededStations
                             onSuccess(seededStations)
                         },
                         onError = { seedError ->
@@ -36,6 +38,7 @@ class MapRepository {
                         .mapNotNull { it.toObject(ChargingStation::class.java) }
                         .sortedBy { it.nombre.lowercase() }
 
+                    AppSessionCache.chargingStations = stations
                     onSuccess(stations)
                 }
             }
@@ -60,6 +63,7 @@ class MapRepository {
             if (localStations.isEmpty()) {
                 onError(firestoreErrorMessage)
             } else {
+                AppSessionCache.chargingStations = localStations
                 onSuccess(localStations)
             }
         } catch (e: Exception) {
@@ -89,6 +93,7 @@ class MapRepository {
 
             batch.commit()
                 .addOnSuccessListener {
+                    AppSessionCache.chargingStations = localStations
                     onSuccess(localStations)
                 }
                 .addOnFailureListener {
@@ -118,7 +123,10 @@ class MapRepository {
             .addOnSuccessListener { preferencesDocument ->
                 val currentVehicleId = preferencesDocument.getString("ultimoVehiculoSeleccionadoId")
 
+                AppSessionCache.currentVehicleId = currentVehicleId
+
                 if (currentVehicleId.isNullOrBlank()) {
+                    AppSessionCache.currentVehicle = null
                     onSuccess(null)
                     return@addOnSuccessListener
                 }
@@ -130,6 +138,9 @@ class MapRepository {
                     .get()
                     .addOnSuccessListener { vehicleDocument ->
                         val vehicle = vehicleDocument.toObject(Vehicle::class.java)
+
+                        AppSessionCache.currentVehicle = vehicle
+
                         onSuccess(vehicle)
                     }
                     .addOnFailureListener {

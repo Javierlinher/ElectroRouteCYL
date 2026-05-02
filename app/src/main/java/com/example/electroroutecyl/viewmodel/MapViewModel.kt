@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.electroroutecyl.data.cache.AppSessionCache
 import com.example.electroroutecyl.data.model.ChargeStopPlan
 import com.example.electroroutecyl.data.model.ChargingStation
 import com.example.electroroutecyl.data.model.InsufficientBatteryInfo
@@ -22,6 +23,7 @@ import com.example.electroroutecyl.data.repository.WeatherRepository
 import com.example.electroroutecyl.utils.ChargingStationSelector
 import com.example.electroroutecyl.utils.ConsumptionUtils
 import com.google.android.gms.maps.model.LatLng
+import com.google.firebase.auth.FirebaseAuth
 import com.google.maps.android.PolyUtil
 import kotlinx.coroutines.launch
 import kotlin.coroutines.resume
@@ -35,6 +37,7 @@ class MapViewModel : ViewModel() {
     private val routeRepository = RouteRepository()
     private val weatherRepository = WeatherRepository()
     private val savedPlaceRepository = SavedPlaceRepository()
+    private val auth = FirebaseAuth.getInstance()
 
     private val _chargingStations = MutableLiveData<List<ChargingStation>>()
     val chargingStations: LiveData<List<ChargingStation>> = _chargingStations
@@ -63,8 +66,28 @@ class MapViewModel : ViewModel() {
     private var pendingRouteContext: PendingRouteContext? = null
 
     fun loadInitialData(context: Context) {
+        loadCachedInitialData()
         loadChargingStations(context)
         loadCurrentVehicle()
+    }
+
+    private fun loadCachedInitialData() {
+        val uid = auth.currentUser?.uid
+
+        if (!AppSessionCache.hasDataForUser(uid)) {
+            return
+        }
+
+        if (AppSessionCache.chargingStations.isNotEmpty()) {
+            _chargingStations.value = AppSessionCache.chargingStations
+        }
+
+        val cachedVehicle = AppSessionCache.currentVehicle
+            ?: AppSessionCache.userVehicles.firstOrNull {
+                it.id == AppSessionCache.currentVehicleId
+            }
+
+        _currentVehicle.value = cachedVehicle
     }
 
     fun loadCurrentLocationTemperature(lat: Double, lng: Double) {
@@ -86,6 +109,7 @@ class MapViewModel : ViewModel() {
         mapRepository.getChargingStations(
             context = context,
             onSuccess = {
+                AppSessionCache.chargingStations = it
                 _chargingStations.value = it
             },
             onError = {
@@ -97,6 +121,7 @@ class MapViewModel : ViewModel() {
     private fun loadCurrentVehicle() {
         mapRepository.getCurrentVehicle(
             onSuccess = {
+                AppSessionCache.currentVehicle = it
                 _currentVehicle.value = it
             },
             onError = {
