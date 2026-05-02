@@ -301,4 +301,5 @@
     <string name="profile_create_password_helper">Déjala vacía si quieres seguir usando solo Google</string>
     <string name="error_google_email_cannot_be_changed">El correo de una cuenta Google no se puede cambiar desde la app</string>
 
+    <string name="splash_loading_message">Preparando tu ruta...</string>
 </resources>
