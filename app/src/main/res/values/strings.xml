@@ -257,4 +257,48 @@
     <string name="go_to_map">Ir al mapa</string>
     <string name="edit">Editar</string>
 
+    <string name="error_empty_email">Introduce el email</string>
+    <string name="error_invalid_email">Email no válido</string>
+    <string name="error_empty_password">Introduce la contraseña</string>
+    <string name="error_short_password">Mínimo 6 caracteres</string>
+    <string name="error_wrong_password">Contraseña incorrecta</string>
+    <string name="error_user_not_found">Usuario no registrado</string>
+    <string name="error_generic">Error al iniciar sesión</string>
+    <string name="error_invalid_credentials">Email o contraseña incorrectos</string>
+    <string name="error_google_login">Error al iniciar sesión con Google</string>
+
+    <string name="temperature_loading">-- ºC</string>
+    <string name="temperature_short_format">%1$.0f ºC</string>
+    <string name="route_summary_placeholder">Ruta calculada</string>
+    <string name="route_summary_collapsed">%1$.1f km · %2$s · batería %3$d%% · llegada %4$s</string>
+    <string name="show_details_action">Ver detalles</string>
+    <string name="hide_details_action">Ocultar</string>
+    <string name="route_duration_minutes_short">%1$d min</string>
+    <string name="route_duration_hours_minutes_short">%1$dh %2$dmin</string>
+
+
+    <string name="user_profile_action">Perfil de usuario</string>
+    <string name="user_profile_title">Perfil de usuario</string>
+    <string name="profile_dialog_description">Consulta y modifica los datos básicos de tu cuenta.</string>
+    <string name="profile_personal_data_title">Datos personales</string>
+    <string name="profile_security_title">Seguridad</string>
+    <string name="profile_security_description">Para cambiar el correo o la contraseña, introduce tu contraseña actual.</string>
+    <string name="profile_name_hint">Nombre</string>
+    <string name="profile_email_hint">Correo electrónico</string>
+    <string name="profile_current_password_hint">Contraseña actual</string>
+    <string name="profile_new_password_hint">Nueva contraseña</string>
+    <string name="profile_new_password_helper">Déjala vacía si no quieres cambiarla</string>
+    <string name="profile_confirm_new_password_hint">Confirmar nueva contraseña</string>
+    <string name="save_changes_action">Guardar cambios</string>
+    <string name="error_empty_name">Introduce el nombre</string>
+    <string name="error_current_password_required">Introduce la contraseña actual</string>
+    <string name="error_passwords_do_not_match">Las contraseñas no coinciden</string>
+
+    <string name="profile_google_dialog_description">Esta cuenta ha iniciado sesión con Google. Puedes editar el nombre usado en la app y crear una contraseña para iniciar sesión también con email.</string>
+    <string name="profile_google_security_description">Puedes crear una contraseña para acceder también con este correo, además de Google.</string>
+    <string name="profile_google_email_locked">El correo pertenece a tu cuenta de Google</string>
+    <string name="profile_create_password_hint">Crear contraseña</string>
+    <string name="profile_create_password_helper">Déjala vacía si quieres seguir usando solo Google</string>
+    <string name="error_google_email_cannot_be_changed">El correo de una cuenta Google no se puede cambiar desde la app</string>
+
 </resources>

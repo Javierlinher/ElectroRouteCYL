@@ -1,10 +1,12 @@
 package com.example.electroroutecyl.ui.settings
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
-import android.view.LayoutInflater
+import android.util.Patterns
 import android.view.View
+import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
@@ -14,6 +16,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.example.electroroutecyl.AuthActivity
 import com.example.electroroutecyl.R
+import com.example.electroroutecyl.databinding.DialogUserProfileBinding
 import com.example.electroroutecyl.databinding.FragmentSettingsBinding
 import com.example.electroroutecyl.viewmodel.SettingsViewModel
 
@@ -23,6 +26,11 @@ class SettingsFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: SettingsViewModel by viewModels()
+
+    private var currentUserName: String = ""
+    private var currentUserEmail: String = ""
+    private var currentUsesGoogleProvider: Boolean = false
+    private var currentUsesPasswordProvider: Boolean = false
 
     private val languageTags = listOf(
         LANGUAGE_SPANISH,
@@ -84,6 +92,10 @@ class SettingsFragment : Fragment() {
     }
 
     private fun setupListeners() {
+        binding.btnUserProfile.setOnClickListener {
+            showUserProfileDialog()
+        }
+
         binding.btnSaveSettings.setOnClickListener {
             saveSettings()
         }
@@ -99,11 +111,19 @@ class SettingsFragment : Fragment() {
 
     private fun observeViewModel() {
         viewModel.userName.observe(viewLifecycleOwner) {
-            binding.tvUserName.text = it
+            currentUserName = it
         }
 
         viewModel.userEmail.observe(viewLifecycleOwner) {
-            binding.tvUserEmail.text = it
+            currentUserEmail = it
+        }
+
+        viewModel.usesGoogleProvider.observe(viewLifecycleOwner) {
+            currentUsesGoogleProvider = it
+        }
+
+        viewModel.usesPasswordProvider.observe(viewLifecycleOwner) {
+            currentUsesPasswordProvider = it
         }
 
         viewModel.settings.observe(viewLifecycleOwner) { settings ->
@@ -147,6 +167,147 @@ class SettingsFragment : Fragment() {
                 startActivity(intent)
             }
         }
+    }
+
+    private fun showUserProfileDialog() {
+        val dialogBinding = DialogUserProfileBinding.inflate(layoutInflater)
+        val isGoogleOnlyAccount = currentUsesGoogleProvider && !currentUsesPasswordProvider
+
+        dialogBinding.etProfileName.setText(currentUserName)
+        dialogBinding.etProfileEmail.setText(currentUserEmail)
+
+        configureProfileDialogForAccountType(
+            dialogBinding = dialogBinding,
+            isGoogleOnlyAccount = isGoogleOnlyAccount
+        )
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle(R.string.user_profile_title)
+            .setView(dialogBinding.root)
+            .setPositiveButton(R.string.save_changes_action, null)
+            .setNegativeButton(R.string.cancel_action, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = dialogBinding.etProfileName.text.toString().trim()
+                val email = dialogBinding.etProfileEmail.text.toString().trim()
+                val currentPassword = dialogBinding.etCurrentPassword.text.toString()
+                val newPassword = dialogBinding.etNewPassword.text.toString()
+                val confirmNewPassword = dialogBinding.etConfirmNewPassword.text.toString()
+
+                clearProfileDialogErrors(dialogBinding)
+
+                if (name.isBlank()) {
+                    dialogBinding.tilProfileName.error = getString(R.string.error_empty_name)
+                    return@setOnClickListener
+                }
+
+                if (email.isBlank()) {
+                    dialogBinding.tilProfileEmail.error = getString(R.string.error_empty_email)
+                    return@setOnClickListener
+                }
+
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    dialogBinding.tilProfileEmail.error = getString(R.string.error_invalid_email)
+                    return@setOnClickListener
+                }
+
+                val emailChanged = !email.equals(currentUserEmail, ignoreCase = true)
+                val passwordChangeRequested =
+                    newPassword.isNotBlank() || confirmNewPassword.isNotBlank()
+
+                if (isGoogleOnlyAccount && emailChanged) {
+                    dialogBinding.tilProfileEmail.error =
+                        getString(R.string.error_google_email_cannot_be_changed)
+                    return@setOnClickListener
+                }
+
+                if (!isGoogleOnlyAccount && (emailChanged || passwordChangeRequested) && currentPassword.isBlank()) {
+                    dialogBinding.tilCurrentPassword.error =
+                        getString(R.string.error_current_password_required)
+                    return@setOnClickListener
+                }
+
+                if (passwordChangeRequested) {
+                    if (newPassword.length < 6) {
+                        dialogBinding.tilNewPassword.error =
+                            getString(R.string.error_short_password)
+                        return@setOnClickListener
+                    }
+
+                    if (newPassword != confirmNewPassword) {
+                        dialogBinding.tilConfirmNewPassword.error =
+                            getString(R.string.error_passwords_do_not_match)
+                        return@setOnClickListener
+                    }
+                }
+
+                viewModel.updateUserProfile(
+                    nombreVisible = name,
+                    email = email,
+                    currentPassword = currentPassword,
+                    newPassword = newPassword,
+                    confirmNewPassword = confirmNewPassword
+                )
+
+                dialog.dismiss()
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun configureProfileDialogForAccountType(
+        dialogBinding: DialogUserProfileBinding,
+        isGoogleOnlyAccount: Boolean
+    ) {
+        if (isGoogleOnlyAccount) {
+            dialogBinding.tvProfileDescription.text =
+                getString(R.string.profile_google_dialog_description)
+
+            dialogBinding.tilProfileEmail.isEnabled = false
+            dialogBinding.etProfileEmail.isEnabled = false
+            dialogBinding.tilProfileEmail.helperText =
+                getString(R.string.profile_google_email_locked)
+
+            dialogBinding.tvProfileSecurityDescription.text =
+                getString(R.string.profile_google_security_description)
+
+            dialogBinding.tilCurrentPassword.visibility = View.GONE
+
+            dialogBinding.tilNewPassword.hint =
+                getString(R.string.profile_create_password_hint)
+
+            dialogBinding.tilNewPassword.helperText =
+                getString(R.string.profile_create_password_helper)
+        } else {
+            dialogBinding.tvProfileDescription.text =
+                getString(R.string.profile_dialog_description)
+
+            dialogBinding.tilProfileEmail.isEnabled = true
+            dialogBinding.etProfileEmail.isEnabled = true
+            dialogBinding.tilProfileEmail.helperText = null
+
+            dialogBinding.tvProfileSecurityDescription.text =
+                getString(R.string.profile_security_description)
+
+            dialogBinding.tilCurrentPassword.visibility = View.VISIBLE
+
+            dialogBinding.tilNewPassword.hint =
+                getString(R.string.profile_new_password_hint)
+
+            dialogBinding.tilNewPassword.helperText =
+                getString(R.string.profile_new_password_helper)
+        }
+    }
+
+    private fun clearProfileDialogErrors(dialogBinding: DialogUserProfileBinding) {
+        dialogBinding.tilProfileName.error = null
+        dialogBinding.tilProfileEmail.error = null
+        dialogBinding.tilCurrentPassword.error = null
+        dialogBinding.tilNewPassword.error = null
+        dialogBinding.tilConfirmNewPassword.error = null
     }
 
     private fun saveSettings() {

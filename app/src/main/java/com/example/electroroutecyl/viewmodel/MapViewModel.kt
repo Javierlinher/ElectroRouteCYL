@@ -48,6 +48,9 @@ class MapViewModel : ViewModel() {
     private val _currentVehicle = MutableLiveData<Vehicle?>()
     val currentVehicle: LiveData<Vehicle?> = _currentVehicle
 
+    private val _currentLocationTemperature = MutableLiveData<Double?>()
+    val currentLocationTemperature: LiveData<Double?> = _currentLocationTemperature
+
     private val _lastRouteData = MutableLiveData<RouteInfo>()
     val lastRouteData: LiveData<RouteInfo> = _lastRouteData
 
@@ -62,6 +65,21 @@ class MapViewModel : ViewModel() {
     fun loadInitialData(context: Context) {
         loadChargingStations(context)
         loadCurrentVehicle()
+    }
+
+    fun loadCurrentLocationTemperature(lat: Double, lng: Double) {
+        _currentLocationTemperature.postValue(null)
+
+        weatherRepository.getTemperature(
+            lat = lat,
+            lon = lng,
+            onSuccess = { temperature ->
+                _currentLocationTemperature.postValue(temperature)
+            },
+            onError = {
+                _currentLocationTemperature.postValue(null)
+            }
+        )
     }
 
     private fun loadChargingStations(context: Context) {

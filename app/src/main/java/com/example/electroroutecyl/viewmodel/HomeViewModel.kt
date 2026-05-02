@@ -8,6 +8,7 @@ import com.example.electroroutecyl.data.model.Vehicle
 import com.example.electroroutecyl.data.repository.RouteRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 
 class HomeViewModel : ViewModel() {
 
@@ -37,22 +38,75 @@ class HomeViewModel : ViewModel() {
     }
 
     private fun loadUserProfile() {
-        val uid = auth.currentUser?.uid
-        if (uid == null) {
+        val user = auth.currentUser
+
+        if (user == null) {
             _message.value = "No hay usuario autenticado."
             return
         }
+
+        val uid = user.uid
+        val firebaseName = user.displayName.orEmpty()
+        val firebaseEmail = user.email.orEmpty()
 
         db.collection("users")
             .document(uid)
             .get()
             .addOnSuccessListener { document ->
-                val nombreVisible = document.getString("nombreVisible").orEmpty()
-                _userName.value = nombreVisible
+                val firestoreName = document.getString("nombreVisible").orEmpty()
+                val firestoreEmail = document.getString("email").orEmpty()
+
+                val finalName = firestoreName.ifBlank {
+                    firebaseName.ifBlank {
+                        firebaseEmail.substringBefore("@")
+                    }
+                }
+
+                val finalEmail = firestoreEmail.ifBlank {
+                    firebaseEmail
+                }
+
+                _userName.value = finalName
+
+                if (firestoreName.isBlank() || firestoreEmail.isBlank()) {
+                    updateUserDocumentSilently(
+                        uid = uid,
+                        nombreVisible = finalName,
+                        email = finalEmail
+                    )
+                }
             }
             .addOnFailureListener {
-                _message.value = it.message ?: "Error al cargar el usuario."
+                val fallbackName = firebaseName.ifBlank {
+                    firebaseEmail.substringBefore("@")
+                }
+
+                _userName.value = fallbackName
+
+                updateUserDocumentSilently(
+                    uid = uid,
+                    nombreVisible = fallbackName,
+                    email = firebaseEmail
+                )
             }
+    }
+
+    private fun updateUserDocumentSilently(
+        uid: String,
+        nombreVisible: String,
+        email: String
+    ) {
+        if (uid.isBlank()) return
+
+        val data = hashMapOf<String, Any>(
+            "uid" to uid,
+            "nombreVisible" to nombreVisible,
+            "email" to email
+        )
+
+        db.collection("users")
+            .document(uid)
+            .set(data, SetOptions.merge())
     }
 
     private fun loadCurrentVehicle() {

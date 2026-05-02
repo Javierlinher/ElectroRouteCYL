@@ -48,6 +48,9 @@ import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRe
 import com.google.android.libraries.places.api.net.PlacesClient
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.maps.android.PolyUtil
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class MapFragment : Fragment(), OnMapReadyCallback {
 
@@ -64,6 +67,7 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     private var destinationTitle: String = ""
 
     private var temporarySavedPlaceMarker: Marker? = null
+    private var routeDetailsExpanded = false
 
     private val stationMarkers = mutableMapOf<String, ChargingStation>()
 
@@ -110,6 +114,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
 
         binding.btnSaveRoute.setOnClickListener {
             viewModel.saveCurrentRoute()
+        }
+
+        binding.btnToggleRouteDetails.setOnClickListener {
+            setRouteDetailsExpanded(!routeDetailsExpanded)
         }
     }
 
@@ -343,6 +351,12 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                 if (location != null) {
                     val latLng = LatLng(location.latitude, location.longitude)
                     currentLocation = latLng
+
+                    viewModel.loadCurrentLocationTemperature(
+                        lat = latLng.latitude,
+                        lng = latLng.longitude
+                    )
+
                     googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 12f))
                 } else {
                     Toast.makeText(
@@ -543,6 +557,15 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             }
         }
 
+        viewModel.currentLocationTemperature.observe(viewLifecycleOwner) { temperature ->
+            binding.tvCurrentTemperature.text =
+                if (temperature == null) {
+                    getString(R.string.temperature_loading)
+                } else {
+                    getString(R.string.temperature_short_format, temperature)
+                }
+        }
+
         viewModel.chargingStations.observe(viewLifecycleOwner) {
             redrawMap()
         }
@@ -597,6 +620,18 @@ class MapFragment : Fragment(), OnMapReadyCallback {
 
     private fun showRouteCalculation(calculation: RouteCalculation) {
         binding.cardRouteInfo.visibility = View.VISIBLE
+        setRouteDetailsExpanded(false)
+
+        val effectiveDuration = calculation.totalDurationWithChargingMin ?: calculation.durationMin
+        val arrivalTime = formatArrivalTime(effectiveDuration)
+
+        binding.tvRouteSummaryShort.text = getString(
+            R.string.route_summary_collapsed,
+            calculation.distanceKm,
+            formatDuration(effectiveDuration),
+            calculation.estimatedArrivalBatteryPercent,
+            arrivalTime
+        )
 
         binding.tvDistanceDuration.text = when (calculation.routeResultMode) {
             RouteResultMode.VIA_CHARGING_STATION -> {
@@ -660,6 +695,44 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             calculation.estimatedArrivalBatteryPercent,
             calculation.reserveBatteryPercent
         )
+    }
+
+    private fun setRouteDetailsExpanded(expanded: Boolean) {
+        routeDetailsExpanded = expanded
+
+        binding.layoutRouteDetails.visibility = if (expanded) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+
+        binding.btnToggleRouteDetails.text = if (expanded) {
+            getString(R.string.hide_details_action)
+        } else {
+            getString(R.string.show_details_action)
+        }
+    }
+
+    private fun formatDuration(minutes: Int): String {
+        if (minutes < 60) {
+            return getString(R.string.route_duration_minutes_short, minutes)
+        }
+
+        val hours = minutes / 60
+        val remainingMinutes = minutes % 60
+
+        return getString(
+            R.string.route_duration_hours_minutes_short,
+            hours,
+            remainingMinutes
+        )
+    }
+
+    private fun formatArrivalTime(durationMinutes: Int): String {
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.MINUTE, durationMinutes)
+
+        return SimpleDateFormat("HH:mm", Locale.getDefault()).format(calendar.time)
     }
 
     private fun handleIncomingDestination() {

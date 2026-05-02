@@ -257,4 +257,50 @@
     <string name="go_to_map">Go to map</string>
     <string name="edit">Edit</string>
 
+    <string name="error_empty_email">Enter email</string>
+    <string name="error_invalid_email">Invalid email</string>
+    <string name="error_empty_password">Enter password</string>
+    <string name="error_short_password">Minimum 6 characters</string>
+    <string name="error_wrong_password">Wrong password</string>
+    <string name="error_user_not_found">User not found</string>
+    <string name="error_generic">Login error</string>
+    <string name="error_invalid_credentials">Incorrect email or password</string>
+    <string name="error_google_login">Google sign-in error</string>
+
+    <string name="temperature_loading">-- ºC</string>
+    <string name="temperature_short_format">%1$.0f ºC</string>
+    <string name="route_summary_placeholder">Route calculated</string>
+    <string name="route_summary_collapsed">%1$.1f km · %2$s · battery %3$d%% · arrival %4$s</string>
+    <string name="show_details_action">Details</string>
+    <string name="hide_details_action">Hide</string>
+    <string name="route_duration_minutes_short">%1$d min</string>
+    <string name="route_duration_hours_minutes_short">%1$dh %2$dmin</string>
+
+
+    <string name="user_profile_action">User profile</string>
+    <string name="user_profile_title">User profile</string>
+    <string name="profile_dialog_description">View and edit your basic account details.</string>
+    <string name="profile_personal_data_title">Personal details</string>
+    <string name="profile_security_title">Security</string>
+    <string name="profile_security_description">To change your email or password, enter your current password.</string>
+    <string name="profile_name_hint">Name</string>
+    <string name="profile_email_hint">Email address</string>
+    <string name="profile_current_password_hint">Current password</string>
+    <string name="profile_new_password_hint">New password</string>
+    <string name="profile_new_password_helper">Leave it empty if you do not want to change it</string>
+    <string name="profile_confirm_new_password_hint">Confirm new password</string>
+    <string name="save_changes_action">Save changes</string>
+    <string name="error_empty_name">Enter your name</string>
+    <string name="error_current_password_required">Enter your current password</string>
+    <string name="error_passwords_do_not_match">Passwords do not match</string>
+
+    <string name="profile_google_dialog_description">This account signs in with Google. You can edit the name used in the app and create a password to sign in with email too.</string>
+    <string name="profile_google_security_description">You can create a password to access this account with email as well as Google.</string>
+    <string name="profile_google_email_locked">This email belongs to your Google account</string>
+    <string name="profile_create_password_hint">Create password</string>
+    <string name="profile_create_password_helper">Leave it empty if you want to keep using only Google</string>
+    <string name="error_google_email_cannot_be_changed">The email of a Google account cannot be changed from the app</string>
+
+
+
 </resources>

@@ -3,7 +3,10 @@ package com.example.electroroutecyl.ui.auth
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.view.*
+import android.util.Patterns
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
@@ -14,7 +17,9 @@ import com.example.electroroutecyl.R
 import com.example.electroroutecyl.databinding.FragmentLoginBinding
 import com.example.electroroutecyl.viewmodel.AuthState
 import com.example.electroroutecyl.viewmodel.AuthViewModel
-import com.google.android.gms.auth.api.signin.*
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 
 class LoginFragment : Fragment() {
@@ -38,9 +43,19 @@ class LoginFragment : Fragment() {
 
                 if (idToken != null) {
                     authViewModel.loginWithGoogle(idToken)
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.error_google_login),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error Google", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.error_google_login),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -55,7 +70,6 @@ class LoginFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-
         setupGoogle()
         setupListeners()
         observeAuthState()
@@ -72,13 +86,33 @@ class LoginFragment : Fragment() {
 
     private fun setupListeners() {
         binding.btnLogin.setOnClickListener {
-            val email = binding.etEmail.text.toString()
-            val password = binding.etPassword.text.toString()
-            authViewModel.login(email, password)
+            val email = binding.etEmail.text.toString().trim()
+            val password = binding.etPassword.text.toString().trim()
+
+            if (validateInputs(email, password)) {
+                authViewModel.login(email, password)
+            }
         }
 
         binding.btnGoogle.setOnClickListener {
             launcher.launch(googleSignInClient.signInIntent)
+        }
+
+        binding.tvForgotPassword.setOnClickListener {
+            val email = binding.etEmail.text.toString().trim()
+
+            if (email.isBlank()) {
+                binding.tilEmail.error = getString(R.string.error_empty_email)
+                return@setOnClickListener
+            }
+
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                binding.tilEmail.error = getString(R.string.error_invalid_email)
+                return@setOnClickListener
+            }
+
+            binding.tilEmail.error = null
+            authViewModel.resetPassword(email)
         }
 
         binding.tvGoToRegister.setOnClickListener {
@@ -86,25 +120,88 @@ class LoginFragment : Fragment() {
         }
     }
 
+    private fun validateInputs(email: String, password: String): Boolean {
+        var isValid = true
+
+        binding.tilEmail.error = null
+        binding.tilPassword.error = null
+
+        if (email.isBlank()) {
+            binding.tilEmail.error = getString(R.string.error_empty_email)
+            isValid = false
+        } else if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            binding.tilEmail.error = getString(R.string.error_invalid_email)
+            isValid = false
+        }
+
+        if (password.isBlank()) {
+            binding.tilPassword.error = getString(R.string.error_empty_password)
+            isValid = false
+        } else if (password.length < 6) {
+            binding.tilPassword.error = getString(R.string.error_short_password)
+            isValid = false
+        }
+
+        return isValid
+    }
+
     private fun observeAuthState() {
         authViewModel.authState.observe(viewLifecycleOwner) { state ->
             when (state) {
                 is AuthState.Loading -> {
-                    binding.progressBar.visibility = View.VISIBLE
+                    setLoading(true)
                 }
 
                 is AuthState.Authenticated -> {
+                    setLoading(false)
                     startActivity(Intent(requireContext(), MainActivity::class.java))
                     requireActivity().finish()
                 }
 
                 is AuthState.Error -> {
-                    binding.progressBar.visibility = View.GONE
-                    Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                    setLoading(false)
+                    Toast.makeText(
+                        requireContext(),
+                        mapFirebaseError(state.message),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
 
-                else -> {}
+                is AuthState.Unauthenticated -> {
+                    setLoading(false)
+                }
             }
+        }
+
+        authViewModel.resetPasswordMessage.observe(viewLifecycleOwner) { message ->
+            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun setLoading(isLoading: Boolean) {
+        binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
+        binding.btnLogin.isEnabled = !isLoading
+        binding.btnGoogle.isEnabled = !isLoading
+        binding.tvGoToRegister.isEnabled = !isLoading
+        binding.tvForgotPassword.isEnabled = !isLoading
+    }
+
+    private fun mapFirebaseError(message: String?): String {
+        return when {
+            message?.contains("badly formatted", true) == true ->
+                getString(R.string.error_invalid_email)
+
+            message?.contains("password is invalid", true) == true ->
+                getString(R.string.error_wrong_password)
+
+            message?.contains("INVALID_LOGIN_CREDENTIALS", true) == true ->
+                getString(R.string.error_invalid_credentials)
+
+            message?.contains("no user record", true) == true ->
+                getString(R.string.error_user_not_found)
+
+            else ->
+                getString(R.string.error_generic)
         }
     }
 

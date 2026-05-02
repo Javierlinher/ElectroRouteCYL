@@ -4,16 +4,20 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.electroroutecyl.data.repository.AuthRepository
-
-import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 
 class AuthViewModel(
     private val authRepository: AuthRepository = AuthRepository()
 ) : ViewModel() {
 
+    private val firebaseAuth = FirebaseAuth.getInstance()
+
     private val _authState = MutableLiveData<AuthState>()
     val authState: LiveData<AuthState> = _authState
+
+    private val _resetPasswordMessage = MutableLiveData<String>()
+    val resetPasswordMessage: LiveData<String> = _resetPasswordMessage
 
     fun checkSession() {
         _authState.value = if (authRepository.isUserLoggedIn()) {
@@ -69,9 +73,21 @@ class AuthViewModel(
         )
     }
 
-    fun logout() {
-        authRepository.logout()
-        _authState.value = AuthState.Unauthenticated
+    fun resetPassword(email: String) {
+        if (email.isBlank()) {
+            _resetPasswordMessage.value = "Introduce el email para recuperar la contraseña."
+            return
+        }
+
+        firebaseAuth.sendPasswordResetEmail(email.trim())
+            .addOnSuccessListener {
+                _resetPasswordMessage.value =
+                    "Se ha enviado un correo para restablecer la contraseña."
+            }
+            .addOnFailureListener { exception ->
+                _resetPasswordMessage.value =
+                    exception.message ?: "Error al enviar el correo de recuperación."
+            }
     }
 
     fun loginWithGoogle(idToken: String) {
@@ -79,16 +95,21 @@ class AuthViewModel(
 
         _authState.value = AuthState.Loading
 
-        FirebaseAuth.getInstance().signInWithCredential(credential)
+        firebaseAuth.signInWithCredential(credential)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
                     _authState.value = AuthState.Authenticated
                 } else {
                     _authState.value = AuthState.Error(
-                        task.exception?.message ?: "Error con Google"
+                        task.exception?.message ?: "Error al iniciar sesión con Google."
                     )
                 }
             }
+    }
+
+    fun logout() {
+        authRepository.logout()
+        _authState.value = AuthState.Unauthenticated
     }
 }
 
