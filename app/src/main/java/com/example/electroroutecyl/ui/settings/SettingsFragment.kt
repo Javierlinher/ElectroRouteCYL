@@ -2,11 +2,13 @@ package com.example.electroroutecyl.ui.settings
 
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.util.Patterns
-import android.view.View
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
@@ -69,11 +71,14 @@ class SettingsFragment : Fragment() {
             getString(R.string.connector_type_chademo)
         )
 
-        binding.spinnerConnector.adapter = ArrayAdapter(
+        val adapter = ArrayAdapter(
             requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
+            R.layout.item_spinner_blue,
             connectors
         )
+
+        adapter.setDropDownViewResource(R.layout.item_spinner_blue_dropdown)
+        binding.spinnerConnector.adapter = adapter
     }
 
     private fun setupLanguageSpinner() {
@@ -82,11 +87,14 @@ class SettingsFragment : Fragment() {
             getString(R.string.language_english)
         )
 
-        binding.spinnerLanguage.adapter = ArrayAdapter(
+        val adapter = ArrayAdapter(
             requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
+            R.layout.item_spinner_blue,
             languages
         )
+
+        adapter.setDropDownViewResource(R.layout.item_spinner_blue_dropdown)
+        binding.spinnerLanguage.adapter = adapter
 
         binding.spinnerLanguage.setSelection(getCurrentLanguagePosition())
     }
@@ -182,77 +190,84 @@ class SettingsFragment : Fragment() {
         )
 
         val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.user_profile_title)
             .setView(dialogBinding.root)
-            .setPositiveButton(R.string.save_changes_action, null)
-            .setNegativeButton(R.string.cancel_action, null)
             .create()
 
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val name = dialogBinding.etProfileName.text.toString().trim()
-                val email = dialogBinding.etProfileEmail.text.toString().trim()
-                val currentPassword = dialogBinding.etCurrentPassword.text.toString()
-                val newPassword = dialogBinding.etNewPassword.text.toString()
-                val confirmNewPassword = dialogBinding.etConfirmNewPassword.text.toString()
+        dialogBinding.tvCloseUserProfileDialog.setOnClickListener {
+            dialog.dismiss()
+        }
 
-                clearProfileDialogErrors(dialogBinding)
+        dialogBinding.btnCancelUserProfile.setOnClickListener {
+            dialog.dismiss()
+        }
 
-                if (name.isBlank()) {
-                    dialogBinding.tilProfileName.error = getString(R.string.error_empty_name)
-                    return@setOnClickListener
-                }
+        dialogBinding.btnSaveUserProfile.setOnClickListener {
+            val name = dialogBinding.etProfileName.text.toString().trim()
+            val email = dialogBinding.etProfileEmail.text.toString().trim()
+            val currentPassword = dialogBinding.etCurrentPassword.text.toString()
+            val newPassword = dialogBinding.etNewPassword.text.toString()
+            val confirmNewPassword = dialogBinding.etConfirmNewPassword.text.toString()
 
-                if (email.isBlank()) {
-                    dialogBinding.tilProfileEmail.error = getString(R.string.error_empty_email)
-                    return@setOnClickListener
-                }
+            clearProfileDialogErrors(dialogBinding)
 
-                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    dialogBinding.tilProfileEmail.error = getString(R.string.error_invalid_email)
-                    return@setOnClickListener
-                }
-
-                val emailChanged = !email.equals(currentUserEmail, ignoreCase = true)
-                val passwordChangeRequested =
-                    newPassword.isNotBlank() || confirmNewPassword.isNotBlank()
-
-                if (isGoogleOnlyAccount && emailChanged) {
-                    dialogBinding.tilProfileEmail.error =
-                        getString(R.string.error_google_email_cannot_be_changed)
-                    return@setOnClickListener
-                }
-
-                if (!isGoogleOnlyAccount && (emailChanged || passwordChangeRequested) && currentPassword.isBlank()) {
-                    dialogBinding.tilCurrentPassword.error =
-                        getString(R.string.error_current_password_required)
-                    return@setOnClickListener
-                }
-
-                if (passwordChangeRequested) {
-                    if (newPassword.length < 6) {
-                        dialogBinding.tilNewPassword.error =
-                            getString(R.string.error_short_password)
-                        return@setOnClickListener
-                    }
-
-                    if (newPassword != confirmNewPassword) {
-                        dialogBinding.tilConfirmNewPassword.error =
-                            getString(R.string.error_passwords_do_not_match)
-                        return@setOnClickListener
-                    }
-                }
-
-                viewModel.updateUserProfile(
-                    nombreVisible = name,
-                    email = email,
-                    currentPassword = currentPassword,
-                    newPassword = newPassword,
-                    confirmNewPassword = confirmNewPassword
-                )
-
-                dialog.dismiss()
+            if (name.isBlank()) {
+                dialogBinding.tilProfileName.error = getString(R.string.error_empty_name)
+                return@setOnClickListener
             }
+
+            if (email.isBlank()) {
+                dialogBinding.tilProfileEmail.error = getString(R.string.error_empty_email)
+                return@setOnClickListener
+            }
+
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                dialogBinding.tilProfileEmail.error = getString(R.string.error_invalid_email)
+                return@setOnClickListener
+            }
+
+            val emailChanged = !email.equals(currentUserEmail, ignoreCase = true)
+            val passwordChangeRequested =
+                newPassword.isNotBlank() || confirmNewPassword.isNotBlank()
+
+            if (isGoogleOnlyAccount && emailChanged) {
+                dialogBinding.tilProfileEmail.error =
+                    getString(R.string.error_google_email_cannot_be_changed)
+                return@setOnClickListener
+            }
+
+            if (!isGoogleOnlyAccount && (emailChanged || passwordChangeRequested) && currentPassword.isBlank()) {
+                dialogBinding.tilCurrentPassword.error =
+                    getString(R.string.error_current_password_required)
+                return@setOnClickListener
+            }
+
+            if (passwordChangeRequested) {
+                if (newPassword.length < 6) {
+                    dialogBinding.tilNewPassword.error =
+                        getString(R.string.error_short_password)
+                    return@setOnClickListener
+                }
+
+                if (newPassword != confirmNewPassword) {
+                    dialogBinding.tilConfirmNewPassword.error =
+                        getString(R.string.error_passwords_do_not_match)
+                    return@setOnClickListener
+                }
+            }
+
+            viewModel.updateUserProfile(
+                nombreVisible = name,
+                email = email,
+                currentPassword = currentPassword,
+                newPassword = newPassword,
+                confirmNewPassword = confirmNewPassword
+            )
+
+            dialog.dismiss()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         }
 
         dialog.show()

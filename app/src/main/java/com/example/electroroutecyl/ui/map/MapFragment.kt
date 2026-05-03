@@ -5,6 +5,8 @@ import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -14,6 +16,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
@@ -47,6 +50,7 @@ import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
 import com.google.android.libraries.places.api.net.PlacesClient
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import com.google.maps.android.PolyUtil
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -235,12 +239,16 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         }
 
         val dialogView = layoutInflater.inflate(R.layout.dialog_route_options, null)
+
         val etBattery = dialogView.findViewById<EditText>(R.id.etBatteryPercent)
         val spinner = dialogView.findViewById<Spinner>(R.id.spinnerRouteType)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseRouteOptionsDialog)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelRouteOptions)
+        val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btnConfirmRouteOptions)
 
-        spinner.adapter = ArrayAdapter(
+        val routeTypeAdapter = ArrayAdapter(
             requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
+            R.layout.item_spinner_blue,
             listOf(
                 getString(R.string.route_type_city),
                 getString(R.string.route_type_mixed),
@@ -248,44 +256,62 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             )
         )
 
+        routeTypeAdapter.setDropDownViewResource(R.layout.item_spinner_blue_dropdown)
+        spinner.adapter = routeTypeAdapter
+
         etBattery.setText("100")
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.route_options_title))
+        val dialog = AlertDialog.Builder(requireContext())
             .setView(dialogView)
-            .setPositiveButton(getString(R.string.calculate_route_action)) { _, _ ->
-                val battery = etBattery.text.toString().toIntOrNull()
+            .create()
 
-                if (battery == null || battery !in 1..100) {
-                    Toast.makeText(
-                        requireContext(),
-                        getString(R.string.invalid_battery_percent),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@setPositiveButton
-                }
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
 
-                val type = when (spinner.selectedItemPosition) {
-                    0 -> RouteType.CITY
-                    1 -> RouteType.MIXED
-                    else -> RouteType.HIGHWAY
-                }
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
 
-                viewModel.calculateRouteWithConditions(
-                    originLat = origin.latitude,
-                    originLng = origin.longitude,
-                    destLat = dest.latitude,
-                    destLng = dest.longitude,
-                    apiKey = BuildConfig.ROUTES_API_KEY,
-                    batteryPercent = battery,
-                    routeType = type,
-                    destinationName = destinationTitle.ifBlank {
-                        getString(R.string.destination_default_name)
-                    }
-                )
+        btnConfirm.setOnClickListener {
+            val battery = etBattery.text.toString().toIntOrNull()
+
+            if (battery == null || battery !in 1..100) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.invalid_battery_percent),
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
             }
-            .setNegativeButton(R.string.cancel_action, null)
-            .show()
+
+            val type = when (spinner.selectedItemPosition) {
+                0 -> RouteType.CITY
+                1 -> RouteType.MIXED
+                else -> RouteType.HIGHWAY
+            }
+
+            viewModel.calculateRouteWithConditions(
+                originLat = origin.latitude,
+                originLng = origin.longitude,
+                destLat = dest.latitude,
+                destLng = dest.longitude,
+                apiKey = BuildConfig.ROUTES_API_KEY,
+                batteryPercent = battery,
+                routeType = type,
+                destinationName = destinationTitle.ifBlank {
+                    getString(R.string.destination_default_name)
+                }
+            )
+
+            dialog.dismiss()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     override fun onMapReady(map: GoogleMap) {
@@ -440,6 +466,9 @@ class MapFragment : Fragment(), OnMapReadyCallback {
 
         val etName = dialogView.findViewById<EditText>(R.id.etSavedPlaceName)
         val spinnerType = dialogView.findViewById<Spinner>(R.id.spinnerSavedPlaceType)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseSavePlaceDialog)
+        val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btnConfirmSavePlace)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelSavePlace)
 
         val typeLabels = listOf(
             getString(R.string.place_type_home),
@@ -447,56 +476,67 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             getString(R.string.place_type_other)
         )
 
-        spinnerType.adapter = ArrayAdapter(
+        val placeTypeAdapter = ArrayAdapter(
             requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
+            R.layout.item_spinner_blue,
             typeLabels
         )
 
+        placeTypeAdapter.setDropDownViewResource(R.layout.item_spinner_blue_dropdown)
+        spinnerType.adapter = placeTypeAdapter
+
         val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.save_place_title)
             .setView(dialogView)
-            .setPositiveButton(R.string.save_place_action, null)
-            .setNegativeButton(R.string.cancel_action) { _, _ ->
-                temporarySavedPlaceMarker?.remove()
-                temporarySavedPlaceMarker = null
-            }
             .create()
 
-        dialog.setOnShowListener {
-            val saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        fun cancelSavePlace() {
+            temporarySavedPlaceMarker?.remove()
+            temporarySavedPlaceMarker = null
+            dialog.dismiss()
+        }
 
-            saveButton.setOnClickListener {
-                val name = etName.text.toString().trim()
+        tvClose.setOnClickListener {
+            cancelSavePlace()
+        }
 
-                if (name.isBlank()) {
-                    etName.error = getString(R.string.saved_place_empty_name)
-                    return@setOnClickListener
-                }
+        btnCancel.setOnClickListener {
+            cancelSavePlace()
+        }
 
-                val type = when (spinnerType.selectedItemPosition) {
-                    0 -> "HOME"
-                    1 -> "WORK"
-                    else -> "OTHER"
-                }
+        btnConfirm.setOnClickListener {
+            val name = etName.text.toString().trim()
 
-                viewModel.savePlaceFromMap(
-                    name = name,
-                    type = type,
-                    latitude = latLng.latitude,
-                    longitude = latLng.longitude
-                )
-
-                temporarySavedPlaceMarker?.title = name
-                temporarySavedPlaceMarker?.showInfoWindow()
-
-                dialog.dismiss()
+            if (name.isBlank()) {
+                etName.error = getString(R.string.saved_place_empty_name)
+                return@setOnClickListener
             }
+
+            val type = when (spinnerType.selectedItemPosition) {
+                0 -> "HOME"
+                1 -> "WORK"
+                else -> "OTHER"
+            }
+
+            viewModel.savePlaceFromMap(
+                name = name,
+                type = type,
+                latitude = latLng.latitude,
+                longitude = latLng.longitude
+            )
+
+            temporarySavedPlaceMarker?.title = name
+            temporarySavedPlaceMarker?.showInfoWindow()
+
+            dialog.dismiss()
         }
 
         dialog.setOnCancelListener {
             temporarySavedPlaceMarker?.remove()
             temporarySavedPlaceMarker = null
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         }
 
         dialog.show()

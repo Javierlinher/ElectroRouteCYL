@@ -1,6 +1,7 @@
 package com.example.electroroutecyl.ui.favorites
 
 import android.app.AlertDialog
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -17,6 +18,7 @@ import com.example.electroroutecyl.data.cache.AppSessionCache
 import com.example.electroroutecyl.data.model.SavedPlace
 import com.example.electroroutecyl.data.repository.SavedPlaceRepository
 import com.example.electroroutecyl.ui.map.MapFragment
+import com.google.android.material.button.MaterialButton
 import com.google.firebase.auth.FirebaseAuth
 
 class FavoritesFragment : Fragment() {
@@ -84,37 +86,85 @@ class FavoritesFragment : Fragment() {
             tvEmpty.visibility = View.GONE
             listView.visibility = View.VISIBLE
 
-            val names = places.map { it.nombre }
-
-            listView.adapter = ArrayAdapter(
+            listView.adapter = object : ArrayAdapter<SavedPlace>(
                 requireContext(),
-                android.R.layout.simple_list_item_1,
-                names
-            )
+                0,
+                places
+            ) {
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val itemView = convertView ?: layoutInflater.inflate(
+                        R.layout.item_favorite_place,
+                        parent,
+                        false
+                    )
+
+                    val tvName = itemView.findViewById<TextView>(R.id.tvFavoriteName)
+                    val tvSubtitle = itemView.findViewById<TextView>(R.id.tvFavoriteSubtitle)
+
+                    val place = getItem(position)
+
+                    if (place != null) {
+                        tvName.text = place.nombre
+                        tvSubtitle.text = "Toca para ver detalles"
+                    }
+
+                    return itemView
+                }
+            }
         }
     }
 
     private fun showDetailDialog(place: SavedPlace) {
-        val message = """
-${getString(R.string.place_name)}: ${place.nombre}
+        val dialogView = layoutInflater.inflate(R.layout.dialog_favorite_place_details, null)
 
-Lat: ${place.latitud}
-Lng: ${place.longitud}
-        """.trimIndent()
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvFavoriteDialogTitle)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseFavoriteDialog)
+        val tvType = dialogView.findViewById<TextView>(R.id.tvFavoriteDialogType)
+        val tvAddress = dialogView.findViewById<TextView>(R.id.tvFavoriteDialogAddress)
+        val tvCoordinates = dialogView.findViewById<TextView>(R.id.tvFavoriteDialogCoordinates)
+        val btnUseAsDestination =
+            dialogView.findViewById<MaterialButton>(R.id.btnUseFavoriteAsDestination)
+        val btnEdit = dialogView.findViewById<MaterialButton>(R.id.btnEditFavorite)
+        val btnDelete = dialogView.findViewById<MaterialButton>(R.id.btnDeleteFavorite)
+        val btnClose = dialogView.findViewById<MaterialButton>(R.id.btnCloseFavoriteDetails)
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.place_detail))
-            .setMessage(message)
-            .setPositiveButton(getString(R.string.go_to_map)) { _, _ ->
-                openInMap(place)
-            }
-            .setNeutralButton(getString(R.string.edit)) { _, _ ->
-                showEditDialog(place)
-            }
-            .setNegativeButton(getString(R.string.delete)) { _, _ ->
-                showDeleteDialog(place)
-            }
-            .show()
+        tvTitle.text = place.nombre
+        tvType.text = getString(R.string.place_detail)
+        tvAddress.text = "${getString(R.string.place_name)}: ${place.nombre}"
+        tvCoordinates.text = "Lat: ${place.latitud}\nLng: ${place.longitud}"
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnUseAsDestination.setOnClickListener {
+            dialog.dismiss()
+            openInMap(place)
+        }
+
+        btnEdit.setOnClickListener {
+            dialog.dismiss()
+            showEditDialog(place)
+        }
+
+        btnDelete.setOnClickListener {
+            dialog.dismiss()
+            showDeleteDialog(place)
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     private fun openInMap(place: SavedPlace) {
@@ -132,39 +182,60 @@ Lng: ${place.longitud}
     }
 
     private fun showEditDialog(place: SavedPlace) {
-        val input = EditText(requireContext())
-        input.setText(place.nombre)
+        val dialogView = layoutInflater.inflate(R.layout.dialog_edit_favorite_place, null)
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.edit_place))
-            .setView(input)
-            .setPositiveButton(getString(R.string.save)) { _, _ ->
-                val newName = input.text.toString().trim()
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseEditFavoriteDialog)
+        val etName = dialogView.findViewById<EditText>(R.id.etEditFavoriteName)
+        val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btnConfirmEditFavorite)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelEditFavorite)
 
-                if (newName.isBlank()) {
-                    Toast.makeText(
-                        requireContext(),
-                        getString(R.string.saved_place_empty_name),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@setPositiveButton
-                }
+        etName.setText(place.nombre)
+        etName.setSelection(etName.text?.length ?: 0)
 
-                val updated = place.copy(nombre = newName)
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
 
-                repo.updatePlace(
-                    updated,
-                    onSuccess = {
-                        Toast.makeText(requireContext(), "Actualizado", Toast.LENGTH_SHORT).show()
-                        loadPlaces()
-                    },
-                    onError = {
-                        Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
-                    }
-                )
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnConfirm.setOnClickListener {
+            val newName = etName.text.toString().trim()
+
+            if (newName.isBlank()) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.saved_place_empty_name),
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
             }
-            .setNegativeButton(getString(R.string.cancel), null)
-            .show()
+
+            val updated = place.copy(nombre = newName)
+
+            repo.updatePlace(
+                updated,
+                onSuccess = {
+                    Toast.makeText(requireContext(), "Actualizado", Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                    loadPlaces()
+                },
+                onError = {
+                    Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
+                }
+            )
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     private fun showDeleteDialog(place: SavedPlace) {

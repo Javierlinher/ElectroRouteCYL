@@ -1,6 +1,9 @@
 package com.example.electroroutecyl.ui.vehicles
 
 import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -10,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ListView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResultListener
@@ -20,6 +24,7 @@ import com.example.electroroutecyl.data.model.CatalogVehicle
 import com.example.electroroutecyl.data.model.Vehicle
 import com.example.electroroutecyl.databinding.FragmentVehiclesBinding
 import com.example.electroroutecyl.viewmodel.VehiclesViewModel
+import com.google.android.material.button.MaterialButton
 
 class VehiclesFragment : Fragment() {
 
@@ -52,7 +57,31 @@ class VehiclesFragment : Fragment() {
     }
 
     private fun setupList() {
-        adapter = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1)
+        adapter = object : ArrayAdapter<String>(
+            requireContext(),
+            android.R.layout.simple_list_item_1
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getView(position, convertView, parent)
+
+                val textView = view.findViewById<TextView>(android.R.id.text1)
+                val vehicle = vehicleList.getOrNull(position)
+                val isCurrentVehicle = vehicle?.id == currentVehicleId
+
+                textView.setTextColor(Color.parseColor("#111111"))
+                textView.textSize = 15f
+                textView.setPadding(20, 18, 20, 18)
+
+                if (isCurrentVehicle) {
+                    textView.setTypeface(null, Typeface.BOLD)
+                } else {
+                    textView.setTypeface(null, Typeface.NORMAL)
+                }
+
+                return view
+            }
+        }
+
         binding.listVehicles.adapter = adapter
     }
 
@@ -153,20 +182,37 @@ class VehiclesFragment : Fragment() {
     }
 
     private fun showAddVehicleOptions() {
-        val options = arrayOf(
-            getString(R.string.add_vehicle_from_catalog),
-            getString(R.string.add_vehicle_manual)
-        )
+        val dialogView = layoutInflater.inflate(R.layout.dialog_add_vehicle_options, null)
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.add_vehicle_title)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> showCatalogVehiclesDialog()
-                    1 -> (activity as? MainActivity)?.openAddVehicle()
-                }
-            }
-            .show()
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseAddVehicleDialog)
+        val btnAddFromCatalog =
+            dialogView.findViewById<MaterialButton>(R.id.btnAddFromCatalogDialog)
+        val btnCreateVehicle =
+            dialogView.findViewById<MaterialButton>(R.id.btnCreateVehicleDialog)
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnAddFromCatalog.setOnClickListener {
+            dialog.dismiss()
+            showCatalogVehiclesDialog()
+        }
+
+        btnCreateVehicle.setOnClickListener {
+            dialog.dismiss()
+            (activity as? MainActivity)?.openAddVehicle()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     private fun showCatalogVehiclesDialog() {
@@ -182,27 +228,49 @@ class VehiclesFragment : Fragment() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_catalog_vehicles, null)
         val etSearch = dialogView.findViewById<EditText>(R.id.etSearchCatalogVehicle)
         val listView = dialogView.findViewById<ListView>(R.id.listCatalogVehicles)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseCatalogDialog)
 
         var filteredVehicles = catalogVehicles.toList()
 
-        val listAdapter = ArrayAdapter(
+        val listAdapter = object : ArrayAdapter<CatalogVehicle>(
             requireContext(),
-            android.R.layout.simple_list_item_1,
-            filteredVehicles.map { formatCatalogVehicle(it) }
-        )
+            0,
+            filteredVehicles.toMutableList()
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = convertView ?: layoutInflater.inflate(
+                    R.layout.item_catalog_vehicle_dialog,
+                    parent,
+                    false
+                )
+
+                val tvName = view.findViewById<TextView>(R.id.tvCatalogVehicleName)
+                val tvInfo = view.findViewById<TextView>(R.id.tvCatalogVehicleInfo)
+
+                val vehicle = getItem(position)
+
+                if (vehicle != null) {
+                    tvName.text = vehicle.nombre
+                    tvInfo.text =
+                        "${vehicle.autonomiaElectricaKm} km · ${vehicle.consumoElectricoKwh100km} kWh/100km"
+                }
+
+                return view
+            }
+        }
 
         listView.adapter = listAdapter
 
         val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.select_catalog_vehicle_title)
             .setView(dialogView)
-            .setNegativeButton(R.string.cancel_action, null)
             .create()
 
-        listView.setOnItemClickListener { _, _, position, _ ->
-            if (filteredVehicles.isEmpty()) return@setOnItemClickListener
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
 
-            val selected = filteredVehicles[position]
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val selected = listAdapter.getItem(position) ?: return@setOnItemClickListener
             viewModel.addVehicleFromCatalog(selected, requireContext())
             dialog.dismiss()
         }
@@ -234,18 +302,16 @@ class VehiclesFragment : Fragment() {
                 }
 
                 listAdapter.clear()
-
-                if (filteredVehicles.isEmpty()) {
-                    listAdapter.add(getString(R.string.catalog_no_results))
-                } else {
-                    listAdapter.addAll(filteredVehicles.map { formatCatalogVehicle(it) })
-                }
-
+                listAdapter.addAll(filteredVehicles)
                 listAdapter.notifyDataSetChanged()
             }
 
             override fun afterTextChanged(s: Editable?) = Unit
         })
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
 
         dialog.show()
     }

@@ -3,27 +3,27 @@
 
     <item
         android:id="@+id/menu_home"
-        android:icon="@android:drawable/ic_menu_view"
+        android:icon="@drawable/ic_home_nav"
         android:title="@string/menu_home" />
 
     <item
         android:id="@+id/menu_vehicles"
-        android:icon="@android:drawable/ic_menu_myplaces"
+        android:icon="@drawable/ic_vehicle_nav"
         android:title="@string/menu_vehicles" />
 
     <item
         android:id="@+id/menu_map"
-        android:icon="@android:drawable/ic_dialog_map"
+        android:icon="@drawable/ic_map_nav"
         android:title="@string/menu_map" />
 
     <item
         android:id="@+id/menu_favorites"
-        android:icon="@android:drawable/btn_star"
+        android:icon="@drawable/ic_favorite_nav"
         android:title="@string/menu_favorites" />
 
     <item
         android:id="@+id/menu_settings"
-        android:icon="@android:drawable/ic_menu_preferences"
+        android:icon="@drawable/ic_settings_nav"
         android:title="@string/menu_settings" />
 
 </menu>
