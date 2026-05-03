@@ -1,6 +1,7 @@
 package com.example.electroroutecyl.viewmodel
 
 import android.content.Context
+import android.location.Location
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -64,11 +65,13 @@ class MapViewModel : ViewModel() {
     val message: LiveData<String> = _message
 
     private var pendingRouteContext: PendingRouteContext? = null
+    private var savedPlacesLoadedForNameResolution = false
 
     fun loadInitialData(context: Context) {
         loadCachedInitialData()
         loadChargingStations(context)
         loadCurrentVehicle()
+        loadSavedPlacesForNameResolution()
     }
 
     private fun loadCachedInitialData() {
@@ -126,6 +129,22 @@ class MapViewModel : ViewModel() {
             },
             onError = {
                 _message.value = it
+            }
+        )
+    }
+
+    private fun loadSavedPlacesForNameResolution() {
+        if (AppSessionCache.savedPlaces.isNotEmpty()) {
+            savedPlacesLoadedForNameResolution = true
+            return
+        }
+
+        savedPlaceRepository.getSavedPlaces(
+            onSuccess = {
+                savedPlacesLoadedForNameResolution = true
+            },
+            onError = {
+                savedPlacesLoadedForNameResolution = true
             }
         )
     }
@@ -213,11 +232,25 @@ class MapViewModel : ViewModel() {
 
                 _routeCalculation.value = calculation
 
+                val resolvedOriginName = resolveRoutePointName(
+                    lat = originLat,
+                    lng = originLng,
+                    preferredName = "",
+                    fallbackName = "Ubicación actual"
+                )
+
+                val resolvedDestinationName = resolveRoutePointName(
+                    lat = destLat,
+                    lng = destLng,
+                    preferredName = destinationName,
+                    fallbackName = "Punto seleccionado"
+                )
+
                 _lastRouteData.value = buildRouteInfo(
-                    originName = "Ubicación actual",
+                    originName = resolvedOriginName,
                     originLat = originLat,
                     originLng = originLng,
-                    destinationName = destinationName,
+                    destinationName = resolvedDestinationName,
                     destinationLat = destLat,
                     destinationLng = destLng,
                     routeDistanceKm = directRoute.distanceKm,
@@ -231,7 +264,7 @@ class MapViewModel : ViewModel() {
                 pendingRouteContext = PendingRouteContext(
                     origin = LatLng(originLat, originLng),
                     destination = LatLng(destLat, destLng),
-                    destinationName = destinationName,
+                    destinationName = resolvedDestinationName,
                     apiKey = apiKey,
                     batteryPercent = batteryPercent,
                     routeType = routeType,
@@ -417,11 +450,25 @@ class MapViewModel : ViewModel() {
 
                 _routeCalculation.value = calculation
 
+                val resolvedOriginName = resolveRoutePointName(
+                    lat = context.origin.latitude,
+                    lng = context.origin.longitude,
+                    preferredName = "",
+                    fallbackName = "Ubicación actual"
+                )
+
+                val resolvedDestinationName = resolveRoutePointName(
+                    lat = context.destination.latitude,
+                    lng = context.destination.longitude,
+                    preferredName = context.destinationName,
+                    fallbackName = "Punto seleccionado"
+                )
+
                 _lastRouteData.value = buildRouteInfo(
-                    originName = "Ubicación actual",
+                    originName = resolvedOriginName,
                     originLat = context.origin.latitude,
                     originLng = context.origin.longitude,
-                    destinationName = context.destinationName,
+                    destinationName = resolvedDestinationName,
                     destinationLat = context.destination.latitude,
                     destinationLng = context.destination.longitude,
                     routeDistanceKm = selectedPlan.route.distanceKm,
@@ -500,8 +547,15 @@ class MapViewModel : ViewModel() {
 
                 _routeCalculation.value = calculation
 
+                val resolvedOriginName = resolveRoutePointName(
+                    lat = context.origin.latitude,
+                    lng = context.origin.longitude,
+                    preferredName = "",
+                    fallbackName = "Ubicación actual"
+                )
+
                 _lastRouteData.value = buildRouteInfo(
-                    originName = "Ubicación actual",
+                    originName = resolvedOriginName,
                     originLat = context.origin.latitude,
                     originLng = context.origin.longitude,
                     destinationName = station.nombre,
@@ -566,6 +620,128 @@ class MapViewModel : ViewModel() {
                 _message.postValue(it)
             }
         )
+    }
+
+    private suspend fun resolveRoutePointName(
+        lat: Double,
+        lng: Double,
+        preferredName: String,
+        fallbackName: String
+    ): String {
+        ensureSavedPlacesAvailable()
+
+        val point = LatLng(lat, lng)
+
+        val nearbySavedPlace = findNearbySavedPlace(point)
+        if (nearbySavedPlace != null) {
+            return nearbySavedPlace.nombre
+        }
+
+        val nearbyStation = findNearbyChargingStation(point)
+        if (nearbyStation != null) {
+            return nearbyStation.nombre
+        }
+
+        val cleanPreferredName = preferredName.trim()
+
+        if (cleanPreferredName.isNotBlank() && !isGenericRouteName(cleanPreferredName)) {
+            return cleanPreferredName
+        }
+
+        return fallbackName
+    }
+
+    private suspend fun ensureSavedPlacesAvailable() {
+        if (savedPlacesLoadedForNameResolution || AppSessionCache.savedPlaces.isNotEmpty()) {
+            return
+        }
+
+        suspendCoroutine<Unit> { continuation ->
+            savedPlaceRepository.getSavedPlaces(
+                onSuccess = {
+                    savedPlacesLoadedForNameResolution = true
+                    continuation.resume(Unit)
+                },
+                onError = {
+                    savedPlacesLoadedForNameResolution = true
+                    continuation.resume(Unit)
+                }
+            )
+        }
+    }
+
+    private fun findNearbySavedPlace(point: LatLng): SavedPlace? {
+        return AppSessionCache.savedPlaces
+            .filter { place ->
+                place.nombre.isNotBlank() &&
+                        place.latitud != 0.0 &&
+                        place.longitud != 0.0
+            }
+            .map { place ->
+                place to calculateDistanceMeters(
+                    point.latitude,
+                    point.longitude,
+                    place.latitud,
+                    place.longitud
+                )
+            }
+            .filter { (_, distance) -> distance <= FAVORITE_MATCH_RADIUS_METERS }
+            .minByOrNull { (_, distance) -> distance }
+            ?.first
+    }
+
+    private fun findNearbyChargingStation(point: LatLng): ChargingStation? {
+        val stations = _chargingStations.value.orEmpty()
+            .ifEmpty { AppSessionCache.chargingStations }
+
+        return stations
+            .filter { station ->
+                station.nombre.isNotBlank() &&
+                        station.latitud != 0.0 &&
+                        station.longitud != 0.0
+            }
+            .map { station ->
+                station to calculateDistanceMeters(
+                    point.latitude,
+                    point.longitude,
+                    station.latitud,
+                    station.longitud
+                )
+            }
+            .filter { (_, distance) -> distance <= STATION_MATCH_RADIUS_METERS }
+            .minByOrNull { (_, distance) -> distance }
+            ?.first
+    }
+
+    private fun calculateDistanceMeters(
+        lat1: Double,
+        lng1: Double,
+        lat2: Double,
+        lng2: Double
+    ): Float {
+        val result = FloatArray(1)
+
+        Location.distanceBetween(
+            lat1,
+            lng1,
+            lat2,
+            lng2,
+            result
+        )
+
+        return result[0]
+    }
+
+    private fun isGenericRouteName(name: String): Boolean {
+        val cleanName = name.trim().lowercase()
+
+        return cleanName == "origen" ||
+                cleanName == "origin" ||
+                cleanName == "destino" ||
+                cleanName == "destination" ||
+                cleanName == "ubicación actual" ||
+                cleanName == "ubicacion actual" ||
+                cleanName == "current location"
     }
 
     private fun buildRouteInfo(
@@ -658,6 +834,8 @@ class MapViewModel : ViewModel() {
 
     companion object {
         private const val DEFAULT_CHARGING_POWER_KW = 50.0
+        private const val FAVORITE_MATCH_RADIUS_METERS = 20f
+        private const val STATION_MATCH_RADIUS_METERS = 50f
     }
 }
 

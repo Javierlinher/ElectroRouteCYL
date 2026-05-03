@@ -302,4 +302,30 @@
     <string name="error_google_email_cannot_be_changed">El correo de una cuenta Google no se puede cambiar desde la app</string>
 
     <string name="splash_loading_message">Preparando tu ruta...</string>
+    <string name="cancel_route_action">Cancelar</string>
+    <string name="route_cancelled_message">Ruta cancelada.</string>
+    <string name="route_recalculating_message">Te has alejado de la ruta. Recalculando...</string>
+    <string name="route_arrived_message">Has llegado al destino.</string>
+    <string name="map_point_options_title">Punto del mapa</string>
+    <string name="map_point_options_description">Usa este punto como destino o guárdalo como lugar favorito.</string>
+    <string name="use_point_as_destination">Usar como destino</string>
+    <string name="save_as_favorite_place">Guardar como favorito</string>
+    <string name="selected_map_point_title">Punto seleccionado</string>
+    <string name="map_selected_destination_name">Punto seleccionado</string>
+
+    <string name="route_history_title_format">Ruta del %1$s</string>
+    <string name="route_history_item_format">%1$s&#10;%2$s → %3$s&#10;%4$.1f km · %5$s · llegada %6$s</string>
+
+    <string name="route_origin_unknown">Ubicación actual</string>
+    <string name="route_destination_unknown">Destino guardado</string>
+    <string name="route_unknown_short">-</string>
+    <string name="route_battery_percent_short">%1$d%%</string>
+
+    <string name="route_result_direct">Ruta directa</string>
+    <string name="route_result_direct_low_battery">Ruta directa con batería baja</string>
+    <string name="route_result_via_charging_station">Ruta con parada de carga</string>
+    <string name="route_result_to_charging_station">Ruta hasta estación de carga</string>
+
+    <string name="route_detail_full_format">Origen: %1$s&#10;Destino: %2$s&#10;Distancia: %3$.1f km&#10;Duración: %4$s&#10;&#10;Vehículo: %5$s&#10;Batería inicial: %6$s&#10;Batería estimada al llegar: %7$s&#10;Consumo ajustado: %8$s&#10;Temperatura media: %9$s&#10;Tipo de ruta: %10$s&#10;Resultado: %11$s</string>
+
 </resources>

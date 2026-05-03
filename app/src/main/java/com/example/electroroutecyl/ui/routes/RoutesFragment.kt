@@ -2,14 +2,21 @@ package com.example.electroroutecyl.ui.routes
 
 import android.app.AlertDialog
 import android.os.Bundle
-import android.view.*
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import com.example.electroroutecyl.MainActivity
 import com.example.electroroutecyl.R
+import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.databinding.FragmentRoutesBinding
 import com.example.electroroutecyl.viewmodel.RoutesViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class RoutesFragment : Fragment() {
 
@@ -19,7 +26,8 @@ class RoutesFragment : Fragment() {
     private val viewModel: RoutesViewModel by viewModels()
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentRoutesBinding.inflate(inflater, container, false)
@@ -41,7 +49,7 @@ class RoutesFragment : Fragment() {
         }
     }
 
-    private fun renderRoutes(routes: List<com.example.electroroutecyl.data.model.RouteInfo>) {
+    private fun renderRoutes(routes: List<RouteInfo>) {
         binding.containerRoutes.removeAllViews()
 
         if (routes.isEmpty()) {
@@ -53,17 +61,10 @@ class RoutesFragment : Fragment() {
         binding.tvEmpty.visibility = View.GONE
 
         routes.forEach { route ->
-            val view = layoutInflater.inflate(R.layout.item_route, null)
+            val view = layoutInflater.inflate(R.layout.item_route, binding.containerRoutes, false)
 
             val tv = view.findViewById<TextView>(R.id.tvRouteItem)
-
-            tv.text = getString(
-                R.string.home_route_item_format,
-                route.origenNombre,
-                route.destinoNombre,
-                route.distanciaKm,
-                route.duracionMin
-            )
+            tv.text = getRouteHistoryTitle(route)
 
             view.setOnClickListener {
                 showOptions(route)
@@ -73,14 +74,16 @@ class RoutesFragment : Fragment() {
         }
     }
 
-    private fun showOptions(route: com.example.electroroutecyl.data.model.RouteInfo) {
+    private fun showOptions(route: RouteInfo) {
         AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.routes_title))
-            .setItems(arrayOf(
-                getString(R.string.routes_option_detail),
-                getString(R.string.routes_option_use),
-                getString(R.string.routes_option_delete)
-            )) { _, which ->
+            .setTitle(getRouteHistoryTitle(route))
+            .setItems(
+                arrayOf(
+                    getString(R.string.routes_option_detail),
+                    getString(R.string.routes_option_use),
+                    getString(R.string.routes_option_delete)
+                )
+            ) { _, which ->
                 when (which) {
                     0 -> showDetail(route)
                     1 -> goToMap(route)
@@ -90,43 +93,149 @@ class RoutesFragment : Fragment() {
             .show()
     }
 
-    private fun showDetail(route: com.example.electroroutecyl.data.model.RouteInfo) {
-        val message = getString(
-            R.string.route_detail_format,
-            route.origenNombre,
-            route.destinoNombre,
-            route.distanciaKm,
-            route.duracionMin
-        )
-
+    private fun showDetail(route: RouteInfo) {
         AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.route_detail_title))
-            .setMessage(message)
+            .setTitle(getRouteHistoryTitle(route))
+            .setMessage(buildRouteDetailMessage(route))
             .setPositiveButton(getString(R.string.action_ok), null)
             .show()
     }
 
-    private fun goToMap(route: com.example.electroroutecyl.data.model.RouteInfo) {
+    private fun buildRouteDetailMessage(route: RouteInfo): String {
+        val origin = getDisplayRouteName(
+            name = route.origenNombre,
+            fallback = getString(R.string.route_origin_unknown)
+        )
+
+        val destination = getDisplayRouteName(
+            name = route.destinoNombre,
+            fallback = getString(R.string.route_destination_unknown)
+        )
+
+        val vehicleName = route.vehicleName
+            ?: listOfNotNull(route.vehicleBrand, route.vehicleModel)
+                .joinToString(" ")
+                .ifBlank { getString(R.string.route_unknown_short) }
+
+        val initialBattery = route.initialBatteryPercent?.let {
+            "$it%"
+        } ?: getString(R.string.route_unknown_short)
+
+        val arrivalBattery = route.estimatedArrivalBatteryPercent?.let {
+            "$it%"
+        } ?: getString(R.string.route_unknown_short)
+
+        val reserveBattery = route.reserveBatteryPercent?.let {
+            "$it%"
+        } ?: getString(R.string.route_unknown_short)
+
+        val adjustedConsumption = route.adjustedConsumptionKwh100km?.let {
+            String.format(Locale.getDefault(), "%.1f kWh/100 km", it)
+        } ?: getString(R.string.route_unknown_short)
+
+        val estimatedRange = route.estimatedRangeKm?.let {
+            String.format(Locale.getDefault(), "%.1f km", it)
+        } ?: getString(R.string.route_unknown_short)
+
+        val estimatedRouteConsumption = route.estimatedRouteConsumptionKwh?.let {
+            String.format(Locale.getDefault(), "%.1f kWh", it)
+        } ?: getString(R.string.route_unknown_short)
+
+        val originTemperature = route.originTemperature?.let {
+            String.format(Locale.getDefault(), "%.1f ºC", it)
+        } ?: getString(R.string.route_unknown_short)
+
+        val destinationTemperature = route.destinationTemperature?.let {
+            String.format(Locale.getDefault(), "%.1f ºC", it)
+        } ?: getString(R.string.route_unknown_short)
+
+        val averageTemperature = route.averageTemperature?.let {
+            String.format(Locale.getDefault(), "%.1f ºC", it)
+        } ?: getString(R.string.route_unknown_short)
+
+        val routeType = formatRouteType(route.routeType)
+        val routeResult = formatRouteResult(route.routeResultMode)
+
+        val chargingStationName = route.chargingStationName
+            ?: getString(R.string.route_unknown_short)
+
+        val batteryAtStation = route.batteryAtStationPercent?.let {
+            "$it%"
+        } ?: getString(R.string.route_unknown_short)
+
+        val targetBatteryAfterCharge = route.targetBatteryAfterChargePercent?.let {
+            "$it%"
+        } ?: getString(R.string.route_unknown_short)
+
+        val chargingMinutes = route.estimatedChargingMinutes?.let {
+            formatDuration(it)
+        } ?: getString(R.string.route_unknown_short)
+
+        val totalDurationWithCharging = route.totalDurationWithChargingMin?.let {
+            formatDuration(it)
+        } ?: getString(R.string.route_unknown_short)
+
+        return """
+Origen: $origin
+Destino: $destination
+
+Distancia: ${String.format(Locale.getDefault(), "%.1f km", route.distanciaKm)}
+Duración: ${formatDuration(route.duracionMin)}
+
+Vehículo: $vehicleName
+Batería inicial: $initialBattery
+Batería estimada al llegar: $arrivalBattery
+Margen de seguridad: $reserveBattery
+
+Consumo ajustado: $adjustedConsumption
+Autonomía estimada: $estimatedRange
+Consumo estimado de la ruta: $estimatedRouteConsumption
+
+Temperatura origen: $originTemperature
+Temperatura destino: $destinationTemperature
+Temperatura media: $averageTemperature
+
+Tipo de ruta: $routeType
+Resultado: $routeResult
+
+Estación de carga: $chargingStationName
+Batería al llegar a estación: $batteryAtStation
+Batería objetivo tras carga: $targetBatteryAfterCharge
+Tiempo estimado de carga: $chargingMinutes
+Duración total con carga: $totalDurationWithCharging
+        """.trimIndent()
+    }
+
+    private fun goToMap(route: RouteInfo) {
+        if (route.destinoLatitud == 0.0 && route.destinoLongitud == 0.0) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.saved_route_invalid_destination),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val destination = getDisplayRouteName(
+            name = route.destinoNombre,
+            fallback = getString(R.string.route_destination_unknown)
+        )
+
         AlertDialog.Builder(requireContext())
             .setTitle(getString(R.string.route_use_title))
             .setMessage(getString(R.string.route_use_message))
             .setPositiveButton(getString(R.string.action_yes)) { _, _ ->
-                val fragment = com.example.electroroutecyl.ui.map.MapFragment.newInstance(
-                    route.destinoLatitud,
-                    route.destinoLongitud,
-                    route.destinoNombre
+                (activity as? MainActivity)?.openMapWithDestination(
+                    lat = route.destinoLatitud,
+                    lng = route.destinoLongitud,
+                    name = destination
                 )
-
-                requireActivity().supportFragmentManager.beginTransaction()
-                    .replace(R.id.mainFragmentContainer, fragment)
-                    .addToBackStack(null)
-                    .commit()
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
     }
 
-    private fun confirmDelete(route: com.example.electroroutecyl.data.model.RouteInfo) {
+    private fun confirmDelete(route: RouteInfo) {
         AlertDialog.Builder(requireContext())
             .setTitle(getString(R.string.route_delete_title))
             .setMessage(getString(R.string.route_delete_message))
@@ -135,6 +244,68 @@ class RoutesFragment : Fragment() {
             }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
+    }
+
+    private fun getRouteHistoryTitle(route: RouteInfo): String {
+        return getString(
+            R.string.route_history_title_format,
+            formatRouteDate(route.fechaGuardado)
+        )
+    }
+
+    private fun getDisplayRouteName(name: String?, fallback: String): String {
+        val cleanName = name.orEmpty().trim()
+
+        if (cleanName.isBlank()) {
+            return fallback
+        }
+
+        val lowerName = cleanName.lowercase(Locale.getDefault())
+
+        return when (lowerName) {
+            "origen", "origin" -> getString(R.string.route_origin_unknown)
+            "destino", "destination" -> getString(R.string.route_destination_unknown)
+            else -> cleanName
+        }
+    }
+
+    private fun formatRouteDate(timestamp: Long): String {
+        return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+            .format(Date(timestamp))
+    }
+
+    private fun formatDuration(minutes: Int): String {
+        if (minutes < 60) {
+            return getString(R.string.route_duration_minutes_short, minutes)
+        }
+
+        val hours = minutes / 60
+        val remainingMinutes = minutes % 60
+
+        return getString(
+            R.string.route_duration_hours_minutes_short,
+            hours,
+            remainingMinutes
+        )
+    }
+
+    private fun formatRouteType(routeType: String?): String {
+        return when (routeType) {
+            "CITY" -> getString(R.string.route_type_city)
+            "MIXED" -> getString(R.string.route_type_mixed)
+            "HIGHWAY" -> getString(R.string.route_type_highway)
+            else -> getString(R.string.route_unknown_short)
+        }
+    }
+
+    private fun formatRouteResult(routeResultMode: String?): String {
+        return when (routeResultMode) {
+            "DIRECT" -> getString(R.string.route_result_direct)
+            "DIRECT_LOW_BATTERY" -> getString(R.string.route_result_direct_low_battery)
+            "VIA_CHARGING_STATION" -> getString(R.string.route_result_via_charging_station)
+            "TO_CHARGING_STATION" -> getString(R.string.route_result_to_charging_station)
+            else -> getString(R.string.route_unknown_short)
+        }
     }
 
     override fun onDestroyView() {

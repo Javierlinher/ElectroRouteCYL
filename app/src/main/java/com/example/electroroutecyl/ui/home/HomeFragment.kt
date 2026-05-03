@@ -16,6 +16,9 @@ import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.databinding.FragmentHomeBinding
 import com.example.electroroutecyl.viewmodel.HomeViewModel
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class HomeFragment : Fragment() {
 
@@ -48,7 +51,10 @@ class HomeFragment : Fragment() {
 
         binding.btnAllRoutes.setOnClickListener {
             requireActivity().supportFragmentManager.beginTransaction()
-                .replace(R.id.mainFragmentContainer, com.example.electroroutecyl.ui.routes.RoutesFragment())
+                .replace(
+                    R.id.mainFragmentContainer,
+                    com.example.electroroutecyl.ui.routes.RoutesFragment()
+                )
                 .addToBackStack(null)
                 .commit()
         }
@@ -111,13 +117,7 @@ class HomeFragment : Fragment() {
 
         routes.forEach { route ->
             val routeView = TextView(requireContext()).apply {
-                text = getString(
-                    R.string.home_route_item_format,
-                    route.origenNombre,
-                    route.destinoNombre,
-                    route.distanciaKm,
-                    route.duracionMin
-                )
+                text = getRouteHistoryTitle(route)
                 textSize = 16f
                 setPadding(0, 12, 0, 12)
                 isClickable = true
@@ -148,23 +148,56 @@ class HomeFragment : Fragment() {
             return
         }
 
+        val destination = getDisplayRouteName(
+            name = route.destinoNombre,
+            fallback = getString(R.string.route_destination_unknown)
+        )
+
         AlertDialog.Builder(requireContext())
-            .setTitle(R.string.saved_route_dialog_title)
+            .setTitle(getRouteHistoryTitle(route))
             .setMessage(
                 getString(
                     R.string.saved_route_dialog_message,
-                    route.destinoNombre
+                    destination
                 )
             )
             .setPositiveButton(R.string.saved_route_go_action) { _, _ ->
                 (activity as? MainActivity)?.openMapWithDestination(
                     lat = route.destinoLatitud,
                     lng = route.destinoLongitud,
-                    name = route.destinoNombre
+                    name = destination
                 )
             }
             .setNegativeButton(R.string.cancel_action, null)
             .show()
+    }
+
+    private fun getRouteHistoryTitle(route: RouteInfo): String {
+        return getString(
+            R.string.route_history_title_format,
+            formatRouteDate(route.fechaGuardado)
+        )
+    }
+
+    private fun getDisplayRouteName(name: String?, fallback: String): String {
+        val cleanName = name.orEmpty().trim()
+
+        if (cleanName.isBlank()) {
+            return fallback
+        }
+
+        val lowerName = cleanName.lowercase(Locale.getDefault())
+
+        return when (lowerName) {
+            "origen", "origin" -> getString(R.string.route_origin_unknown)
+            "destino", "destination" -> getString(R.string.route_destination_unknown)
+            else -> cleanName
+        }
+    }
+
+    private fun formatRouteDate(timestamp: Long): String {
+        return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+            .format(Date(timestamp))
     }
 
     override fun onResume() {

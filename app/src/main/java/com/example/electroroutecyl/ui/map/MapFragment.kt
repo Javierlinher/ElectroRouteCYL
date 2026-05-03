@@ -1,13 +1,22 @@
 package com.example.electroroutecyl.ui.map
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Location
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -18,6 +27,7 @@ import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.fragment.app.Fragment
@@ -32,7 +42,11 @@ import com.example.electroroutecyl.data.model.RouteType
 import com.example.electroroutecyl.databinding.FragmentMapBinding
 import com.example.electroroutecyl.databinding.StationBottomSheetBinding
 import com.example.electroroutecyl.viewmodel.MapViewModel
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.GoogleMap.OnMarkerClickListener
@@ -40,10 +54,12 @@ import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
+import com.google.android.gms.tasks.CancellationTokenSource
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
@@ -55,8 +71,9 @@ import com.google.maps.android.PolyUtil
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.abs
 
-class MapFragment : Fragment(), OnMapReadyCallback {
+class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
     private var _binding: FragmentMapBinding? = null
     private val binding get() = _binding!!
@@ -66,17 +83,96 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     private var googleMap: GoogleMap? = null
     private lateinit var placesClient: PlacesClient
 
+    private lateinit var sensorManager: SensorManager
+    private var accelerometerSensor: Sensor? = null
+    private var magneticFieldSensor: Sensor? = null
+    private var lastAccelerometerValues: FloatArray? = null
+    private var lastMagneticValues: FloatArray? = null
+    private var orientationUpdatesRunning = false
+
     private var currentLocation: LatLng? = null
     private var destination: LatLng? = null
     private var destinationTitle: String = ""
 
     private var temporarySavedPlaceMarker: Marker? = null
+    private var userLocationMarker: Marker? = null
+    private var lastUserBearing: Float = 0f
+    private var lastCameraBearingUpdateTime = 0L
+
     private var routeDetailsExpanded = false
+    private var currentRouteEncodedPolyline: String? = null
+    private var routeActive = false
+    private var routeCancelledByUser = false
+
+    private var navigationCameraFollowEnabled = false
+
+    private var lastRouteBatteryPercent: Int? = null
+    private var lastRouteType: RouteType? = null
+    private var lastRouteRecalculationTime = 0L
+    private var isRouteRecalculationInProgress = false
+    private var locationUpdatesRunning = false
+    private var lastTemperatureUpdateTime = 0L
 
     private val stationMarkers = mutableMapOf<String, ChargingStation>()
 
+    private val navigationCameraHandler = Handler(Looper.getMainLooper())
+
+    private val resumeNavigationCameraRunnable = Runnable {
+        if (routeActive && isFragmentViewAlive()) {
+            enableNavigationCameraFollow()
+        }
+    }
+
     private val fusedLocationClient by lazy {
         LocationServices.getFusedLocationProviderClient(requireActivity())
+    }
+
+    private val locationRequest: LocationRequest by lazy {
+        LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            LOCATION_UPDATE_INTERVAL_MS
+        )
+            .setMinUpdateIntervalMillis(LOCATION_FASTEST_INTERVAL_MS)
+            .setMinUpdateDistanceMeters(LOCATION_MIN_DISTANCE_METERS)
+            .build()
+    }
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!isFragmentViewAlive()) {
+            return@registerForActivityResult
+        }
+
+        if (granted) {
+            moveToUserLocation()
+            startLocationUpdatesIfPossible()
+        } else {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.location_permission_denied),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private val locationCallback = object : LocationCallback() {
+        override fun onLocationResult(locationResult: LocationResult) {
+            if (!isFragmentViewAlive()) {
+                return
+            }
+
+            val location = locationResult.lastLocation ?: return
+            handleLocationUpdate(location)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        sensorManager = requireContext().getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        accelerometerSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        magneticFieldSensor = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
     }
 
     override fun onCreateView(
@@ -99,12 +195,40 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         setupButtons()
         observeViewModel()
 
+        setRouteActiveUi(false)
+
         viewModel.loadInitialData(requireContext())
         handleIncomingDestination()
     }
 
+    override fun onResume() {
+        super.onResume()
+
+        if (isFragmentViewAlive()) {
+            startOrientationUpdates()
+
+            if (googleMap != null) {
+                startLocationUpdatesIfPossible()
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopLocationUpdates()
+        stopOrientationUpdates()
+    }
+
+    private fun isFragmentViewAlive(): Boolean {
+        return _binding != null && isAdded && context != null && activity != null
+    }
+
     private fun setupButtons() {
         binding.btnMyLocation.setOnClickListener {
+            if (routeActive) {
+                enableNavigationCameraFollow()
+            }
+
             moveToUserLocation()
         }
 
@@ -116,12 +240,18 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             showRouteDialog()
         }
 
-        binding.btnSaveRoute.setOnClickListener {
-            viewModel.saveCurrentRoute()
+        binding.cardActiveRouteControl.setOnClickListener {
+            if (routeActive) {
+                setRouteDetailsExpanded(!routeDetailsExpanded)
+            }
         }
 
-        binding.btnToggleRouteDetails.setOnClickListener {
-            setRouteDetailsExpanded(!routeDetailsExpanded)
+        binding.btnCancelRoute.setOnClickListener {
+            cancelCurrentRoute()
+        }
+
+        binding.btnSaveRoute.setOnClickListener {
+            viewModel.saveCurrentRoute()
         }
     }
 
@@ -141,6 +271,8 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     private fun performSearch() {
+        if (!isFragmentViewAlive()) return
+
         val query = binding.etSearch.text.toString().trim()
 
         if (query.isEmpty()) {
@@ -156,12 +288,18 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     private fun searchPlace(query: String) {
+        if (!isFragmentViewAlive()) return
+
         val request = FindAutocompletePredictionsRequest.builder()
             .setQuery(query)
             .build()
 
         placesClient.findAutocompletePredictions(request)
             .addOnSuccessListener { predictionsResponse ->
+                if (!isFragmentViewAlive()) {
+                    return@addOnSuccessListener
+                }
+
                 if (predictionsResponse.autocompletePredictions.isEmpty()) {
                     Toast.makeText(
                         requireContext(),
@@ -180,6 +318,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
 
                 placesClient.fetchPlace(fetchRequest)
                     .addOnSuccessListener { placeResponse ->
+                        if (!isFragmentViewAlive()) {
+                            return@addOnSuccessListener
+                        }
+
                         val place = placeResponse.place
                         val location = place.location
 
@@ -196,6 +338,7 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                         destinationTitle =
                             place.displayName ?: getString(R.string.destination_default_name)
 
+                        cancelCurrentRoute(showMessage = false, resetCamera = false)
                         redrawMap()
 
                         googleMap?.animateCamera(
@@ -209,6 +352,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                         ).show()
                     }
                     .addOnFailureListener {
+                        if (!isFragmentViewAlive()) {
+                            return@addOnFailureListener
+                        }
+
                         Toast.makeText(
                             requireContext(),
                             it.message ?: getString(R.string.place_search_error),
@@ -217,6 +364,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                     }
             }
             .addOnFailureListener {
+                if (!isFragmentViewAlive()) {
+                    return@addOnFailureListener
+                }
+
                 Toast.makeText(
                     requireContext(),
                     it.message ?: getString(R.string.place_search_error),
@@ -226,6 +377,8 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     private fun showRouteDialog() {
+        if (!isFragmentViewAlive()) return
+
         val origin = currentLocation
         val dest = destination
 
@@ -274,6 +427,11 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         }
 
         btnConfirm.setOnClickListener {
+            if (!isFragmentViewAlive()) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
             val battery = etBattery.text.toString().toIntOrNull()
 
             if (battery == null || battery !in 1..100) {
@@ -290,6 +448,11 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                 1 -> RouteType.MIXED
                 else -> RouteType.HIGHWAY
             }
+
+            lastRouteBatteryPercent = battery
+            lastRouteType = type
+            isRouteRecalculationInProgress = false
+            routeCancelledByUser = false
 
             viewModel.calculateRouteWithConditions(
                 originLat = origin.latitude,
@@ -315,6 +478,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     override fun onMapReady(map: GoogleMap) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
         googleMap = map
 
         map.uiSettings.isZoomControlsEnabled = true
@@ -322,9 +489,20 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         map.uiSettings.isMapToolbarEnabled = true
         map.uiSettings.isMyLocationButtonEnabled = false
 
-        enableMyLocationLayer()
+        map.setOnCameraMoveStartedListener { reason ->
+            if (
+                routeActive &&
+                reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE
+            ) {
+                pauseNavigationCameraFollowTemporarily()
+            }
+        }
 
         map.setOnMarkerClickListener(OnMarkerClickListener { marker ->
+            if (!isFragmentViewAlive()) {
+                return@OnMarkerClickListener false
+            }
+
             val stationId = marker.tag as? String
 
             if (stationId != null && stationMarkers.containsKey(stationId)) {
@@ -340,71 +518,516 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         })
 
         map.setOnMapLongClickListener { latLng ->
-            showSavePlaceDialog(latLng)
+            if (isFragmentViewAlive()) {
+                showSavePlaceDialog(latLng)
+            }
         }
 
-        moveToUserLocation()
+        if (hasLocationPermission()) {
+            moveToUserLocation()
+            startLocationUpdatesIfPossible()
+        } else {
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+
         redrawMap()
         handleIncomingDestination()
     }
 
-    private fun enableMyLocationLayer() {
-        val map = googleMap ?: return
+    private fun hasLocationPermission(): Boolean {
+        val safeContext = context ?: return false
 
-        if (ContextCompat.checkSelfPermission(
+        return ContextCompat.checkSelfPermission(
+            safeContext,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun moveToUserLocation() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        if (!hasLocationPermission()) {
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            return
+        }
+
+        val cancellationTokenSource = CancellationTokenSource()
+
+        fusedLocationClient.getCurrentLocation(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            cancellationTokenSource.token
+        ).addOnSuccessListener { location ->
+            if (!isFragmentViewAlive()) {
+                return@addOnSuccessListener
+            }
+
+            if (location != null) {
+                val latLng = LatLng(location.latitude, location.longitude)
+                currentLocation = latLng
+
+                updateUserMarkerFromLocation(location)
+                updateCurrentTemperatureIfNeeded(latLng, force = true)
+
+                if (routeActive && navigationCameraFollowEnabled) {
+                    animateNavigationCamera(latLng)
+                } else {
+                    googleMap?.animateCamera(
+                        CameraUpdateFactory.newLatLngZoom(latLng, NORMAL_MAP_ZOOM)
+                    )
+                }
+            } else {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.location_error),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }.addOnFailureListener {
+            if (!isFragmentViewAlive()) {
+                return@addOnFailureListener
+            }
+
+            Toast.makeText(
                 requireContext(),
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            map.isMyLocationEnabled = true
-        } else {
-            requestPermissions(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
-                REQUEST_LOCATION_PERMISSION
-            )
+                it.message ?: getString(R.string.location_error),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        startLocationUpdatesIfPossible()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startLocationUpdatesIfPossible() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        if (!hasLocationPermission() || locationUpdatesRunning) {
+            return
+        }
+
+        fusedLocationClient.requestLocationUpdates(
+            locationRequest,
+            locationCallback,
+            Looper.getMainLooper()
+        )
+
+        locationUpdatesRunning = true
+    }
+
+    private fun stopLocationUpdates() {
+        if (!locationUpdatesRunning) {
+            return
+        }
+
+        fusedLocationClient.removeLocationUpdates(locationCallback)
+        locationUpdatesRunning = false
+    }
+
+    private fun startOrientationUpdates() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        if (orientationUpdatesRunning) {
+            return
+        }
+
+        val accelerometer = accelerometerSensor
+        val magnetometer = magneticFieldSensor
+
+        if (accelerometer == null || magnetometer == null) {
+            return
+        }
+
+        sensorManager.registerListener(
+            this,
+            accelerometer,
+            SensorManager.SENSOR_DELAY_UI
+        )
+
+        sensorManager.registerListener(
+            this,
+            magnetometer,
+            SensorManager.SENSOR_DELAY_UI
+        )
+
+        orientationUpdatesRunning = true
+    }
+
+    private fun stopOrientationUpdates() {
+        if (!orientationUpdatesRunning) {
+            return
+        }
+
+        sensorManager.unregisterListener(this)
+        orientationUpdatesRunning = false
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        when (event.sensor.type) {
+            Sensor.TYPE_ACCELEROMETER -> {
+                lastAccelerometerValues = event.values.clone()
+            }
+
+            Sensor.TYPE_MAGNETIC_FIELD -> {
+                lastMagneticValues = event.values.clone()
+            }
+        }
+
+        updateBearingFromSensors()
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+    }
+
+    private fun updateBearingFromSensors() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val accelerometerValues = lastAccelerometerValues ?: return
+        val magneticValues = lastMagneticValues ?: return
+
+        val rotationMatrix = FloatArray(9)
+        val inclinationMatrix = FloatArray(9)
+
+        val success = SensorManager.getRotationMatrix(
+            rotationMatrix,
+            inclinationMatrix,
+            accelerometerValues,
+            magneticValues
+        )
+
+        if (!success) {
+            return
+        }
+
+        val orientationValues = FloatArray(3)
+        SensorManager.getOrientation(rotationMatrix, orientationValues)
+
+        val azimuthRadians = orientationValues[0]
+        var bearing = Math.toDegrees(azimuthRadians.toDouble()).toFloat()
+
+        if (bearing < 0f) {
+            bearing += 360f
+        }
+
+        updateBearingIfNeeded(bearing)
+    }
+
+    private fun updateBearingIfNeeded(newBearing: Float) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val difference = bearingDifference(lastUserBearing, newBearing)
+
+        if (difference < MIN_BEARING_CHANGE_DEGREES) {
+            return
+        }
+
+        lastUserBearing = newBearing
+
+        userLocationMarker?.rotation = lastUserBearing
+
+        if (routeActive && navigationCameraFollowEnabled) {
+            currentLocation?.let { location ->
+                animateNavigationCameraThrottled(location)
+            }
         }
     }
 
-    private fun moveToUserLocation() {
-        if (ContextCompat.checkSelfPermission(
-                requireContext(),
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            googleMap?.isMyLocationEnabled = true
-
-            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                if (location != null) {
-                    val latLng = LatLng(location.latitude, location.longitude)
-                    currentLocation = latLng
-
-                    viewModel.loadCurrentLocationTemperature(
-                        lat = latLng.latitude,
-                        lng = latLng.longitude
-                    )
-
-                    googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 12f))
-                } else {
-                    Toast.makeText(
-                        requireContext(),
-                        getString(R.string.location_error),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
+    private fun bearingDifference(oldBearing: Float, newBearing: Float): Float {
+        val diff = abs(oldBearing - newBearing)
+        return if (diff > 180f) {
+            360f - diff
         } else {
-            requestPermissions(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
-                REQUEST_LOCATION_PERMISSION
-            )
+            diff
         }
+    }
+
+    private fun handleLocationUpdate(location: Location) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val latLng = LatLng(location.latitude, location.longitude)
+        currentLocation = latLng
+
+        updateUserMarkerFromLocation(location)
+        updateCurrentTemperatureIfNeeded(latLng, force = false)
+
+        if (routeActive) {
+            if (hasArrivedToDestination(latLng)) {
+                finishRouteBecauseArrived()
+                return
+            }
+
+            if (navigationCameraFollowEnabled) {
+                animateNavigationCamera(latLng)
+            }
+
+            checkRouteDeviationAndRecalculateIfNeeded(latLng)
+        }
+    }
+
+    private fun hasArrivedToDestination(userPosition: LatLng): Boolean {
+        val destinationPosition = destination ?: return false
+
+        val result = FloatArray(1)
+
+        Location.distanceBetween(
+            userPosition.latitude,
+            userPosition.longitude,
+            destinationPosition.latitude,
+            destinationPosition.longitude,
+            result
+        )
+
+        return result[0] <= DESTINATION_ARRIVAL_DISTANCE_METERS
+    }
+
+    private fun finishRouteBecauseArrived() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        cancelCurrentRoute(showMessage = false, resetCamera = true)
+
+        Toast.makeText(
+            requireContext(),
+            getString(R.string.route_arrived_message),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun enableNavigationCameraFollow() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        if (!routeActive) {
+            return
+        }
+
+        navigationCameraFollowEnabled = true
+        navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
+
+        currentLocation?.let { location ->
+            animateNavigationCamera(location)
+        }
+    }
+
+    private fun pauseNavigationCameraFollowTemporarily() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        navigationCameraFollowEnabled = false
+        navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
+        navigationCameraHandler.postDelayed(
+            resumeNavigationCameraRunnable,
+            NAVIGATION_CAMERA_AUTO_RESUME_MS
+        )
+    }
+
+    private fun animateNavigationCamera(position: LatLng) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val cameraPosition = CameraPosition.Builder()
+            .target(position)
+            .zoom(NAVIGATION_ZOOM)
+            .bearing(lastUserBearing)
+            .tilt(NAVIGATION_TILT)
+            .build()
+
+        googleMap?.animateCamera(
+            CameraUpdateFactory.newCameraPosition(cameraPosition)
+        )
+
+        lastCameraBearingUpdateTime = System.currentTimeMillis()
+    }
+
+    private fun animateNavigationCameraThrottled(position: LatLng) {
+        val now = System.currentTimeMillis()
+
+        if (now - lastCameraBearingUpdateTime < CAMERA_BEARING_UPDATE_INTERVAL_MS) {
+            return
+        }
+
+        animateNavigationCamera(position)
+    }
+
+    private fun resetCameraToNormalView() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val target = currentLocation ?: destination ?: return
+
+        val cameraPosition = CameraPosition.Builder()
+            .target(target)
+            .zoom(NORMAL_MAP_ZOOM)
+            .bearing(NORTH_BEARING)
+            .tilt(TOP_DOWN_TILT)
+            .build()
+
+        googleMap?.animateCamera(
+            CameraUpdateFactory.newCameraPosition(cameraPosition)
+        )
+    }
+
+    private fun updateUserMarkerFromLocation(location: Location) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val latLng = LatLng(location.latitude, location.longitude)
+
+        if (location.hasBearing() && !orientationUpdatesRunning) {
+            lastUserBearing = location.bearing
+        }
+
+        updateUserLocationMarker(
+            position = latLng,
+            bearing = lastUserBearing
+        )
+    }
+
+    private fun updateUserLocationMarker(position: LatLng, bearing: Float) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val map = googleMap ?: return
+
+        if (userLocationMarker == null) {
+            val icon = bitmapDescriptorFromVector(
+                R.drawable.ic_user_navigation_arrow,
+                targetWidth = 84,
+                targetHeight = 84
+            )
+
+            val markerOptions = MarkerOptions()
+                .position(position)
+                .anchor(0.5f, 0.5f)
+                .flat(true)
+                .rotation(bearing)
+                .zIndex(50f)
+                .title(getString(R.string.my_location_button))
+
+            if (icon != null) {
+                markerOptions.icon(icon)
+            }
+
+            userLocationMarker = map.addMarker(markerOptions)
+        } else {
+            userLocationMarker?.position = position
+            userLocationMarker?.rotation = bearing
+        }
+    }
+
+    private fun updateCurrentTemperatureIfNeeded(latLng: LatLng, force: Boolean) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val now = System.currentTimeMillis()
+
+        if (!force && now - lastTemperatureUpdateTime < TEMPERATURE_UPDATE_INTERVAL_MS) {
+            return
+        }
+
+        lastTemperatureUpdateTime = now
+
+        viewModel.loadCurrentLocationTemperature(
+            lat = latLng.latitude,
+            lng = latLng.longitude
+        )
+    }
+
+    private fun checkRouteDeviationAndRecalculateIfNeeded(userPosition: LatLng) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val encodedRoute = currentRouteEncodedPolyline ?: return
+        val destinationPosition = destination ?: return
+        val battery = lastRouteBatteryPercent ?: return
+        val routeType = lastRouteType ?: return
+
+        if (isRouteRecalculationInProgress) {
+            return
+        }
+
+        val now = System.currentTimeMillis()
+
+        if (now - lastRouteRecalculationTime < ROUTE_RECALCULATION_COOLDOWN_MS) {
+            return
+        }
+
+        val routePoints = PolyUtil.decode(encodedRoute)
+
+        if (routePoints.isEmpty()) {
+            return
+        }
+
+        val isOnRoute = PolyUtil.isLocationOnPath(
+            userPosition,
+            routePoints,
+            true,
+            OFF_ROUTE_TOLERANCE_METERS
+        )
+
+        if (isOnRoute) {
+            return
+        }
+
+        isRouteRecalculationInProgress = true
+        lastRouteRecalculationTime = now
+        routeCancelledByUser = false
+
+        Toast.makeText(
+            requireContext(),
+            getString(R.string.route_recalculating_message),
+            Toast.LENGTH_SHORT
+        ).show()
+
+        viewModel.calculateRouteWithConditions(
+            originLat = userPosition.latitude,
+            originLng = userPosition.longitude,
+            destLat = destinationPosition.latitude,
+            destLng = destinationPosition.longitude,
+            apiKey = BuildConfig.ROUTES_API_KEY,
+            batteryPercent = battery,
+            routeType = routeType,
+            destinationName = destinationTitle.ifBlank {
+                getString(R.string.destination_default_name)
+            }
+        )
     }
 
     private fun redrawMap() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
         val map = googleMap ?: return
 
         map.clear()
         temporarySavedPlaceMarker = null
+        userLocationMarker = null
         stationMarkers.clear()
 
         val stationIcon = bitmapDescriptorFromVector(R.drawable.iconoestacioncarga)
@@ -429,6 +1052,13 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             }
         }
 
+        currentLocation?.let { location ->
+            updateUserLocationMarker(
+                position = location,
+                bearing = lastUserBearing
+            )
+        }
+
         destination?.let { dest ->
             map.addMarker(
                 MarkerOptions()
@@ -436,13 +1066,39 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                     .title(destinationTitle.ifBlank { getString(R.string.destination_default_name) })
             )
         }
+
+        drawCurrentRouteIfNeeded()
     }
 
-    private fun bitmapDescriptorFromVector(vectorResId: Int): BitmapDescriptor? {
-        val drawable = ContextCompat.getDrawable(requireContext(), vectorResId) ?: return null
+    private fun drawCurrentRouteIfNeeded() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
 
-        val targetWidth = 72
-        val targetHeight = 72
+        val encoded = currentRouteEncodedPolyline ?: return
+        val points = PolyUtil.decode(encoded)
+
+        googleMap?.addPolyline(
+            PolylineOptions()
+                .addAll(points)
+                .width(12f)
+                .color(Color.rgb(0, 107, 255))
+                .zIndex(10f)
+        )
+    }
+
+    private fun bitmapDescriptorFromVector(
+        vectorResId: Int,
+        targetWidth: Int = 72,
+        targetHeight: Int = 72
+    ): BitmapDescriptor? {
+        val safeContext = context ?: return null
+
+        if (!isFragmentViewAlive()) {
+            return null
+        }
+
+        val drawable = ContextCompat.getDrawable(safeContext, vectorResId) ?: return null
 
         drawable.setBounds(0, 0, targetWidth, targetHeight)
 
@@ -454,12 +1110,16 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     private fun showSavePlaceDialog(latLng: LatLng) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
         temporarySavedPlaceMarker?.remove()
 
         temporarySavedPlaceMarker = googleMap?.addMarker(
             MarkerOptions()
                 .position(latLng)
-                .title(getString(R.string.save_place_title))
+                .title(getString(R.string.selected_map_point_title))
         )
 
         val dialogView = layoutInflater.inflate(R.layout.dialog_save_place, null)
@@ -467,6 +1127,8 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         val etName = dialogView.findViewById<EditText>(R.id.etSavedPlaceName)
         val spinnerType = dialogView.findViewById<Spinner>(R.id.spinnerSavedPlaceType)
         val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseSavePlaceDialog)
+        val btnUseAsDestination =
+            dialogView.findViewById<MaterialButton>(R.id.btnUsePointAsDestination)
         val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btnConfirmSavePlace)
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelSavePlace)
 
@@ -489,21 +1151,54 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             .setView(dialogView)
             .create()
 
-        fun cancelSavePlace() {
+        fun closeDialogAndRemoveTemporaryMarker() {
             temporarySavedPlaceMarker?.remove()
             temporarySavedPlaceMarker = null
             dialog.dismiss()
         }
 
         tvClose.setOnClickListener {
-            cancelSavePlace()
+            closeDialogAndRemoveTemporaryMarker()
         }
 
         btnCancel.setOnClickListener {
-            cancelSavePlace()
+            closeDialogAndRemoveTemporaryMarker()
+        }
+
+        btnUseAsDestination.setOnClickListener {
+            if (!isFragmentViewAlive()) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
+            destination = latLng
+            destinationTitle = getString(R.string.map_selected_destination_name)
+
+            temporarySavedPlaceMarker?.remove()
+            temporarySavedPlaceMarker = null
+
+            cancelCurrentRoute(showMessage = false, resetCamera = false)
+            redrawMap()
+
+            googleMap?.animateCamera(
+                CameraUpdateFactory.newLatLngZoom(latLng, 14f)
+            )
+
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.destination_selected_format, destinationTitle),
+                Toast.LENGTH_SHORT
+            ).show()
+
+            dialog.dismiss()
         }
 
         btnConfirm.setOnClickListener {
+            if (!isFragmentViewAlive()) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
             val name = etName.text.toString().trim()
 
             if (name.isBlank()) {
@@ -543,6 +1238,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     private fun showStationBottomSheet(station: ChargingStation) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
         val dialog = BottomSheetDialog(requireContext())
         val sheetBinding = StationBottomSheetBinding.inflate(layoutInflater)
 
@@ -562,10 +1261,17 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             }
 
         sheetBinding.btnUseAsDestination.setOnClickListener {
+            if (!isFragmentViewAlive()) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
             destination = LatLng(station.latitud, station.longitud)
             destinationTitle = station.nombre
 
+            cancelCurrentRoute(showMessage = false, resetCamera = false)
             redrawMap()
+
             googleMap?.animateCamera(
                 CameraUpdateFactory.newLatLngZoom(destination!!, 14f)
             )
@@ -585,19 +1291,28 @@ class MapFragment : Fragment(), OnMapReadyCallback {
 
     private fun observeViewModel() {
         viewModel.currentVehicle.observe(viewLifecycleOwner) { vehicle ->
+            if (!isFragmentViewAlive()) {
+                return@observe
+            }
+
             if (vehicle == null) {
                 binding.tvVehicleSummary.text = getString(R.string.no_vehicle_selected)
             } else {
-                binding.tvVehicleSummary.text = getString(
-                    R.string.map_vehicle_summary_format,
-                    vehicle.nombreVisible,
-                    vehicle.bateriaMaximaKwh,
-                    vehicle.consumoMedioKwh100km
-                )
+                val vehicleName = vehicle.nombreVisible.ifBlank {
+                    "${vehicle.marca} ${vehicle.modelo}".trim()
+                }
+
+                binding.tvVehicleSummary.text = vehicleName.ifBlank {
+                    getString(R.string.no_vehicle_selected)
+                }
             }
         }
 
         viewModel.currentLocationTemperature.observe(viewLifecycleOwner) { temperature ->
+            if (!isFragmentViewAlive()) {
+                return@observe
+            }
+
             binding.tvCurrentTemperature.text =
                 if (temperature == null) {
                     getString(R.string.temperature_loading)
@@ -607,34 +1322,65 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         }
 
         viewModel.chargingStations.observe(viewLifecycleOwner) {
+            if (!isFragmentViewAlive()) {
+                return@observe
+            }
+
             redrawMap()
         }
 
         viewModel.routePolyline.observe(viewLifecycleOwner) { encoded ->
-            redrawMap()
+            if (!isFragmentViewAlive()) {
+                return@observe
+            }
 
-            val points = PolyUtil.decode(encoded)
-            googleMap?.addPolyline(
-                PolylineOptions()
-                    .addAll(points)
-                    .width(10f)
-            )
+            if (routeCancelledByUser) {
+                return@observe
+            }
+
+            currentRouteEncodedPolyline = encoded
+            redrawMap()
         }
 
         viewModel.routeCalculation.observe(viewLifecycleOwner) { calculation ->
+            if (!isFragmentViewAlive()) {
+                return@observe
+            }
+
+            if (routeCancelledByUser) {
+                isRouteRecalculationInProgress = false
+                return@observe
+            }
+
+            isRouteRecalculationInProgress = false
             showRouteCalculation(calculation)
         }
 
         viewModel.insufficientBatteryInfo.observe(viewLifecycleOwner) { info ->
-            showInsufficientBatteryDialog(info)
+            if (!isFragmentViewAlive()) {
+                return@observe
+            }
+
+            if (!routeCancelledByUser) {
+                showInsufficientBatteryDialog(info)
+            }
         }
 
         viewModel.message.observe(viewLifecycleOwner) { message ->
+            if (!isFragmentViewAlive()) {
+                return@observe
+            }
+
             Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+            isRouteRecalculationInProgress = false
         }
     }
 
     private fun showInsufficientBatteryDialog(info: InsufficientBatteryInfo) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.insufficient_battery_title)
             .setMessage(
@@ -647,31 +1393,40 @@ class MapFragment : Fragment(), OnMapReadyCallback {
                 )
             )
             .setPositiveButton(R.string.route_option_find_charging_station) { _, _ ->
+                routeCancelledByUser = false
                 viewModel.calculateRouteViaBestChargingStation()
             }
             .setNegativeButton(R.string.route_option_continue_anyway) { _, _ ->
                 viewModel.keepDirectRouteDespiteLowBattery()
             }
             .setNeutralButton(R.string.route_option_nearest_station) { _, _ ->
+                routeCancelledByUser = false
                 viewModel.calculateRouteToNearestReachableStation()
             }
             .show()
     }
 
     private fun showRouteCalculation(calculation: RouteCalculation) {
-        binding.cardRouteInfo.visibility = View.VISIBLE
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        setRouteActiveUi(true)
         setRouteDetailsExpanded(false)
+        enableNavigationCameraFollow()
 
         val effectiveDuration = calculation.totalDurationWithChargingMin ?: calculation.durationMin
         val arrivalTime = formatArrivalTime(effectiveDuration)
 
-        binding.tvRouteSummaryShort.text = getString(
+        val summaryText = getString(
             R.string.route_summary_collapsed,
             calculation.distanceKm,
             formatDuration(effectiveDuration),
             calculation.estimatedArrivalBatteryPercent,
             arrivalTime
         )
+
+        binding.tvActiveRouteBottomSummary.text = summaryText
 
         binding.tvDistanceDuration.text = when (calculation.routeResultMode) {
             RouteResultMode.VIA_CHARGING_STATION -> {
@@ -737,19 +1492,79 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         )
     }
 
-    private fun setRouteDetailsExpanded(expanded: Boolean) {
-        routeDetailsExpanded = expanded
+    private fun setRouteActiveUi(active: Boolean) {
+        if (!isFragmentViewAlive()) {
+            routeActive = active
+            return
+        }
 
-        binding.layoutRouteDetails.visibility = if (expanded) {
+        routeActive = active
+
+        binding.btnCalculateRoute.visibility = if (active) {
+            View.GONE
+        } else {
+            View.VISIBLE
+        }
+
+        binding.cardActiveRouteControl.visibility = if (active) {
             View.VISIBLE
         } else {
             View.GONE
         }
 
-        binding.btnToggleRouteDetails.text = if (expanded) {
-            getString(R.string.hide_details_action)
+        if (!active) {
+            binding.cardRouteInfo.visibility = View.GONE
+        }
+    }
+
+    private fun cancelCurrentRoute(
+        showMessage: Boolean = true,
+        resetCamera: Boolean = true
+    ) {
+        routeCancelledByUser = true
+        currentRouteEncodedPolyline = null
+        routeActive = false
+        navigationCameraFollowEnabled = false
+        navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
+        isRouteRecalculationInProgress = false
+        lastRouteBatteryPercent = null
+        lastRouteType = null
+
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        binding.cardRouteInfo.visibility = View.GONE
+        binding.tvActiveRouteBottomSummary.text = getString(R.string.route_summary_placeholder)
+        setRouteDetailsExpanded(false)
+        setRouteActiveUi(false)
+
+        redrawMap()
+
+        if (resetCamera) {
+            resetCameraToNormalView()
+        }
+
+        if (showMessage) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.route_cancelled_message),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun setRouteDetailsExpanded(expanded: Boolean) {
+        routeDetailsExpanded = expanded
+
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        binding.cardRouteInfo.visibility = if (expanded) {
+            View.VISIBLE
         } else {
-            getString(R.string.show_details_action)
+            View.GONE
         }
     }
 
@@ -776,6 +1591,10 @@ class MapFragment : Fragment(), OnMapReadyCallback {
     }
 
     private fun handleIncomingDestination() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
         val lat = arguments?.getDouble(ARG_LAT)
         val lng = arguments?.getDouble(ARG_LNG)
         val name = arguments?.getString(ARG_NAME)
@@ -786,6 +1605,7 @@ class MapFragment : Fragment(), OnMapReadyCallback {
             destination = latLng
             destinationTitle = name ?: getString(R.string.destination_default_name)
 
+            cancelCurrentRoute(showMessage = false, resetCamera = false)
             redrawMap()
 
             googleMap?.animateCamera(
@@ -800,37 +1620,47 @@ class MapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-
-        if (requestCode == REQUEST_LOCATION_PERMISSION) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                enableMyLocationLayer()
-                moveToUserLocation()
-            } else {
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.location_permission_denied),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    }
-
     override fun onDestroyView() {
-        super.onDestroyView()
+        stopLocationUpdates()
+        stopOrientationUpdates()
+        navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
+
+        googleMap?.setOnMarkerClickListener(null)
+        googleMap?.setOnMapLongClickListener(null)
+        googleMap?.setOnCameraMoveStartedListener(null)
+
+        googleMap = null
+        userLocationMarker = null
+        temporarySavedPlaceMarker = null
+
         _binding = null
+
+        super.onDestroyView()
     }
 
     companion object {
         private const val ARG_LAT = "arg_lat"
         private const val ARG_LNG = "arg_lng"
         private const val ARG_NAME = "arg_name"
-        private const val REQUEST_LOCATION_PERMISSION = 1001
+
+        private const val LOCATION_UPDATE_INTERVAL_MS = 5000L
+        private const val LOCATION_FASTEST_INTERVAL_MS = 2500L
+        private const val LOCATION_MIN_DISTANCE_METERS = 5f
+
+        private const val NORMAL_MAP_ZOOM = 12f
+        private const val NORTH_BEARING = 0f
+        private const val TOP_DOWN_TILT = 0f
+
+        private const val NAVIGATION_ZOOM = 17f
+        private const val NAVIGATION_TILT = 45f
+        private const val NAVIGATION_CAMERA_AUTO_RESUME_MS = 10000L
+        private const val CAMERA_BEARING_UPDATE_INTERVAL_MS = 700L
+        private const val MIN_BEARING_CHANGE_DEGREES = 3f
+
+        private const val OFF_ROUTE_TOLERANCE_METERS = 80.0
+        private const val DESTINATION_ARRIVAL_DISTANCE_METERS = 40f
+        private const val ROUTE_RECALCULATION_COOLDOWN_MS = 20000L
+        private const val TEMPERATURE_UPDATE_INTERVAL_MS = 5 * 60 * 1000L
 
         fun newInstance(lat: Double, lng: Double, name: String): MapFragment {
             return MapFragment().apply {

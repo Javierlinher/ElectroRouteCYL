@@ -302,6 +302,31 @@
     <string name="error_google_email_cannot_be_changed">The email of a Google account cannot be changed from the app</string>
 
     <string name="splash_loading_message">Preparing your route...</string>
+    <string name="cancel_route_action">Cancel</string>
+    <string name="route_cancelled_message">Route cancelled.</string>
+    <string name="route_recalculating_message">You moved away from the route. Recalculating...</string>
+    <string name="route_arrived_message">You have arrived at your destination.</string>
+    <string name="map_point_options_title">Map point</string>
+    <string name="map_point_options_description">Use this point as a destination or save it as a favorite place.</string>
+    <string name="use_point_as_destination">Use as destination</string>
+    <string name="save_as_favorite_place">Save as favorite</string>
+    <string name="selected_map_point_title">Selected point</string>
+    <string name="map_selected_destination_name">Selected point</string>
+
+    <string name="route_history_title_format">Route from %1$s</string>
+    <string name="route_history_item_format">%1$s&#10;%2$s → %3$s&#10;%4$.1f km · %5$s · arrival %6$s</string>
+
+    <string name="route_origin_unknown">Current location</string>
+    <string name="route_destination_unknown">Saved destination</string>
+    <string name="route_unknown_short">-</string>
+    <string name="route_battery_percent_short">%1$d%%</string>
+
+    <string name="route_result_direct">Direct route</string>
+    <string name="route_result_direct_low_battery">Direct route with low battery</string>
+    <string name="route_result_via_charging_station">Route with charging stop</string>
+    <string name="route_result_to_charging_station">Route to charging station</string>
+
+    <string name="route_detail_full_format">Origin: %1$s&#10;Destination: %2$s&#10;Distance: %3$.1f km&#10;Duration: %4$s&#10;&#10;Vehicle: %5$s&#10;Initial battery: %6$s&#10;Estimated arrival battery: %7$s&#10;Adjusted consumption: %8$s&#10;Average temperature: %9$s&#10;Route type: %10$s&#10;Result: %11$s</string>
 
 
 </resources>
