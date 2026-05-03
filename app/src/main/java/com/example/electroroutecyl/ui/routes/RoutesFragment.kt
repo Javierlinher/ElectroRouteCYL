@@ -1,6 +1,8 @@
 package com.example.electroroutecyl.ui.routes
 
 import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -14,6 +16,7 @@ import com.example.electroroutecyl.R
 import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.databinding.FragmentRoutesBinding
 import com.example.electroroutecyl.viewmodel.RoutesViewModel
+import com.google.android.material.button.MaterialButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,30 +78,79 @@ class RoutesFragment : Fragment() {
     }
 
     private fun showOptions(route: RouteInfo) {
-        AlertDialog.Builder(requireContext())
-            .setTitle(getRouteHistoryTitle(route))
-            .setItems(
-                arrayOf(
-                    getString(R.string.routes_option_detail),
-                    getString(R.string.routes_option_use),
-                    getString(R.string.routes_option_delete)
-                )
-            ) { _, which ->
-                when (which) {
-                    0 -> showDetail(route)
-                    1 -> goToMap(route)
-                    2 -> confirmDelete(route)
-                }
-            }
-            .show()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_saved_route_options, null)
+
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvSavedRouteOptionsTitle)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseSavedRouteOptions)
+        val btnDetail = dialogView.findViewById<MaterialButton>(R.id.btnSavedRouteDetail)
+        val btnUse = dialogView.findViewById<MaterialButton>(R.id.btnSavedRouteUse)
+        val btnDelete = dialogView.findViewById<MaterialButton>(R.id.btnSavedRouteDelete)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnSavedRouteCancel)
+
+        tvTitle.text = getRouteHistoryTitle(route)
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnDetail.setOnClickListener {
+            dialog.dismiss()
+            showDetail(route)
+        }
+
+        btnUse.setOnClickListener {
+            dialog.dismiss()
+            goToMap(route)
+        }
+
+        btnDelete.setOnClickListener {
+            dialog.dismiss()
+            confirmDelete(route)
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     private fun showDetail(route: RouteInfo) {
-        AlertDialog.Builder(requireContext())
-            .setTitle(getRouteHistoryTitle(route))
-            .setMessage(buildRouteDetailMessage(route))
-            .setPositiveButton(getString(R.string.action_ok), null)
-            .show()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_saved_route_detail, null)
+
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvSavedRouteDetailTitle)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseSavedRouteDetail)
+        val tvMessage = dialogView.findViewById<TextView>(R.id.tvSavedRouteDetailMessage)
+        val btnClose = dialogView.findViewById<MaterialButton>(R.id.btnCloseSavedRouteDetail)
+
+        tvTitle.text = getRouteHistoryTitle(route)
+        tvMessage.text = buildRouteDetailMessage(route)
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     private fun buildRouteDetailMessage(route: RouteInfo): String {
