@@ -73,6 +73,7 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
 
+
 class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
     private var _binding: FragmentMapBinding? = null
@@ -729,13 +730,19 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
-        val difference = bearingDifference(lastUserBearing, newBearing)
+        val smoothedBearing = smoothBearing(
+            currentBearing = lastUserBearing,
+            targetBearing = newBearing,
+            factor = BEARING_SMOOTHING_FACTOR
+        )
+
+        val difference = bearingDifference(lastUserBearing, smoothedBearing)
 
         if (difference < MIN_BEARING_CHANGE_DEGREES) {
             return
         }
 
-        lastUserBearing = newBearing
+        lastUserBearing = smoothedBearing
 
         userLocationMarker?.rotation = lastUserBearing
 
@@ -744,6 +751,25 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 animateNavigationCameraThrottled(location)
             }
         }
+    }
+
+    private fun smoothBearing(
+        currentBearing: Float,
+        targetBearing: Float,
+        factor: Float
+    ): Float {
+        val difference = ((targetBearing - currentBearing + 540f) % 360f) - 180f
+        return normalizeBearing(currentBearing + difference * factor)
+    }
+
+    private fun normalizeBearing(bearing: Float): Float {
+        var normalized = bearing % 360f
+
+        if (normalized < 0f) {
+            normalized += 360f
+        }
+
+        return normalized
     }
 
     private fun bearingDifference(oldBearing: Float, newBearing: Float): Float {
@@ -853,16 +879,29 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             .build()
 
         googleMap?.animateCamera(
-            CameraUpdateFactory.newCameraPosition(cameraPosition)
+            CameraUpdateFactory.newCameraPosition(cameraPosition),
+            CAMERA_ANIMATION_DURATION_MS,
+            null
         )
 
         lastCameraBearingUpdateTime = System.currentTimeMillis()
     }
 
     private fun animateNavigationCameraThrottled(position: LatLng) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
         val now = System.currentTimeMillis()
 
         if (now - lastCameraBearingUpdateTime < CAMERA_BEARING_UPDATE_INTERVAL_MS) {
+            return
+        }
+
+        val currentCameraBearing = googleMap?.cameraPosition?.bearing ?: lastUserBearing
+        val cameraDifference = bearingDifference(currentCameraBearing, lastUserBearing)
+
+        if (cameraDifference < CAMERA_MIN_BEARING_CHANGE_DEGREES) {
             return
         }
 
@@ -1025,9 +1064,13 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         val map = googleMap ?: return
 
-        map.clear()
+        temporarySavedPlaceMarker?.remove()
         temporarySavedPlaceMarker = null
+
+        userLocationMarker?.remove()
         userLocationMarker = null
+
+        map.clear()
         stationMarkers.clear()
 
         val stationIcon = bitmapDescriptorFromVector(R.drawable.iconoestacioncarga)
@@ -1377,33 +1420,53 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     }
 
     private fun showInsufficientBatteryDialog(info: InsufficientBatteryInfo) {
-        if (!isFragmentViewAlive()) {
-            return
+        val dialogView = layoutInflater.inflate(R.layout.dialog_insufficient_battery, null)
+
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseInsufficientBatteryDialog)
+        val tvMessage = dialogView.findViewById<TextView>(R.id.tvInsufficientBatteryMessage)
+        val btnFindChargingStation =
+            dialogView.findViewById<MaterialButton>(R.id.btnFindChargingStation)
+        val btnNearestReachableStation =
+            dialogView.findViewById<MaterialButton>(R.id.btnNearestReachableStation)
+        val btnContinueAnyway =
+            dialogView.findViewById<MaterialButton>(R.id.btnContinueAnyway)
+
+        tvMessage.text = getString(
+            R.string.insufficient_battery_message,
+            info.estimatedArrivalBatteryPercent,
+            info.reserveBatteryPercent,
+            info.distanceKm,
+            info.estimatedRangeKm
+        )
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
         }
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.insufficient_battery_title)
-            .setMessage(
-                getString(
-                    R.string.insufficient_battery_message,
-                    info.estimatedArrivalBatteryPercent,
-                    info.reserveBatteryPercent,
-                    info.distanceKm,
-                    info.estimatedRangeKm
-                )
-            )
-            .setPositiveButton(R.string.route_option_find_charging_station) { _, _ ->
-                routeCancelledByUser = false
-                viewModel.calculateRouteViaBestChargingStation()
-            }
-            .setNegativeButton(R.string.route_option_continue_anyway) { _, _ ->
-                viewModel.keepDirectRouteDespiteLowBattery()
-            }
-            .setNeutralButton(R.string.route_option_nearest_station) { _, _ ->
-                routeCancelledByUser = false
-                viewModel.calculateRouteToNearestReachableStation()
-            }
-            .show()
+        btnFindChargingStation.setOnClickListener {
+            dialog.dismiss()
+            viewModel.calculateRouteViaBestChargingStation()
+        }
+
+        btnNearestReachableStation.setOnClickListener {
+            dialog.dismiss()
+            viewModel.calculateRouteToNearestReachableStation()
+        }
+
+        btnContinueAnyway.setOnClickListener {
+            dialog.dismiss()
+            viewModel.keepDirectRouteDespiteLowBattery()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     private fun showRouteCalculation(calculation: RouteCalculation) {
@@ -1629,9 +1692,14 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         googleMap?.setOnMapLongClickListener(null)
         googleMap?.setOnCameraMoveStartedListener(null)
 
-        googleMap = null
-        userLocationMarker = null
+        temporarySavedPlaceMarker?.remove()
         temporarySavedPlaceMarker = null
+
+        userLocationMarker?.remove()
+        userLocationMarker = null
+
+        googleMap?.clear()
+        googleMap = null
 
         _binding = null
 
@@ -1654,8 +1722,11 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val NAVIGATION_ZOOM = 17f
         private const val NAVIGATION_TILT = 45f
         private const val NAVIGATION_CAMERA_AUTO_RESUME_MS = 10000L
-        private const val CAMERA_BEARING_UPDATE_INTERVAL_MS = 700L
-        private const val MIN_BEARING_CHANGE_DEGREES = 3f
+        private const val CAMERA_BEARING_UPDATE_INTERVAL_MS = 1200L
+        private const val MIN_BEARING_CHANGE_DEGREES = 2.5f
+        private const val CAMERA_MIN_BEARING_CHANGE_DEGREES = 8f
+        private const val BEARING_SMOOTHING_FACTOR = 0.12f
+        private const val CAMERA_ANIMATION_DURATION_MS = 700
 
         private const val OFF_ROUTE_TOLERANCE_METERS = 80.0
         private const val DESTINATION_ARRIVAL_DISTANCE_METERS = 40f
