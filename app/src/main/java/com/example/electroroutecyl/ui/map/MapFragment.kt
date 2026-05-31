@@ -113,6 +113,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var isRouteRecalculationInProgress = false
     private var locationUpdatesRunning = false
     private var lastTemperatureUpdateTime = 0L
+    private var hasSelectedVehicle = false
 
     private val stationMarkers = mutableMapOf<String, ChargingStation>()
 
@@ -379,6 +380,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
     private fun showRouteDialog() {
         if (!isFragmentViewAlive()) return
+        if (!hasSelectedVehicle) {
+            showNoVehicleSelectedDialog()
+            return
+        }
 
         val origin = currentLocation
         val dest = destination
@@ -1338,6 +1343,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 return@observe
             }
 
+            hasSelectedVehicle = vehicle != null
+
             if (vehicle == null) {
                 binding.tvVehicleSummary.text = getString(R.string.no_vehicle_selected)
             } else {
@@ -1681,6 +1688,21 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 Toast.LENGTH_SHORT
             ).show()
         }
+    }
+
+    private fun showNoVehicleSelectedDialog() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.vehicle_required_title)
+            .setMessage(R.string.vehicle_required_message)
+            .setPositiveButton(R.string.go_to_vehicles_action) { _, _ ->
+                (activity as? com.example.electroroutecyl.MainActivity)?.openVehiclesTab()
+            }
+            .setNegativeButton(R.string.cancel_action, null)
+            .show()
     }
 
     override fun onDestroyView() {

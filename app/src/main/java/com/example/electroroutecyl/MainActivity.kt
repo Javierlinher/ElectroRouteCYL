@@ -123,6 +123,10 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
+    fun openVehiclesTab() {
+        binding.bottomNavigation.selectedItemId = R.id.menu_vehicles
+    }
+
     fun openAddPlace() {
         supportFragmentManager.beginTransaction()
             .replace(binding.mainFragmentContainer.id, AddEditPlaceFragment.newInstance(null))

@@ -328,4 +328,7 @@
 
     <string name="route_detail_full_format">Origen: %1$s&#10;Destino: %2$s&#10;Distancia: %3$.1f km&#10;Duración: %4$s&#10;&#10;Vehículo: %5$s&#10;Batería inicial: %6$s&#10;Batería estimada al llegar: %7$s&#10;Consumo ajustado: %8$s&#10;Temperatura media: %9$s&#10;Tipo de ruta: %10$s&#10;Resultado: %11$s</string>
 
+    <string name="vehicle_required_title">Vehículo necesario</string>
+    <string name="vehicle_required_message">Necesitas seleccionar o crear un vehículo para calcular rutas.</string>
+    <string name="go_to_vehicles_action">Ir a vehículos</string>
 </resources>
