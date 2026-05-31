@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.EditText
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResult
@@ -111,6 +112,8 @@ class AddEditVehicleFragment : Fragment() {
     }
 
     private fun saveVehicle() {
+        clearInputErrors()
+
         val id = arguments?.getString(ARG_ID).orEmpty()
 
         val nombreVisible = binding.etVehicleName.text.toString().trim()
@@ -120,33 +123,96 @@ class AddEditVehicleFragment : Fragment() {
         val consumoText = binding.etVehicleConsumption.text.toString().trim()
         val potenciaCargaText = binding.etVehicleChargingPower.text.toString().trim()
 
-        if (
-            nombreVisible.isBlank() ||
-            marca.isBlank() ||
-            modelo.isBlank() ||
-            bateriaText.isBlank() ||
-            consumoText.isBlank() ||
-            potenciaCargaText.isBlank()
-        ) {
-            binding.etVehicleName.error = getString(R.string.complete_all_fields)
+        if (nombreVisible.isBlank()) {
+            showFieldError(binding.etVehicleName, getString(R.string.complete_all_fields))
             return
         }
 
-        val bateria = bateriaText.toDoubleOrNull()
-        val consumo = consumoText.toDoubleOrNull()
-        val potenciaCargaKw = potenciaCargaText.toDoubleOrNull()
-
-        if (bateria == null || bateria <= 0.0 || consumo == null || consumo <= 0.0) {
-            binding.etVehicleBattery.error = getString(R.string.invalid_numeric_values)
+        if (marca.isBlank()) {
+            showFieldError(binding.etVehicleBrand, getString(R.string.complete_all_fields))
             return
         }
 
-        if (potenciaCargaKw == null || potenciaCargaKw <= 0.0) {
-            binding.etVehicleChargingPower.error = getString(R.string.invalid_charging_power)
+        if (modelo.isBlank()) {
+            showFieldError(binding.etVehicleModel, getString(R.string.complete_all_fields))
             return
         }
 
-        val conectorCarga = connectorValues[binding.spinnerVehicleConnector.selectedItemPosition]
+        if (bateriaText.isBlank()) {
+            showFieldError(binding.etVehicleBattery, getString(R.string.complete_all_fields))
+            return
+        }
+
+        if (consumoText.isBlank()) {
+            showFieldError(binding.etVehicleConsumption, getString(R.string.complete_all_fields))
+            return
+        }
+
+        if (potenciaCargaText.isBlank()) {
+            showFieldError(binding.etVehicleChargingPower, getString(R.string.complete_all_fields))
+            return
+        }
+
+        val bateria = parseDecimalNumber(bateriaText)
+        val consumo = parseDecimalNumber(consumoText)
+        val potenciaCargaKw = parseDecimalNumber(potenciaCargaText)
+
+        if (bateria == null) {
+            showFieldError(binding.etVehicleBattery, getString(R.string.invalid_numeric_values))
+            return
+        }
+
+        if (consumo == null) {
+            showFieldError(binding.etVehicleConsumption, getString(R.string.invalid_numeric_values))
+            return
+        }
+
+        if (potenciaCargaKw == null) {
+            showFieldError(binding.etVehicleChargingPower, getString(R.string.invalid_charging_power))
+            return
+        }
+
+        if (bateria < MIN_BATTERY_KWH || bateria > MAX_BATTERY_KWH) {
+            showFieldError(
+                binding.etVehicleBattery,
+                getString(R.string.vehicle_battery_range_error)
+            )
+            return
+        }
+
+        if (consumo < MIN_CONSUMPTION_KWH_100KM || consumo > MAX_CONSUMPTION_KWH_100KM) {
+            showFieldError(
+                binding.etVehicleConsumption,
+                getString(R.string.vehicle_consumption_range_error)
+            )
+            return
+        }
+
+        if (potenciaCargaKw < MIN_CHARGING_POWER_KW || potenciaCargaKw > MAX_CHARGING_POWER_KW) {
+            showFieldError(
+                binding.etVehicleChargingPower,
+                getString(R.string.vehicle_charging_power_range_error)
+            )
+            return
+        }
+
+        val estimatedRangeKm = calculateEstimatedRangeKm(
+            batteryKwh = bateria,
+            consumptionKwh100Km = consumo
+        )
+
+        if (estimatedRangeKm < MIN_ESTIMATED_RANGE_KM || estimatedRangeKm > MAX_ESTIMATED_RANGE_KM) {
+            showFieldError(
+                binding.etVehicleConsumption,
+                getString(R.string.vehicle_estimated_range_error)
+            )
+            return
+        }
+
+        val connectorPosition = binding.spinnerVehicleConnector.selectedItemPosition
+        val conectorCarga = connectorValues.getOrElse(connectorPosition) {
+            connectorValues.first()
+        }
 
         setFragmentResult(
             REQUEST_KEY,
@@ -163,6 +229,42 @@ class AddEditVehicleFragment : Fragment() {
         )
 
         parentFragmentManager.popBackStack()
+    }
+
+    private fun parseDecimalNumber(text: String): Double? {
+        val normalizedText = text.replace(",", ".")
+        val value = normalizedText.toDoubleOrNull() ?: return null
+
+        if (value.isNaN() || value.isInfinite()) {
+            return null
+        }
+
+        return value
+    }
+
+    private fun calculateEstimatedRangeKm(
+        batteryKwh: Double,
+        consumptionKwh100Km: Double
+    ): Double {
+        if (consumptionKwh100Km <= 0.0) {
+            return 0.0
+        }
+
+        return batteryKwh / consumptionKwh100Km * 100.0
+    }
+
+    private fun clearInputErrors() {
+        binding.etVehicleName.error = null
+        binding.etVehicleBrand.error = null
+        binding.etVehicleModel.error = null
+        binding.etVehicleBattery.error = null
+        binding.etVehicleConsumption.error = null
+        binding.etVehicleChargingPower.error = null
+    }
+
+    private fun showFieldError(field: EditText, message: String) {
+        field.error = message
+        field.requestFocus()
     }
 
     override fun onDestroyView() {
@@ -190,6 +292,18 @@ class AddEditVehicleFragment : Fragment() {
         private const val ARG_CONSUMO = "arg_consumo"
         private const val ARG_CONECTOR_CARGA = "arg_conector_carga"
         private const val ARG_POTENCIA_CARGA_KW = "arg_potencia_carga_kw"
+
+        private const val MIN_BATTERY_KWH = 20.0
+        private const val MAX_BATTERY_KWH = 130.0
+
+        private const val MIN_CONSUMPTION_KWH_100KM = 10.0
+        private const val MAX_CONSUMPTION_KWH_100KM = 30.0
+
+        private const val MIN_CHARGING_POWER_KW = 2.0
+        private const val MAX_CHARGING_POWER_KW = 350.0
+
+        private const val MIN_ESTIMATED_RANGE_KM = 120.0
+        private const val MAX_ESTIMATED_RANGE_KM = 800.0
 
         fun newInstance(
             vehicleId: String = "",
