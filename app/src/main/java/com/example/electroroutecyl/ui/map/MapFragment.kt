@@ -123,6 +123,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var currentRouteLoadingDialog: AlertDialog? = null
     private var isRouteCalculationInProgress = false
     private var lastCalculateRouteClickTime = 0L
+    private var incomingDestinationHandled = false
 
     private val resumeNavigationCameraRunnable = Runnable {
         if (routeActive && isFragmentViewAlive()) {
@@ -205,7 +206,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         setRouteActiveUi(false)
 
         viewModel.loadInitialData(requireContext())
-        handleIncomingDestination()
+
     }
 
     override fun onResume() {
@@ -1838,6 +1839,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (!isFragmentViewAlive()) {
             return
         }
+        if (incomingDestinationHandled) return
+        incomingDestinationHandled = true
 
         val lat = arguments?.getDouble(ARG_LAT)
         val lng = arguments?.getDouble(ARG_LNG)
