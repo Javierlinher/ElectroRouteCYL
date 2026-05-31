@@ -588,7 +588,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         map.uiSettings.isZoomControlsEnabled = true
         map.uiSettings.isCompassEnabled = true
-        map.uiSettings.isMapToolbarEnabled = true
+        map.uiSettings.isMapToolbarEnabled = false
         map.uiSettings.isMyLocationButtonEnabled = false
 
         map.setOnCameraMoveStartedListener { reason ->
