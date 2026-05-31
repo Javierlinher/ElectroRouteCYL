@@ -1549,6 +1549,25 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             }
         }
 
+        viewModel.routePlanningFailed.observe(viewLifecycleOwner) { message ->
+            if (!isFragmentViewAlive()) {
+                return@observe
+            }
+
+            finishRouteCalculationLoading()
+
+            cancelCurrentRoute(
+                showMessage = false,
+                resetCamera = true
+            )
+
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.route_not_viable_title)
+                .setMessage(message)
+                .setPositiveButton(R.string.action_ok, null)
+                .show()
+        }
+
         viewModel.message.observe(viewLifecycleOwner) { message ->
             if (!isFragmentViewAlive()) {
                 return@observe

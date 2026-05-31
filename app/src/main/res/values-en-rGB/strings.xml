@@ -344,5 +344,6 @@
     <string name="vehicle_consumption_range_error">Average consumption must be between 10 and 30 kWh/100 km.</string>
     <string name="vehicle_charging_power_range_error">Charging power must be between 2 and 350 kW.</string>
     <string name="vehicle_estimated_range_error">The relationship between battery capacity and consumption gives an unrealistic range. It must be between 120 and 800 km.</string>
+    <string name="route_not_viable_title">Route not viable</string>
 
 </resources>

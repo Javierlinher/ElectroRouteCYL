@@ -63,6 +63,9 @@ class MapViewModel : ViewModel() {
     private val _message = MutableLiveData<String>()
     val message: LiveData<String> = _message
 
+    private val _routePlanningFailed = MutableLiveData<String>()
+    val routePlanningFailed: LiveData<String> = _routePlanningFailed
+
     private var pendingRouteContext: PendingRouteContext? = null
     private var savedPlacesLoadedForNameResolution = false
 
@@ -323,8 +326,8 @@ class MapViewModel : ViewModel() {
                 val selectedPlan = findBestChargingPlanWithFallback(context)
 
                 if (selectedPlan == null) {
-                    _message.value =
-                        "No se ha encontrado una estación compatible y alcanzable que permita completar la ruta con una sola parada."
+                    _routePlanningFailed.value =
+                        "No se puede calcular una ruta viable con la red de carga disponible. Prueba con más batería inicial, otro destino o una ruta más corta."
                     return@launch
                 }
 
@@ -560,8 +563,8 @@ class MapViewModel : ViewModel() {
                 )
 
                 if (station == null) {
-                    _message.value =
-                        "No hay ninguna estación compatible alcanzable con la batería actual."
+                    _routePlanningFailed.value =
+                        "No hay ninguna estación compatible alcanzable con la batería actual. La ruta queda cancelada."
                     return@launch
                 }
 
@@ -581,8 +584,8 @@ class MapViewModel : ViewModel() {
                 )
 
                 if (batteryAtStation < MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT) {
-                    _message.value =
-                        "No hay ninguna estación compatible alcanzable con la batería actual."
+                    _routePlanningFailed.value =
+                        "No hay ninguna estación compatible alcanzable con la batería actual. La ruta queda cancelada."
                     return@launch
                 }
 

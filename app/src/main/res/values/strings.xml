@@ -344,4 +344,5 @@
     <string name="vehicle_consumption_range_error">El consumo debe estar entre 10 y 30 kWh/100 km.</string>
     <string name="vehicle_charging_power_range_error">La potencia de carga debe estar entre 2 y 350 kW.</string>
     <string name="vehicle_estimated_range_error">La relación entre batería y consumo da una autonomía poco realista. Debe estar entre 120 y 800 km.</string>
+    <string name="route_not_viable_title">Ruta no viable</string>
 </resources>
