@@ -8,7 +8,7 @@ import kotlin.math.min
 
 object ChargingStationSelector {
 
-    private const val MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT = 2
+    private const val MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT = 1
 
     data class StationCandidate(
         val station: ChargingStation,
@@ -133,6 +133,11 @@ object ChargingStationSelector {
             0.0
         }
 
+        val minimumArrivalBatteryAtStation = getMinimumArrivalBatteryForStation(
+            batteryPercent = batteryPercent,
+            reserveBatteryPercent = reserveBatteryPercent
+        )
+
         val directApproxKm = distanceKm(origin, destination)
 
         return stations.mapNotNull { station ->
@@ -162,7 +167,9 @@ object ChargingStationSelector {
                 adjustedConsumptionKwh100km = adjustedConsumptionKwh100km
             )
 
-            if (batteryAtStation < reserveBatteryPercent) return@mapNotNull null
+            if (batteryAtStation < minimumArrivalBatteryAtStation) {
+                return@mapNotNull null
+            }
 
             val approxTotalKm = originStationKm + stationDestinationKm
             val approxDetourKm = approxTotalKm - directApproxKm
@@ -179,6 +186,17 @@ object ChargingStationSelector {
                 approxDetourKm = approxDetourKm,
                 ratioApprox = ratioApprox
             )
+        }
+    }
+
+    private fun getMinimumArrivalBatteryForStation(
+        batteryPercent: Int,
+        reserveBatteryPercent: Int
+    ): Int {
+        return if (batteryPercent <= reserveBatteryPercent) {
+            MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT
+        } else {
+            reserveBatteryPercent
         }
     }
 

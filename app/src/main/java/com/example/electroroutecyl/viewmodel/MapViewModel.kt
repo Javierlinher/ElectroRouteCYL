@@ -320,122 +320,11 @@ class MapViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                val stations = _chargingStations.value.orEmpty()
-                val routePoints = PolyUtil.decode(context.directRoute.encodedPolyline)
-
-                val candidates = ChargingStationSelector.findUsefulCandidates(
-                    stations = stations,
-                    origin = context.origin,
-                    destination = context.destination,
-                    routePolylinePoints = routePoints,
-                    directDistanceKm = context.directRoute.distanceKm,
-                    batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
-                    batteryPercent = context.batteryPercent,
-                    adjustedConsumptionKwh100km = context.adjustedConsumption,
-                    reserveBatteryPercent = context.reserveBatteryPercent,
-                    vehicleConnector = context.vehicle.conectorCarga,
-                    maxResults = 5
-                )
-
-                if (candidates.isEmpty()) {
-                    _message.value =
-                        "No se ha encontrado una estación compatible y alcanzable cerca de la ruta."
-                    return@launch
-                }
-
-                var bestPlan: ChargeStopPlan? = null
-
-                for (candidate in candidates) {
-                    val station = candidate.station
-
-                    val routeViaStation = routeRepository.fetchRoute(
-                        originLat = context.origin.latitude,
-                        originLng = context.origin.longitude,
-                        destLat = context.destination.latitude,
-                        destLng = context.destination.longitude,
-                        intermediateLat = station.latitud,
-                        intermediateLng = station.longitud,
-                        apiKey = context.apiKey
-                    )
-
-                    val leg1DistanceKm = routeViaStation.leg1DistanceKm ?: continue
-                    val leg2DistanceKm = routeViaStation.leg2DistanceKm ?: continue
-
-                    val batteryAtStation = ConsumptionUtils.calculateBatteryAfterDistancePercent(
-                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
-                        initialBatteryPercent = context.batteryPercent,
-                        distanceKm = leg1DistanceKm,
-                        adjustedConsumptionKwh100km = context.adjustedConsumption
-                    )
-
-                    if (batteryAtStation < context.reserveBatteryPercent) {
-                        continue
-                    }
-
-                    val requiredDepartureBattery =
-                        ConsumptionUtils.calculateRequiredDepartureBatteryPercent(
-                            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
-                            distanceKm = leg2DistanceKm,
-                            adjustedConsumptionKwh100km = context.adjustedConsumption,
-                            reserveBatteryPercent = context.reserveBatteryPercent
-                        )
-
-                    if (requiredDepartureBattery > 90) {
-                        continue
-                    }
-
-                    val targetBattery = max(requiredDepartureBattery, batteryAtStation)
-
-                    val chargingPowerKw = getVehicleChargingPower(context.vehicle)
-
-                    val chargingMinutes = ConsumptionUtils.calculateChargingTimeMinutes(
-                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
-                        startBatteryPercent = batteryAtStation,
-                        targetBatteryPercent = targetBattery,
-                        chargingPowerKw = chargingPowerKw
-                    )
-
-                    val leg2Consumption = ConsumptionUtils.calculateRouteConsumption(
-                        distanceKm = leg2DistanceKm,
-                        adjustedConsumptionKwh100km = context.adjustedConsumption
-                    )
-
-                    val energyAfterCharge = ConsumptionUtils.calculateAvailableEnergy(
-                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
-                        batteryPercent = targetBattery
-                    )
-
-                    val finalBattery = ConsumptionUtils.calculateArrivalBatteryPercent(
-                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
-                        availableEnergyKwh = energyAfterCharge,
-                        routeConsumptionKwh = leg2Consumption
-                    )
-
-                    val totalDurationWithCharging = routeViaStation.durationMin + chargingMinutes
-
-                    val plan = ChargeStopPlan(
-                        station = station,
-                        route = routeViaStation,
-                        batteryAtStationPercent = batteryAtStation,
-                        targetBatteryAfterChargePercent = targetBattery,
-                        estimatedChargingMinutes = chargingMinutes,
-                        totalDurationWithChargingMin = totalDurationWithCharging,
-                        estimatedFinalBatteryPercent = finalBattery
-                    )
-
-                    if (
-                        bestPlan == null ||
-                        plan.totalDurationWithChargingMin < bestPlan.totalDurationWithChargingMin
-                    ) {
-                        bestPlan = plan
-                    }
-                }
-
-                val selectedPlan = bestPlan
+                val selectedPlan = findBestChargingPlanWithFallback(context)
 
                 if (selectedPlan == null) {
                     _message.value =
-                        "No se ha encontrado una estación compatible que permita completar la ruta con una sola parada."
+                        "No se ha encontrado una estación compatible y alcanzable que permita completar la ruta con una sola parada."
                     return@launch
                 }
 
@@ -500,6 +389,157 @@ class MapViewModel : ViewModel() {
         }
     }
 
+    private suspend fun findBestChargingPlanWithFallback(
+        context: PendingRouteContext
+    ): ChargeStopPlan? {
+        val stations = _chargingStations.value.orEmpty()
+        val routePoints = PolyUtil.decode(context.directRoute.encodedPolyline)
+
+        val candidates = ChargingStationSelector.findUsefulCandidates(
+            stations = stations,
+            origin = context.origin,
+            destination = context.destination,
+            routePolylinePoints = routePoints,
+            directDistanceKm = context.directRoute.distanceKm,
+            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+            batteryPercent = context.batteryPercent,
+            adjustedConsumptionKwh100km = context.adjustedConsumption,
+            reserveBatteryPercent = context.reserveBatteryPercent,
+            vehicleConnector = context.vehicle.conectorCarga,
+            maxResults = 5
+        )
+
+        val planFromRouteCandidates = findBestPlanFromCandidates(
+            context = context,
+            candidates = candidates
+        )
+
+        if (planFromRouteCandidates != null) {
+            return planFromRouteCandidates
+        }
+
+        val fallbackStation = ChargingStationSelector.findNearestReachableStation(
+            stations = stations,
+            origin = context.origin,
+            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+            batteryPercent = context.batteryPercent,
+            adjustedConsumptionKwh100km = context.adjustedConsumption,
+            vehicleConnector = context.vehicle.conectorCarga
+        ) ?: return null
+
+        return buildChargeStopPlanForStation(
+            context = context,
+            station = fallbackStation
+        )
+    }
+
+    private suspend fun findBestPlanFromCandidates(
+        context: PendingRouteContext,
+        candidates: List<ChargingStationSelector.StationCandidate>
+    ): ChargeStopPlan? {
+        var bestPlan: ChargeStopPlan? = null
+
+        for (candidate in candidates) {
+            val plan = buildChargeStopPlanForStation(
+                context = context,
+                station = candidate.station
+            ) ?: continue
+
+            if (
+                bestPlan == null ||
+                plan.totalDurationWithChargingMin < bestPlan.totalDurationWithChargingMin
+            ) {
+                bestPlan = plan
+            }
+        }
+
+        return bestPlan
+    }
+
+    private suspend fun buildChargeStopPlanForStation(
+        context: PendingRouteContext,
+        station: ChargingStation
+    ): ChargeStopPlan? {
+        val routeViaStation = routeRepository.fetchRoute(
+            originLat = context.origin.latitude,
+            originLng = context.origin.longitude,
+            destLat = context.destination.latitude,
+            destLng = context.destination.longitude,
+            intermediateLat = station.latitud,
+            intermediateLng = station.longitud,
+            apiKey = context.apiKey
+        )
+
+        val leg1DistanceKm = routeViaStation.leg1DistanceKm ?: return null
+        val leg2DistanceKm = routeViaStation.leg2DistanceKm ?: return null
+
+        val minimumArrivalBatteryAtStation = getMinimumArrivalBatteryForChargingStation(
+            batteryPercent = context.batteryPercent,
+            reserveBatteryPercent = context.reserveBatteryPercent
+        )
+
+        val batteryAtStation = ConsumptionUtils.calculateBatteryAfterDistancePercent(
+            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+            initialBatteryPercent = context.batteryPercent,
+            distanceKm = leg1DistanceKm,
+            adjustedConsumptionKwh100km = context.adjustedConsumption
+        )
+
+        if (batteryAtStation < minimumArrivalBatteryAtStation) {
+            return null
+        }
+
+        val requiredDepartureBattery =
+            ConsumptionUtils.calculateRequiredDepartureBatteryPercent(
+                batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                distanceKm = leg2DistanceKm,
+                adjustedConsumptionKwh100km = context.adjustedConsumption,
+                reserveBatteryPercent = context.reserveBatteryPercent
+            )
+
+        if (requiredDepartureBattery > 90) {
+            return null
+        }
+
+        val targetBattery = max(requiredDepartureBattery, batteryAtStation)
+        val chargingPowerKw = getVehicleChargingPower(context.vehicle)
+
+        val chargingMinutes = ConsumptionUtils.calculateChargingTimeMinutes(
+            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+            startBatteryPercent = batteryAtStation,
+            targetBatteryPercent = targetBattery,
+            chargingPowerKw = chargingPowerKw
+        )
+
+        val leg2Consumption = ConsumptionUtils.calculateRouteConsumption(
+            distanceKm = leg2DistanceKm,
+            adjustedConsumptionKwh100km = context.adjustedConsumption
+        )
+
+        val energyAfterCharge = ConsumptionUtils.calculateAvailableEnergy(
+            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+            batteryPercent = targetBattery
+        )
+
+        val finalBattery = ConsumptionUtils.calculateArrivalBatteryPercent(
+            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+            availableEnergyKwh = energyAfterCharge,
+            routeConsumptionKwh = leg2Consumption
+        )
+
+        val totalDurationWithCharging = routeViaStation.durationMin + chargingMinutes
+
+        return ChargeStopPlan(
+            station = station,
+            route = routeViaStation,
+            batteryAtStationPercent = batteryAtStation,
+            targetBatteryAfterChargePercent = targetBattery,
+            estimatedChargingMinutes = chargingMinutes,
+            totalDurationWithChargingMin = totalDurationWithCharging,
+            estimatedFinalBatteryPercent = finalBattery
+        )
+    }
+
     fun calculateRouteToNearestReachableStation() {
         val context = pendingRouteContext
 
@@ -540,6 +580,12 @@ class MapViewModel : ViewModel() {
                     adjustedConsumptionKwh100km = context.adjustedConsumption
                 )
 
+                if (batteryAtStation < MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT) {
+                    _message.value =
+                        "No hay ninguna estación compatible alcanzable con la batería actual."
+                    return@launch
+                }
+
                 _routePolyline.value = routeToStation.encodedPolyline
 
                 val calculation = RouteCalculation(
@@ -551,7 +597,7 @@ class MapViewModel : ViewModel() {
                     adjustedConsumption = context.adjustedConsumption,
                     estimatedRangeKm = context.estimatedRangeKm,
                     estimatedArrivalBatteryPercent = batteryAtStation,
-                    reserveBatteryPercent = context.reserveBatteryPercent,
+                    reserveBatteryPercent = MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT,
                     routeResultMode = RouteResultMode.TO_CHARGING_STATION,
                     chargingStationName = station.nombre
                 )
@@ -755,6 +801,17 @@ class MapViewModel : ViewModel() {
                 cleanName == "current location"
     }
 
+    private fun getMinimumArrivalBatteryForChargingStation(
+        batteryPercent: Int,
+        reserveBatteryPercent: Int
+    ): Int {
+        return if (batteryPercent <= reserveBatteryPercent) {
+            MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT
+        } else {
+            reserveBatteryPercent
+        }
+    }
+
     private fun buildRouteInfo(
         originName: String,
         originLat: Double,
@@ -859,6 +916,7 @@ class MapViewModel : ViewModel() {
     companion object {
         private const val DEFAULT_CHARGING_POWER_KW = 50.0
         private const val DEFAULT_NEUTRAL_TEMPERATURE = 20.0
+        private const val MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT = 1
         private const val FAVORITE_MATCH_RADIUS_METERS = 20f
         private const val STATION_MATCH_RADIUS_METERS = 50f
     }
