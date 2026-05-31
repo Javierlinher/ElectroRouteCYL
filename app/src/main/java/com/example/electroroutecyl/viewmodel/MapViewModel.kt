@@ -28,7 +28,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.maps.android.PolyUtil
 import kotlinx.coroutines.launch
 import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 import kotlin.math.max
 
@@ -176,9 +175,21 @@ class MapViewModel : ViewModel() {
                     apiKey = apiKey
                 )
 
-                val tempOrigin = getTemperatureSuspend(originLat, originLng)
-                val tempDest = getTemperatureSuspend(destLat, destLng)
+                val originTemperatureResult = getTemperatureOrNeutralSuspend(originLat, originLng)
+                val destinationTemperatureResult = getTemperatureOrNeutralSuspend(destLat, destLng)
+
+                val tempOrigin = originTemperatureResult.temperature
+                val tempDest = destinationTemperatureResult.temperature
                 val avgTemp = ConsumptionUtils.getAverageTemperature(tempOrigin, tempDest)
+
+                val usedNeutralTemperature =
+                    originTemperatureResult.usedNeutralValue ||
+                            destinationTemperatureResult.usedNeutralValue
+
+                if (usedNeutralTemperature) {
+                    _message.value =
+                        "No se pudo obtener la temperatura. Se usó un valor neutro de 20 ºC."
+                }
 
                 val adjustedConsumption = ConsumptionUtils.calculateAdjustedConsumption(
                     baseConsumption = vehicle.consumoMedioKwh100km,
@@ -817,16 +828,29 @@ class MapViewModel : ViewModel() {
         }
     }
 
-    private suspend fun getTemperatureSuspend(lat: Double, lng: Double): Double {
+    private suspend fun getTemperatureOrNeutralSuspend(
+        lat: Double,
+        lng: Double
+    ): TemperatureFetchResult {
         return suspendCoroutine { continuation ->
             weatherRepository.getTemperature(
-                lat,
-                lng,
+                lat = lat,
+                lon = lng,
                 onSuccess = { temperature ->
-                    continuation.resume(temperature)
+                    continuation.resume(
+                        TemperatureFetchResult(
+                            temperature = temperature,
+                            usedNeutralValue = false
+                        )
+                    )
                 },
-                onError = { error ->
-                    continuation.resumeWithException(Exception(error))
+                onError = {
+                    continuation.resume(
+                        TemperatureFetchResult(
+                            temperature = DEFAULT_NEUTRAL_TEMPERATURE,
+                            usedNeutralValue = true
+                        )
+                    )
                 }
             )
         }
@@ -834,10 +858,16 @@ class MapViewModel : ViewModel() {
 
     companion object {
         private const val DEFAULT_CHARGING_POWER_KW = 50.0
+        private const val DEFAULT_NEUTRAL_TEMPERATURE = 20.0
         private const val FAVORITE_MATCH_RADIUS_METERS = 20f
         private const val STATION_MATCH_RADIUS_METERS = 50f
     }
 }
+
+private data class TemperatureFetchResult(
+    val temperature: Double,
+    val usedNeutralValue: Boolean
+)
 
 private data class PendingRouteContext(
     val origin: LatLng,
