@@ -60,11 +60,11 @@ class MapViewModel : ViewModel() {
     private val _insufficientBatteryInfo = MutableLiveData<InsufficientBatteryInfo>()
     val insufficientBatteryInfo: LiveData<InsufficientBatteryInfo> = _insufficientBatteryInfo
 
-    private val _message = MutableLiveData<String>()
-    val message: LiveData<String> = _message
+    private val _message = MutableLiveData<MapUserMessage>()
+    val message: LiveData<MapUserMessage> = _message
 
-    private val _routePlanningFailed = MutableLiveData<String>()
-    val routePlanningFailed: LiveData<String> = _routePlanningFailed
+    private val _routePlanningFailed = MutableLiveData<RoutePlanningFailure>()
+    val routePlanningFailed: LiveData<RoutePlanningFailure> = _routePlanningFailed
 
     private var pendingRouteContext: PendingRouteContext? = null
     private var savedPlacesLoadedForNameResolution = false
@@ -118,7 +118,7 @@ class MapViewModel : ViewModel() {
                 _chargingStations.value = it
             },
             onError = {
-                _message.value = it
+                _message.value = MapUserMessage(MapUserMessageType.CHARGING_STATIONS_LOAD_ERROR)
             }
         )
     }
@@ -130,7 +130,7 @@ class MapViewModel : ViewModel() {
                 _currentVehicle.value = it
             },
             onError = {
-                _message.value = it
+                _message.value = MapUserMessage(MapUserMessageType.CURRENT_VEHICLE_LOAD_ERROR)
             }
         )
     }
@@ -159,12 +159,14 @@ class MapViewModel : ViewModel() {
         apiKey: String,
         batteryPercent: Int,
         routeType: RouteType,
-        destinationName: String = "Destino"
+        destinationName: String,
+        originFallbackName: String,
+        destinationFallbackName: String
     ) {
         val vehicle = _currentVehicle.value
 
         if (vehicle == null) {
-            _message.value = "No hay vehículo seleccionado"
+            _message.value = MapUserMessage(MapUserMessageType.NO_VEHICLE_SELECTED)
             return
         }
 
@@ -190,8 +192,7 @@ class MapViewModel : ViewModel() {
                             destinationTemperatureResult.usedNeutralValue
 
                 if (usedNeutralTemperature) {
-                    _message.value =
-                        "No se pudo obtener la temperatura. Se usó un valor neutro de 20 ºC."
+                    _message.value = MapUserMessage(MapUserMessageType.NEUTRAL_TEMPERATURE_USED)
                 }
 
                 val adjustedConsumption = ConsumptionUtils.calculateAdjustedConsumption(
@@ -250,14 +251,14 @@ class MapViewModel : ViewModel() {
                     lat = originLat,
                     lng = originLng,
                     preferredName = "",
-                    fallbackName = "Ubicación actual"
+                    fallbackName = originFallbackName
                 )
 
                 val resolvedDestinationName = resolveRoutePointName(
                     lat = destLat,
                     lng = destLng,
                     preferredName = destinationName,
-                    fallbackName = "Punto seleccionado"
+                    fallbackName = destinationFallbackName
                 )
 
                 _lastRouteData.value = buildRouteInfo(
@@ -279,6 +280,8 @@ class MapViewModel : ViewModel() {
                     origin = LatLng(originLat, originLng),
                     destination = LatLng(destLat, destLng),
                     destinationName = resolvedDestinationName,
+                    originFallbackName = originFallbackName,
+                    destinationFallbackName = destinationFallbackName,
                     apiKey = apiKey,
                     batteryPercent = batteryPercent,
                     routeType = routeType,
@@ -303,21 +306,20 @@ class MapViewModel : ViewModel() {
                 }
 
             } catch (e: Exception) {
-                _message.value = e.message ?: "Error al calcular la ruta."
+                _message.value = MapUserMessage(MapUserMessageType.ROUTE_CALCULATION_ERROR)
             }
         }
     }
 
     fun keepDirectRouteDespiteLowBattery() {
-        _message.value =
-            "Ruta directa mantenida. La llegada estimada queda por debajo del margen de seguridad."
+        _message.value = MapUserMessage(MapUserMessageType.DIRECT_LOW_BATTERY_KEPT)
     }
 
     fun calculateRouteViaBestChargingStation() {
         val context = pendingRouteContext
 
         if (context == null) {
-            _message.value = "No hay una ruta pendiente para recalcular."
+            _message.value = MapUserMessage(MapUserMessageType.NO_PENDING_ROUTE)
             return
         }
 
@@ -326,8 +328,7 @@ class MapViewModel : ViewModel() {
                 val selectedPlan = findBestChargingPlanWithFallback(context)
 
                 if (selectedPlan == null) {
-                    _routePlanningFailed.value =
-                        "No se puede calcular una ruta viable con la red de carga disponible. Prueba con más batería inicial, otro destino o una ruta más corta."
+                    _routePlanningFailed.value = RoutePlanningFailure.NO_VIABLE_CHARGING_ROUTE
                     return@launch
                 }
 
@@ -357,14 +358,14 @@ class MapViewModel : ViewModel() {
                     lat = context.origin.latitude,
                     lng = context.origin.longitude,
                     preferredName = "",
-                    fallbackName = "Ubicación actual"
+                    fallbackName = context.originFallbackName
                 )
 
                 val resolvedDestinationName = resolveRoutePointName(
                     lat = context.destination.latitude,
                     lng = context.destination.longitude,
                     preferredName = context.destinationName,
-                    fallbackName = "Punto seleccionado"
+                    fallbackName = context.destinationFallbackName
                 )
 
                 _lastRouteData.value = buildRouteInfo(
@@ -384,10 +385,13 @@ class MapViewModel : ViewModel() {
                     chargingPowerKw = getVehicleChargingPower(context.vehicle)
                 )
 
-                _message.value = "Ruta calculada pasando por ${selectedPlan.station.nombre}"
+                _message.value = MapUserMessage(
+                    type = MapUserMessageType.ROUTE_VIA_CHARGING_STATION_CALCULATED,
+                    value = selectedPlan.station.nombre
+                )
 
             } catch (e: Exception) {
-                _message.value = e.message ?: "Error al buscar estación de carga."
+                _message.value = MapUserMessage(MapUserMessageType.CHARGING_STATION_SEARCH_ERROR)
             }
         }
     }
@@ -547,7 +551,7 @@ class MapViewModel : ViewModel() {
         val context = pendingRouteContext
 
         if (context == null) {
-            _message.value = "No hay una ruta pendiente para recalcular."
+            _message.value = MapUserMessage(MapUserMessageType.NO_PENDING_ROUTE)
             return
         }
 
@@ -563,8 +567,8 @@ class MapViewModel : ViewModel() {
                 )
 
                 if (station == null) {
-                    _routePlanningFailed.value =
-                        "No hay ninguna estación compatible alcanzable con la batería actual. La ruta queda cancelada."
+
+                    _routePlanningFailed.value = RoutePlanningFailure.NO_REACHABLE_STATION
                     return@launch
                 }
 
@@ -584,8 +588,7 @@ class MapViewModel : ViewModel() {
                 )
 
                 if (batteryAtStation < MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT) {
-                    _routePlanningFailed.value =
-                        "No hay ninguna estación compatible alcanzable con la batería actual. La ruta queda cancelada."
+                    _routePlanningFailed.value = RoutePlanningFailure.NO_REACHABLE_STATION
                     return@launch
                 }
 
@@ -611,7 +614,7 @@ class MapViewModel : ViewModel() {
                     lat = context.origin.latitude,
                     lng = context.origin.longitude,
                     preferredName = "",
-                    fallbackName = "Ubicación actual"
+                    fallbackName = context.originFallbackName
                 )
 
                 _lastRouteData.value = buildRouteInfo(
@@ -631,10 +634,13 @@ class MapViewModel : ViewModel() {
                     chargingPowerKw = getVehicleChargingPower(context.vehicle)
                 )
 
-                _message.value = "Ruta calculada hasta ${station.nombre}"
+                _message.value = MapUserMessage(
+                    type = MapUserMessageType.ROUTE_TO_CHARGING_STATION_CALCULATED,
+                    value = station.nombre
+                )
 
             } catch (e: Exception) {
-                _message.value = e.message ?: "Error al calcular ruta hasta la estación."
+                _message.value = MapUserMessage(MapUserMessageType.ROUTE_TO_STATION_ERROR)
             }
         }
     }
@@ -655,10 +661,10 @@ class MapViewModel : ViewModel() {
         savedPlaceRepository.savePlace(
             place = place,
             onSuccess = {
-                _message.postValue("Lugar guardado correctamente.")
+                _message.postValue(MapUserMessage(MapUserMessageType.PLACE_SAVED_SUCCESS))
             },
             onError = {
-                _message.postValue(it)
+                _message.postValue(MapUserMessage(MapUserMessageType.PLACE_SAVE_ERROR))
             }
         )
     }
@@ -667,17 +673,17 @@ class MapViewModel : ViewModel() {
         val route = _lastRouteData.value
 
         if (route == null) {
-            _message.postValue("No hay ninguna ruta calculada para guardar.")
+            _message.postValue(MapUserMessage(MapUserMessageType.NO_CURRENT_ROUTE_TO_SAVE))
             return
         }
 
         routeRepository.saveRoute(
             route,
             onSuccess = {
-                _message.postValue("Ruta guardada correctamente")
+                _message.postValue(MapUserMessage(MapUserMessageType.ROUTE_SAVED_SUCCESS))
             },
             onError = {
-                _message.postValue(it)
+                _message.postValue(MapUserMessage(MapUserMessageType.ROUTE_SAVE_ERROR))
             }
         )
     }
@@ -888,6 +894,7 @@ class MapViewModel : ViewModel() {
         }
     }
 
+
     private suspend fun getTemperatureOrNeutralSuspend(
         lat: Double,
         lng: Double
@@ -934,6 +941,8 @@ private data class PendingRouteContext(
     val origin: LatLng,
     val destination: LatLng,
     val destinationName: String,
+    val originFallbackName: String,
+    val destinationFallbackName: String,
     val apiKey: String,
     val batteryPercent: Int,
     val routeType: RouteType,
@@ -947,3 +956,31 @@ private data class PendingRouteContext(
     val arrivalBatteryPercent: Int,
     val reserveBatteryPercent: Int
 )
+data class MapUserMessage(
+    val type: MapUserMessageType,
+    val value: String? = null
+)
+
+enum class MapUserMessageType {
+    NO_VEHICLE_SELECTED,
+    NEUTRAL_TEMPERATURE_USED,
+    ROUTE_CALCULATION_ERROR,
+    DIRECT_LOW_BATTERY_KEPT,
+    NO_PENDING_ROUTE,
+    ROUTE_VIA_CHARGING_STATION_CALCULATED,
+    CHARGING_STATION_SEARCH_ERROR,
+    ROUTE_TO_CHARGING_STATION_CALCULATED,
+    ROUTE_TO_STATION_ERROR,
+    CHARGING_STATIONS_LOAD_ERROR,
+    CURRENT_VEHICLE_LOAD_ERROR,
+    PLACE_SAVED_SUCCESS,
+    PLACE_SAVE_ERROR,
+    NO_CURRENT_ROUTE_TO_SAVE,
+    ROUTE_SAVED_SUCCESS,
+    ROUTE_SAVE_ERROR
+}
+
+enum class RoutePlanningFailure {
+    NO_VIABLE_CHARGING_ROUTE,
+    NO_REACHABLE_STATION
+}

@@ -345,4 +345,24 @@
     <string name="vehicle_charging_power_range_error">La potencia de carga debe estar entre 2 y 350 kW.</string>
     <string name="vehicle_estimated_range_error">La relación entre batería y consumo da una autonomía poco realista. Debe estar entre 120 y 800 km.</string>
     <string name="route_not_viable_title">Ruta no viable</string>
+
+    <string name="map_message_no_vehicle_selected">No hay vehículo seleccionado.</string>
+    <string name="map_message_neutral_temperature_used">No se pudo obtener la temperatura. Se usó un valor neutro de 20 ºC.</string>
+    <string name="map_message_route_calculation_error">Error al calcular la ruta.</string>
+    <string name="map_message_direct_low_battery_kept">Ruta directa mantenida. La llegada estimada queda por debajo del margen de seguridad.</string>
+    <string name="map_message_no_pending_route">No hay una ruta pendiente para recalcular.</string>
+    <string name="map_message_route_via_charging_station_calculated">Ruta calculada pasando por %1$s.</string>
+    <string name="map_message_charging_station_search_error">Error al buscar estación de carga.</string>
+    <string name="map_message_route_to_charging_station_calculated">Ruta calculada hasta %1$s.</string>
+    <string name="map_message_route_to_station_error">Error al calcular ruta hasta la estación.</string>
+    <string name="map_message_charging_stations_load_error">Error al cargar los puntos de carga.</string>
+    <string name="map_message_current_vehicle_load_error">Error al cargar el vehículo actual.</string>
+    <string name="map_message_place_saved_success">Lugar guardado correctamente.</string>
+    <string name="map_message_place_save_error">Error al guardar el lugar.</string>
+    <string name="map_message_no_current_route_to_save">No hay ninguna ruta calculada para guardar.</string>
+    <string name="map_message_route_saved_success">Ruta guardada correctamente.</string>
+    <string name="map_message_route_save_error">Error al guardar la ruta.</string>
+
+    <string name="route_not_viable_message">No se puede calcular una ruta viable con la red de carga disponible. Prueba con más batería inicial, otro destino o una ruta más corta.</string>
+    <string name="route_no_reachable_station_message">No hay ninguna estación compatible alcanzable con la batería actual. La ruta queda cancelada.</string>
 </resources>

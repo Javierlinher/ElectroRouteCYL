@@ -72,6 +72,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
+import com.example.electroroutecyl.viewmodel.MapUserMessage
+import com.example.electroroutecyl.viewmodel.MapUserMessageType
+import com.example.electroroutecyl.viewmodel.RoutePlanningFailure
 
 
 class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
@@ -453,19 +456,17 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
-    private fun shouldFinishRouteLoadingForMessage(message: String): Boolean {
-        val cleanMessage = message.trim().lowercase()
+    private fun shouldFinishRouteLoadingForMessage(message: MapUserMessage): Boolean {
+        return when (message.type) {
+            MapUserMessageType.NEUTRAL_TEMPERATURE_USED,
+            MapUserMessageType.ROUTE_VIA_CHARGING_STATION_CALCULATED,
+            MapUserMessageType.ROUTE_TO_CHARGING_STATION_CALCULATED,
+            MapUserMessageType.PLACE_SAVED_SUCCESS,
+            MapUserMessageType.ROUTE_SAVED_SUCCESS,
+            MapUserMessageType.DIRECT_LOW_BATTERY_KEPT -> false
 
-        if (cleanMessage.contains("temperatura") && cleanMessage.contains("20")) {
-            return false
+            else -> true
         }
-
-        return cleanMessage.contains("error") ||
-                cleanMessage.startsWith("no se ha encontrado") ||
-                cleanMessage.startsWith("no hay ninguna") ||
-                cleanMessage.startsWith("no hay una ruta") ||
-                cleanMessage.startsWith("no hay vehículo") ||
-                cleanMessage.startsWith("no hay vehiculo")
     }
     private fun showRouteDialog() {
         if (!isFragmentViewAlive()) return
@@ -569,7 +570,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 routeType = type,
                 destinationName = destinationTitle.ifBlank {
                     getString(R.string.destination_default_name)
-                }
+                },
+                originFallbackName = getString(R.string.route_origin_unknown),
+                destinationFallbackName = getString(R.string.map_selected_destination_name)
             )
         }
 
@@ -1164,7 +1167,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             routeType = routeType,
             destinationName = destinationTitle.ifBlank {
                 getString(R.string.destination_default_name)
-            }
+            },
+            originFallbackName = getString(R.string.route_origin_unknown),
+            destinationFallbackName = getString(R.string.map_selected_destination_name)
         )
     }
 
@@ -1549,7 +1554,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             }
         }
 
-        viewModel.routePlanningFailed.observe(viewLifecycleOwner) { message ->
+        viewModel.routePlanningFailed.observe(viewLifecycleOwner) { failure ->
             if (!isFragmentViewAlive()) {
                 return@observe
             }
@@ -1563,7 +1568,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
             AlertDialog.Builder(requireContext())
                 .setTitle(R.string.route_not_viable_title)
-                .setMessage(message)
+                .setMessage(getRoutePlanningFailureText(failure))
                 .setPositiveButton(R.string.action_ok, null)
                 .show()
         }
@@ -1573,12 +1578,84 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 return@observe
             }
 
-            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                requireContext(),
+                getMapUserMessageText(message),
+                Toast.LENGTH_SHORT
+            ).show()
+
             isRouteRecalculationInProgress = false
 
             if (isRouteCalculationInProgress && shouldFinishRouteLoadingForMessage(message)) {
                 finishRouteCalculationLoading()
             }
+        }
+    }
+    private fun getMapUserMessageText(message: MapUserMessage): String {
+        return when (message.type) {
+            MapUserMessageType.NO_VEHICLE_SELECTED ->
+                getString(R.string.map_message_no_vehicle_selected)
+
+            MapUserMessageType.NEUTRAL_TEMPERATURE_USED ->
+                getString(R.string.map_message_neutral_temperature_used)
+
+            MapUserMessageType.ROUTE_CALCULATION_ERROR ->
+                getString(R.string.map_message_route_calculation_error)
+
+            MapUserMessageType.DIRECT_LOW_BATTERY_KEPT ->
+                getString(R.string.map_message_direct_low_battery_kept)
+
+            MapUserMessageType.NO_PENDING_ROUTE ->
+                getString(R.string.map_message_no_pending_route)
+
+            MapUserMessageType.ROUTE_VIA_CHARGING_STATION_CALCULATED ->
+                getString(
+                    R.string.map_message_route_via_charging_station_calculated,
+                    message.value.orEmpty()
+                )
+
+            MapUserMessageType.CHARGING_STATION_SEARCH_ERROR ->
+                getString(R.string.map_message_charging_station_search_error)
+
+            MapUserMessageType.ROUTE_TO_CHARGING_STATION_CALCULATED ->
+                getString(
+                    R.string.map_message_route_to_charging_station_calculated,
+                    message.value.orEmpty()
+                )
+
+            MapUserMessageType.ROUTE_TO_STATION_ERROR ->
+                getString(R.string.map_message_route_to_station_error)
+
+            MapUserMessageType.CHARGING_STATIONS_LOAD_ERROR ->
+                getString(R.string.map_message_charging_stations_load_error)
+
+            MapUserMessageType.CURRENT_VEHICLE_LOAD_ERROR ->
+                getString(R.string.map_message_current_vehicle_load_error)
+
+            MapUserMessageType.PLACE_SAVED_SUCCESS ->
+                getString(R.string.map_message_place_saved_success)
+
+            MapUserMessageType.PLACE_SAVE_ERROR ->
+                getString(R.string.map_message_place_save_error)
+
+            MapUserMessageType.NO_CURRENT_ROUTE_TO_SAVE ->
+                getString(R.string.map_message_no_current_route_to_save)
+
+            MapUserMessageType.ROUTE_SAVED_SUCCESS ->
+                getString(R.string.map_message_route_saved_success)
+
+            MapUserMessageType.ROUTE_SAVE_ERROR ->
+                getString(R.string.map_message_route_save_error)
+        }
+    }
+
+    private fun getRoutePlanningFailureText(failure: RoutePlanningFailure): String {
+        return when (failure) {
+            RoutePlanningFailure.NO_VIABLE_CHARGING_ROUTE ->
+                getString(R.string.route_not_viable_message)
+
+            RoutePlanningFailure.NO_REACHABLE_STATION ->
+                getString(R.string.route_no_reachable_station_message)
         }
     }
 

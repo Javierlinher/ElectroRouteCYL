@@ -346,4 +346,24 @@
     <string name="vehicle_estimated_range_error">The relationship between battery capacity and consumption gives an unrealistic range. It must be between 120 and 800 km.</string>
     <string name="route_not_viable_title">Route not viable</string>
 
+    <string name="map_message_no_vehicle_selected">No vehicle selected.</string>
+    <string name="map_message_neutral_temperature_used">The temperature could not be obtained. A neutral value of 20 ºC was used.</string>
+    <string name="map_message_route_calculation_error">Error calculating the route.</string>
+    <string name="map_message_direct_low_battery_kept">Direct route kept. The estimated arrival battery is below the safety margin.</string>
+    <string name="map_message_no_pending_route">There is no pending route to recalculate.</string>
+    <string name="map_message_route_via_charging_station_calculated">Route calculated via %1$s.</string>
+    <string name="map_message_charging_station_search_error">Error searching for a charging station.</string>
+    <string name="map_message_route_to_charging_station_calculated">Route calculated to %1$s.</string>
+    <string name="map_message_route_to_station_error">Error calculating the route to the charging station.</string>
+    <string name="map_message_charging_stations_load_error">Error loading charging points.</string>
+    <string name="map_message_current_vehicle_load_error">Error loading the current vehicle.</string>
+    <string name="map_message_place_saved_success">Place saved successfully.</string>
+    <string name="map_message_place_save_error">Error saving the place.</string>
+    <string name="map_message_no_current_route_to_save">There is no calculated route to save.</string>
+    <string name="map_message_route_saved_success">Route saved successfully.</string>
+    <string name="map_message_route_save_error">Error saving the route.</string>
+
+    <string name="route_not_viable_message">A viable route cannot be calculated with the available charging network. Try using a higher initial battery level, another destination, or a shorter route.</string>
+    <string name="route_no_reachable_station_message">There is no compatible charging station reachable with the current battery level. The route has been cancelled.</string>
+
 </resources>
