@@ -120,6 +120,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private val navigationCameraHandler = Handler(Looper.getMainLooper())
 
     private var currentStationBottomSheet: BottomSheetDialog? = null
+    private var currentRouteLoadingDialog: AlertDialog? = null
+    private var isRouteCalculationInProgress = false
+    private var lastCalculateRouteClickTime = 0L
 
     private val resumeNavigationCameraRunnable = Runnable {
         if (routeActive && isFragmentViewAlive()) {
@@ -241,6 +244,11 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         binding.btnCalculateRoute.setOnClickListener {
+            if (isRouteCalculationInProgress) {
+                cancelRouteCalculationByUser()
+                return@setOnClickListener
+            }
+
             showRouteDialog()
         }
 
@@ -277,6 +285,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private fun performSearch() {
         if (!isFragmentViewAlive()) return
 
+        if (blockActionIfRouteIsCalculating()) {
+            return
+        }
         val query = binding.etSearch.text.toString().trim()
 
         if (query.isEmpty()) {
@@ -380,6 +391,81 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             }
     }
 
+    private fun canStartRouteCalculation(): Boolean {
+        if (!isFragmentViewAlive()) {
+            return false
+        }
+
+        if (isRouteCalculationInProgress) {
+            return false
+        }
+
+        val now = System.currentTimeMillis()
+
+        if (now - lastCalculateRouteClickTime < CALCULATE_ROUTE_CLICK_DEBOUNCE_MS) {
+            return false
+        }
+
+        lastCalculateRouteClickTime = now
+        return true
+    }
+
+    private fun blockActionIfRouteIsCalculating(): Boolean {
+        return isRouteCalculationInProgress
+    }
+
+    private fun startRouteCalculationLoading(message: String) {
+        isRouteCalculationInProgress = true
+
+        currentRouteLoadingDialog?.dismiss()
+        currentRouteLoadingDialog = null
+
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        binding.btnCalculateRoute.isEnabled = true
+        binding.btnCalculateRoute.text = getString(R.string.route_calculating_button)
+
+        if (routeActive) {
+            binding.tvActiveRouteBottomSummary.text = getString(R.string.route_calculating_button)
+        }
+    }
+
+    private fun finishRouteCalculationLoading() {
+        isRouteCalculationInProgress = false
+        lastCalculateRouteClickTime = 0L
+
+        if (!isFragmentViewAlive()) {
+            currentRouteLoadingDialog?.dismiss()
+            currentRouteLoadingDialog = null
+            return
+        }
+
+        currentRouteLoadingDialog?.dismiss()
+        currentRouteLoadingDialog = null
+
+        binding.btnCalculateRoute.isEnabled = true
+
+        if (!routeActive) {
+            binding.btnCalculateRoute.text = getString(R.string.calculate_route_action)
+        }
+    }
+
+    private fun shouldFinishRouteLoadingForMessage(message: String): Boolean {
+        val cleanMessage = message.trim().lowercase()
+
+        if (cleanMessage.contains("temperatura") && cleanMessage.contains("20")) {
+            return false
+        }
+
+        return cleanMessage.contains("error") ||
+                cleanMessage.startsWith("no se ha encontrado") ||
+                cleanMessage.startsWith("no hay ninguna") ||
+                cleanMessage.startsWith("no hay una ruta") ||
+                cleanMessage.startsWith("no hay vehículo") ||
+                cleanMessage.startsWith("no hay vehiculo")
+    }
     private fun showRouteDialog() {
         if (!isFragmentViewAlive()) return
         if (!hasSelectedVehicle) {
@@ -457,10 +543,20 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 else -> RouteType.HIGHWAY
             }
 
+            if (!canStartRouteCalculation()) {
+                return@setOnClickListener
+            }
+
             lastRouteBatteryPercent = battery
             lastRouteType = type
             isRouteRecalculationInProgress = false
             routeCancelledByUser = false
+
+            dialog.dismiss()
+
+            startRouteCalculationLoading(
+                getString(R.string.route_calculating_message)
+            )
 
             viewModel.calculateRouteWithConditions(
                 originLat = origin.latitude,
@@ -474,8 +570,6 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                     getString(R.string.destination_default_name)
                 }
             )
-
-            dialog.dismiss()
         }
 
         dialog.setOnShowListener {
@@ -510,6 +604,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             if (!isFragmentViewAlive()) {
                 return@OnMarkerClickListener false
             }
+            if (blockActionIfRouteIsCalculating()) {
+                return@OnMarkerClickListener true
+            }
 
             val stationId = marker.tag as? String
 
@@ -526,9 +623,15 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         })
 
         map.setOnMapLongClickListener { latLng ->
-            if (isFragmentViewAlive()) {
-                showSavePlaceDialog(latLng)
+            if (!isFragmentViewAlive()) {
+                return@setOnMapLongClickListener
             }
+
+            if (blockActionIfRouteIsCalculating()) {
+                return@setOnMapLongClickListener
+            }
+
+            showSavePlaceDialog(latLng)
         }
 
         if (hasLocationPermission()) {
@@ -1160,7 +1263,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     }
 
     private fun showSavePlaceDialog(latLng: LatLng) {
-        if (!isFragmentViewAlive()) {
+
+        if (blockActionIfRouteIsCalculating()) {
             return
         }
 
@@ -1218,6 +1322,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         btnUseAsDestination.setOnClickListener {
             if (!isFragmentViewAlive()) {
                 dialog.dismiss()
+                return@setOnClickListener
+            }
+
+            if (blockActionIfRouteIsCalculating()) {
                 return@setOnClickListener
             }
 
@@ -1292,6 +1400,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
+        if (blockActionIfRouteIsCalculating()) {
+            return
+        }
         currentStationBottomSheet?.dismiss()
         currentStationBottomSheet = null
 
@@ -1318,6 +1429,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         sheetBinding.btnUseAsDestination.setOnClickListener {
             if (!isFragmentViewAlive()) {
                 dialog.dismiss()
+                return@setOnClickListener
+            }
+
+            if (blockActionIfRouteIsCalculating()) {
                 return@setOnClickListener
             }
 
@@ -1412,10 +1527,12 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
             if (routeCancelledByUser) {
                 isRouteRecalculationInProgress = false
+                finishRouteCalculationLoading()
                 return@observe
             }
 
             isRouteRecalculationInProgress = false
+            finishRouteCalculationLoading()
             showRouteCalculation(calculation)
         }
 
@@ -1423,6 +1540,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             if (!isFragmentViewAlive()) {
                 return@observe
             }
+
+            finishRouteCalculationLoading()
 
             if (!routeCancelledByUser) {
                 showInsufficientBatteryDialog(info)
@@ -1436,6 +1555,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
             Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
             isRouteRecalculationInProgress = false
+
+            if (isRouteCalculationInProgress && shouldFinishRouteLoadingForMessage(message)) {
+                finishRouteCalculationLoading()
+            }
         }
     }
 
@@ -1468,14 +1591,33 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         btnFindChargingStation.setOnClickListener {
+            if (!canStartRouteCalculation()) {
+                return@setOnClickListener
+            }
+
             dialog.dismiss()
+
+            startRouteCalculationLoading(
+                getString(R.string.route_calculating_charging_station_message)
+            )
+
             viewModel.calculateRouteViaBestChargingStation()
         }
 
         btnNearestReachableStation.setOnClickListener {
+            if (!canStartRouteCalculation()) {
+                return@setOnClickListener
+            }
+
             dialog.dismiss()
+
+            startRouteCalculationLoading(
+                getString(R.string.route_calculating_nearest_station_message)
+            )
+
             viewModel.calculateRouteToNearestReachableStation()
         }
+
 
         btnContinueAnyway.setOnClickListener {
             dialog.dismiss()
@@ -1613,6 +1755,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         lastRouteBatteryPercent = null
         lastRouteType = null
 
+        finishRouteCalculationLoading()
+
         if (!isFragmentViewAlive()) {
             return
         }
@@ -1635,6 +1779,23 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 Toast.LENGTH_SHORT
             ).show()
         }
+    }
+
+    private fun cancelRouteCalculationByUser() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        cancelCurrentRoute(
+            showMessage = false,
+            resetCamera = false
+        )
+
+        Toast.makeText(
+            requireContext(),
+            getString(R.string.route_calculation_cancelled_message),
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun setRouteDetailsExpanded(expanded: Boolean) {
@@ -1733,6 +1894,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         userLocationMarker?.remove()
         userLocationMarker = null
 
+        currentRouteLoadingDialog?.dismiss()
+        currentRouteLoadingDialog = null
+
         currentStationBottomSheet?.dismiss()
         currentStationBottomSheet = null
 
@@ -1769,6 +1933,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val OFF_ROUTE_TOLERANCE_METERS = 80.0
         private const val DESTINATION_ARRIVAL_DISTANCE_METERS = 40f
         private const val ROUTE_RECALCULATION_COOLDOWN_MS = 20000L
+        private const val CALCULATE_ROUTE_CLICK_DEBOUNCE_MS = 800L
         private const val TEMPERATURE_UPDATE_INTERVAL_MS = 5 * 60 * 1000L
 
         fun newInstance(lat: Double, lng: Double, name: String): MapFragment {

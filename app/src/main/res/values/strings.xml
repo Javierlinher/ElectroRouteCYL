@@ -331,4 +331,12 @@
     <string name="vehicle_required_title">Vehículo necesario</string>
     <string name="vehicle_required_message">Necesitas seleccionar o crear un vehículo para calcular rutas.</string>
     <string name="go_to_vehicles_action">Ir a vehículos</string>
+
+    <string name="route_calculating_title">Calculando ruta</string>
+    <string name="route_calculating_message">Calculando ruta, espera unos segundos...</string>
+    <string name="route_calculating_charging_station_message">Buscando una ruta con punto de carga...</string>
+    <string name="route_calculating_nearest_station_message">Buscando una estación de carga alcanzable...</string>
+    <string name="route_calculating_button">Calculando...</string>
+    <string name="route_already_calculating_message">Ya se está calculando una ruta.</string>
+    <string name="route_calculation_cancelled_message">Cálculo de ruta cancelado.</string>
 </resources>

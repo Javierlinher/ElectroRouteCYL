@@ -332,4 +332,12 @@
     <string name="vehicle_required_message">You need to select or create a vehicle before calculating routes.</string>
     <string name="go_to_vehicles_action">Go to vehicles</string>
 
+    <string name="route_calculating_title">Calculating route</string>
+    <string name="route_calculating_message">Calculating route, please wait a few seconds...</string>
+    <string name="route_calculating_charging_station_message">Searching for a route with a charging stop...</string>
+    <string name="route_calculating_nearest_station_message">Searching for a reachable charging station...</string>
+    <string name="route_calculating_button">Calculating...</string>
+    <string name="route_already_calculating_message">A route is already being calculated.</string>
+    <string name="route_calculation_cancelled_message">Route calculation cancelled.</string>
+
 </resources>
