@@ -119,6 +119,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
     private val navigationCameraHandler = Handler(Looper.getMainLooper())
 
+    private var currentStationBottomSheet: BottomSheetDialog? = null
+
     private val resumeNavigationCameraRunnable = Runnable {
         if (routeActive && isFragmentViewAlive()) {
             enableNavigationCameraFollow()
@@ -1290,7 +1292,12 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
+        currentStationBottomSheet?.dismiss()
+        currentStationBottomSheet = null
+
         val dialog = BottomSheetDialog(requireContext())
+        currentStationBottomSheet = dialog
+
         val sheetBinding = StationBottomSheetBinding.inflate(layoutInflater)
 
         sheetBinding.tvStationName.text = station.nombre
@@ -1331,6 +1338,12 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             ).show()
 
             dialog.dismiss()
+        }
+
+        dialog.setOnDismissListener {
+            if (currentStationBottomSheet == dialog) {
+                currentStationBottomSheet = null
+            }
         }
 
         dialog.setContentView(sheetBinding.root)
@@ -1719,6 +1732,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         userLocationMarker?.remove()
         userLocationMarker = null
+
+        currentStationBottomSheet?.dismiss()
+        currentStationBottomSheet = null
 
         googleMap?.clear()
         googleMap = null
