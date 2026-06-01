@@ -1,5 +1,8 @@
 package com.example.electroroutecyl.data.model
 
+/**
+ * Punto de carga eléctrico mostrado y usado en la planificación de rutas.
+ */
 data class ChargingStation(
     val id: String = "",
     val nombre: String = "",

@@ -6,10 +6,16 @@ import com.google.maps.android.PolyUtil
 import com.google.maps.android.SphericalUtil
 import kotlin.math.min
 
+/**
+ * Selecciona estaciones útiles según ruta, autonomía y conectores del vehículo.
+ */
 object ChargingStationSelector {
 
     private const val MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT = 1
 
+    /**
+     * Candidato de estación con métricas de distancia y viabilidad para la ruta.
+     */
     data class StationCandidate(
         val station: ChargingStation,
         val distanceOriginStationKm: Double,
@@ -19,6 +25,9 @@ object ChargingStationSelector {
         val ratioApprox: Double
     )
 
+    /**
+     * Busca estaciones útiles que permitan avanzar en la ruta planificada.
+     */
     fun findUsefulCandidates(
         stations: List<ChargingStation>,
         origin: LatLng,
@@ -72,6 +81,9 @@ object ChargingStationSelector {
             .take(maxResults)
     }
 
+    /**
+     * Localiza la estación alcanzable más cercana desde la posición actual.
+     */
     fun findNearestReachableStation(
         stations: List<ChargingStation>,
         origin: LatLng,
@@ -105,6 +117,9 @@ object ChargingStationSelector {
             ?.first
     }
 
+    /**
+     * Filtra estaciones por alcance, compatibilidad, progreso y cercanía a ruta.
+     */
     private fun filterCandidates(
         stations: List<ChargingStation>,
         origin: LatLng,
@@ -189,6 +204,9 @@ object ChargingStationSelector {
         }
     }
 
+    /**
+     * Calcula la batería mínima de llegada exigida para una estación.
+     */
     private fun getMinimumArrivalBatteryForStation(
         batteryPercent: Int,
         reserveBatteryPercent: Int
@@ -200,6 +218,9 @@ object ChargingStationSelector {
         }
     }
 
+    /**
+     * Comprueba si la estación ofrece un conector compatible con el vehículo.
+     */
     private fun isCompatibleWithVehicle(
         station: ChargingStation,
         vehicleConnector: String
@@ -243,6 +264,9 @@ object ChargingStationSelector {
         }
     }
 
+    /**
+     * Normaliza nombres de conectores para comparar catálogo y estaciones.
+     */
     private fun normalizeConnector(value: String): String {
         return value
             .lowercase()
@@ -256,6 +280,9 @@ object ChargingStationSelector {
             .trim()
     }
 
+    /**
+     * Calcula el ancho del corredor de búsqueda según distancia directa.
+     */
     private fun getCorridorMeters(directDistanceKm: Double): Double {
         return when {
             directDistanceKm < 80.0 -> 5_000.0
@@ -264,6 +291,9 @@ object ChargingStationSelector {
         }
     }
 
+    /**
+     * Define el avance mínimo exigido para considerar útil una estación.
+     */
     private fun getMinimumProgressKm(
         batteryPercent: Int,
         batteryCapacityKwh: Double,
@@ -286,10 +316,16 @@ object ChargingStationSelector {
         }
     }
 
+    /**
+     * Comprueba que una estación tenga coordenadas geográficas válidas.
+     */
     private fun hasValidCoordinates(station: ChargingStation): Boolean {
         return station.latitud != 0.0 || station.longitud != 0.0
     }
 
+    /**
+     * Calcula la distancia mínima entre una estación y la ruta dibujada.
+     */
     private fun minDistanceToPolylineMeters(point: LatLng, polyline: List<LatLng>): Double {
         if (polyline.size < 2) return Double.MAX_VALUE
 
@@ -305,6 +341,9 @@ object ChargingStationSelector {
         return minDistance
     }
 
+    /**
+     * Calcula la distancia geodésica aproximada entre dos coordenadas.
+     */
     private fun distanceKm(a: LatLng, b: LatLng): Double {
         return SphericalUtil.computeDistanceBetween(a, b) / 1000.0
     }

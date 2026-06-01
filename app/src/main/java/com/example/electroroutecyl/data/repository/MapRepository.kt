@@ -8,12 +8,18 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 
+/**
+ * Repositorio que proporciona estaciones y vehículo activo al mapa.
+ */
 class MapRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
     private val localDataSource = ChargingStationLocalDataSource()
 
+    /**
+     * Obtiene estaciones de carga desde Firestore o usa el respaldo local.
+     */
     fun getChargingStations(
         context: Context,
         onSuccess: (List<ChargingStation>) -> Unit,
@@ -52,6 +58,9 @@ class MapRepository {
             }
     }
 
+    /**
+     * Carga estaciones locales si Firestore no devuelve datos válidos.
+     */
     private fun tryLocalFallback(
         context: Context,
         onSuccess: (List<ChargingStation>) -> Unit,
@@ -71,6 +80,9 @@ class MapRepository {
         }
     }
 
+    /**
+     * Inserta en Firestore las estaciones cargadas desde assets locales.
+     */
     private fun seedChargingStationsFromLocal(
         context: Context,
         onSuccess: (List<ChargingStation>) -> Unit,
@@ -105,6 +117,9 @@ class MapRepository {
         }
     }
 
+    /**
+     * Obtiene el vehículo activo del usuario para calcular rutas.
+     */
     fun getCurrentVehicle(
         onSuccess: (Vehicle?) -> Unit,
         onError: (String) -> Unit

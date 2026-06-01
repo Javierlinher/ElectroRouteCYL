@@ -11,6 +11,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 
+/**
+ * Prepara los datos mostrados en la pantalla inicial.
+ */
 class HomeViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
@@ -32,6 +35,9 @@ class HomeViewModel : ViewModel() {
     private val _message = MutableLiveData<String>()
     val message: LiveData<String> = _message
 
+    /**
+     * Carga perfil, vehículo activo y rutas recientes para inicio.
+     */
     fun loadHomeData() {
         loadCachedHomeData()
         loadUserProfile()
@@ -39,6 +45,9 @@ class HomeViewModel : ViewModel() {
         loadRecentRoutes()
     }
 
+    /**
+     * Rellena inicio con datos de sesión ya precargados.
+     */
     private fun loadCachedHomeData() {
         val uid = auth.currentUser?.uid
 
@@ -72,6 +81,9 @@ class HomeViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Carga el perfil del usuario para saludo y datos personales.
+     */
     private fun loadUserProfile() {
         val user = auth.currentUser
 
@@ -134,6 +146,9 @@ class HomeViewModel : ViewModel() {
             }
     }
 
+    /**
+     * Actualiza el documento de usuario sin mostrar mensajes en pantalla.
+     */
     private fun updateUserDocumentSilently(
         uid: String,
         nombreVisible: String,
@@ -152,6 +167,9 @@ class HomeViewModel : ViewModel() {
             .set(data, SetOptions.merge())
     }
 
+    /**
+     * Carga el vehículo activo para mostrar autonomía en inicio o ajustes.
+     */
     private fun loadCurrentVehicle() {
         val uid = auth.currentUser?.uid
         if (uid == null) {
@@ -206,6 +224,9 @@ class HomeViewModel : ViewModel() {
             }
     }
 
+    /**
+     * Carga las rutas recientes del historial del usuario.
+     */
     private fun loadRecentRoutes() {
         routeRepository.getSavedRoutes(
             limit = 3,
@@ -219,6 +240,9 @@ class HomeViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Calcula la autonomía visible del vehículo activo.
+     */
     private fun calculateEstimatedRange(
         batteryCapacityKwh: Double,
         consumptionKwh100km: Double

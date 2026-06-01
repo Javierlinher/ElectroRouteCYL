@@ -82,6 +82,9 @@ import com.google.android.libraries.places.api.model.AutocompleteSessionToken
 import android.util.Log
 
 
+/**
+ * Pantalla del mapa para buscar destinos, planificar rutas y consultar cargadores.
+ */
 class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
     private var _binding: FragmentMapBinding? = null
@@ -136,6 +139,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var lastCalculateRouteClickTime = 0L
     private var incomingDestinationHandled = false
 
+    /**
+     * Distingue si la búsqueda del mapa afecta al origen o al destino.
+     */
     private enum class SearchTarget {
         ORIGIN,
         DESTINATION
@@ -192,7 +198,11 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     }
 
     private val locationCallback = object : LocationCallback() {
-        override fun onLocationResult(locationResult: LocationResult) {
+
+    /**
+     * Recibe nuevas ubicaciones y actualiza el estado de navegación del mapa.
+     */
+    override fun onLocationResult(locationResult: LocationResult) {
             if (!isFragmentViewAlive()) {
                 return
             }
@@ -202,6 +212,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Inicializa la pantalla y prepara sus datos principales.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -210,6 +223,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         magneticFieldSensor = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
     }
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -219,6 +235,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         return binding.root
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         placesClient = Places.createClient(requireContext())
 
@@ -236,6 +255,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
     }
 
+    /**
+     * Refresca datos o sensores al volver a mostrar la pantalla.
+     */
     override fun onResume() {
         super.onResume()
 
@@ -248,16 +270,25 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Detiene actualizaciones temporales al pausar la pantalla.
+     */
     override fun onPause() {
         super.onPause()
         stopLocationUpdates()
         stopOrientationUpdates()
     }
 
+    /**
+     * Comprueba que el fragmento conserva una vista válida antes de usar el binding.
+     */
     private fun isFragmentViewAlive(): Boolean {
         return _binding != null && isAdded && context != null && activity != null
     }
 
+    /**
+     * Configura los listeners de los botones principales del mapa.
+     */
     private fun setupButtons() {
         binding.btnMyLocation.setOnClickListener {
             if (routeActive && !isPlanningFromManualOrigin()) {
@@ -311,6 +342,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Configura los campos de búsqueda de origen y destino.
+     */
     private fun setupSearch() {
         binding.etSearch.setOnClickListener {
             openExpandedSearchPanel()
@@ -385,6 +419,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Abre el panel ampliado para editar origen y destino.
+     */
     private fun openExpandedSearchPanel() {
         if (!isFragmentViewAlive()) {
             return
@@ -400,6 +437,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         binding.etSearchDestination.requestFocus()
     }
 
+    /**
+     * Cierra el panel ampliado y vuelve a la búsqueda compacta.
+     */
     private fun closeExpandedSearchPanel() {
         if (!isFragmentViewAlive()) {
             return
@@ -422,6 +462,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         updateCompactSearchText()
     }
+
+    /**
+     * Muestra el botón de ruta por origen cuando hay origen manual y destino.
+     */
     private fun updateRouteThroughOriginButtonVisibility() {
         if (!isFragmentViewAlive()) {
             return
@@ -436,6 +480,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Rellena los campos ampliados con origen y destino seleccionados.
+     */
     private fun fillExpandedSearchFields() {
         if (!isFragmentViewAlive()) {
             return
@@ -454,6 +501,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         suppressSearchTextWatcher = false
     }
 
+    /**
+     * Sincroniza el campo compacto con el destino seleccionado.
+     */
     private fun updateCompactSearchText() {
         if (!isFragmentViewAlive()) {
             return
@@ -466,6 +516,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Intercambia origen y destino y recalcula el estado visual del mapa.
+     */
     private fun swapOriginDestination() {
         if (!isFragmentViewAlive()) {
             return
@@ -516,8 +569,15 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         updateCompactSearchText()
     }
 
+    /**
+     * Crea el observador que lanza sugerencias para origen o destino.
+     */
     private fun createSearchTextWatcher(target: SearchTarget): TextWatcher {
         return object : TextWatcher {
+
+            /**
+             * Mantiene sin cambios el estado previo del campo de búsqueda.
+             */
             override fun beforeTextChanged(
                 s: CharSequence?,
                 start: Int,
@@ -526,6 +586,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             ) {
             }
 
+            /**
+             * Programa sugerencias mientras el usuario escribe una búsqueda.
+             */
             override fun onTextChanged(
                 s: CharSequence?,
                 start: Int,
@@ -543,11 +606,17 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 )
             }
 
+            /**
+             * Finaliza el ciclo de edición del campo sin acciones adicionales.
+             */
             override fun afterTextChanged(s: Editable?) {
             }
         }
     }
 
+    /**
+     * Retrasa la consulta de sugerencias para evitar peticiones excesivas.
+     */
     private fun scheduleSearchSuggestions(
         query: String,
         target: SearchTarget
@@ -575,6 +644,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Oculta la lista de sugerencias de búsqueda del mapa.
+     */
     private fun hideSearchSuggestions() {
         if (!isFragmentViewAlive()) {
             return
@@ -583,6 +655,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         binding.layoutSearchSuggestions.removeAllViews()
         binding.layoutSearchSuggestions.visibility = View.GONE
     }
+
+    /**
+     * Busca la ruta usando los campos ampliados de origen y destino.
+     */
     private fun performExpandedSearch() {
         if (!isFragmentViewAlive()) {
             return
@@ -611,6 +687,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             target = activeSearchTarget
         )
     }
+
+    /**
+     * Busca un destino desde el campo compacto del mapa.
+     */
     private fun performSearch() {
         if (!isFragmentViewAlive()) return
 
@@ -634,6 +714,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Consulta Places y aplica el resultado al origen o destino indicado.
+     */
     private fun searchPlaceForTarget(
         query: String,
         target: SearchTarget
@@ -694,6 +777,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 ).show()
             }
     }
+
+    /**
+     * Muestra predicciones de Places para el campo de búsqueda activo.
+     */
     private fun showSearchSuggestions(
         predictions: List<AutocompletePrediction>,
         target: SearchTarget
@@ -754,6 +841,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Obtiene coordenadas y nombre del lugar elegido en las sugerencias.
+     */
     private fun fetchSelectedPlace(
         placeId: String,
         fallbackTitle: String,
@@ -821,6 +911,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             }
     }
 
+    /**
+     * Asigna el lugar seleccionado como origen manual o destino.
+     */
     private fun applySelectedPlaceToTarget(
         location: LatLng,
         title: String,
@@ -878,6 +971,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Obtiene o crea el token de sesión de autocompletado de Places.
+     */
     private fun getAutocompleteSessionToken(
         target: SearchTarget
     ): AutocompleteSessionToken {
@@ -906,6 +1002,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Reinicia el token de Places tras seleccionar origen o destino.
+     */
     private fun resetAutocompleteSessionToken(target: SearchTarget) {
         when (target) {
             SearchTarget.ORIGIN -> originAutocompleteSessionToken = null
@@ -913,6 +1012,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Comprueba que hay vehículo, ubicación y destino antes de calcular ruta.
+     */
     private fun canStartRouteCalculation(): Boolean {
         if (!isFragmentViewAlive()) {
             return false
@@ -932,10 +1034,16 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         return true
     }
 
+    /**
+     * Bloquea acciones incompatibles mientras se calcula una ruta.
+     */
     private fun blockActionIfRouteIsCalculating(): Boolean {
         return isRouteCalculationInProgress
     }
 
+    /**
+     * Muestra el diálogo de progreso durante el cálculo de ruta.
+     */
     private fun startRouteCalculationLoading(message: String) {
         isRouteCalculationInProgress = true
 
@@ -954,6 +1062,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Cierra el diálogo de progreso del cálculo de ruta.
+     */
     private fun finishRouteCalculationLoading() {
         isRouteCalculationInProgress = false
         lastCalculateRouteClickTime = 0L
@@ -974,6 +1085,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Decide si un mensaje del ViewModel debe cerrar la carga de ruta.
+     */
     private fun shouldFinishRouteLoadingForMessage(message: MapUserMessage): Boolean {
         return when (message.type) {
             MapUserMessageType.NEUTRAL_TEMPERATURE_USED,
@@ -986,21 +1100,40 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             else -> true
         }
     }
+
+    /**
+     * Devuelve el origen efectivo de la ruta: manual o ubicación actual.
+     */
     private fun getRouteOrigin(): LatLng? {
         return selectedOrigin ?: currentLocation
     }
 
+    /**
+     * Devuelve el texto mostrado para el origen efectivo de la ruta.
+     */
     private fun getRouteOriginTitle(): String {
         return selectedOriginTitle.ifBlank {
             getString(R.string.my_location_button)
         }
     }
+
+    /**
+     * Indica si el usuario ha seleccionado un origen manual.
+     */
     private fun isUsingManualOrigin(): Boolean {
         return selectedOrigin != null
     }
+
+    /**
+     * Indica si la ruta actual parte de un origen manual.
+     */
     private fun isPlanningFromManualOrigin(): Boolean {
         return isUsingManualOrigin() && !routeUsesManualOriginAsWaypoint
     }
+
+    /**
+     * Restablece la ubicación actual como origen de la ruta.
+     */
     private fun useMyLocationAsOrigin() {
         if (!isFragmentViewAlive()) {
             return
@@ -1033,6 +1166,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             Toast.LENGTH_SHORT
         ).show()
     }
+
+    /**
+     * Guarda una coordenada seleccionada como origen manual.
+     */
     private fun setManualOrigin(latLng: LatLng, title: String) {
         if (!isFragmentViewAlive()) {
             return
@@ -1054,6 +1191,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             Toast.LENGTH_SHORT
         ).show()
     }
+
+    /**
+     * Muestra la confirmación para calcular ruta pasando por el origen manual.
+     */
     private fun showRouteThroughManualOriginDialog() {
         if (!isFragmentViewAlive()) return
 
@@ -1183,6 +1324,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         dialog.show()
     }
+
+    /**
+     * Muestra el diálogo de batería y tipo de ruta antes de calcularla.
+     */
     private fun showRouteDialog() {
         if (!isFragmentViewAlive()) return
         if (!hasSelectedVehicle) {
@@ -1300,6 +1445,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         dialog.show()
     }
 
+    /**
+     * Configura Google Maps, marcadores y carga inicial al estar disponible.
+     */
     override fun onMapReady(map: GoogleMap) {
         if (!isFragmentViewAlive()) {
             return
@@ -1368,6 +1516,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         handleIncomingDestination()
     }
 
+    /**
+     * Comprueba si la app tiene permiso de ubicación precisa.
+     */
     private fun hasLocationPermission(): Boolean {
         val safeContext = context ?: return false
 
@@ -1377,6 +1528,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    /**
+     * Centra el mapa en la ubicación actual del usuario.
+     */
     @SuppressLint("MissingPermission")
     private fun moveToUserLocation() {
         if (!isFragmentViewAlive()) {
@@ -1434,6 +1588,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         startLocationUpdatesIfPossible()
     }
 
+    /**
+     * Inicia actualizaciones de ubicación si hay permiso y no están activas.
+     */
     @SuppressLint("MissingPermission")
     private fun startLocationUpdatesIfPossible() {
         if (!isFragmentViewAlive()) {
@@ -1453,6 +1610,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         locationUpdatesRunning = true
     }
 
+    /**
+     * Detiene las actualizaciones de ubicación del usuario.
+     */
     private fun stopLocationUpdates() {
         if (!locationUpdatesRunning) {
             return
@@ -1462,6 +1622,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         locationUpdatesRunning = false
     }
 
+    /**
+     * Activa sensores para orientar el marcador del usuario.
+     */
     private fun startOrientationUpdates() {
         if (!isFragmentViewAlive()) {
             return
@@ -1493,6 +1656,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         orientationUpdatesRunning = true
     }
 
+    /**
+     * Desactiva sensores de orientación cuando no son necesarios.
+     */
     private fun stopOrientationUpdates() {
         if (!orientationUpdatesRunning) {
             return
@@ -1502,6 +1668,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         orientationUpdatesRunning = false
     }
 
+    /**
+     * Actualiza los valores de sensores usados para calcular el rumbo.
+     */
     override fun onSensorChanged(event: SensorEvent) {
         if (!isFragmentViewAlive()) {
             return
@@ -1520,9 +1689,15 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         updateBearingFromSensors()
     }
 
+    /**
+     * Recibe cambios de precisión del sensor sin alterar el flujo del mapa.
+     */
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
     }
 
+    /**
+     * Calcula el rumbo del usuario combinando acelerómetro y magnetómetro.
+     */
     private fun updateBearingFromSensors() {
         if (!isFragmentViewAlive()) {
             return
@@ -1558,6 +1733,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         updateBearingIfNeeded(bearing)
     }
 
+    /**
+     * Actualiza el marcador solo si el cambio de rumbo es relevante.
+     */
     private fun updateBearingIfNeeded(newBearing: Float) {
         if (!isFragmentViewAlive()) {
             return
@@ -1586,6 +1764,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Suaviza la transición entre rumbos del marcador del usuario.
+     */
     private fun smoothBearing(
         currentBearing: Float,
         targetBearing: Float,
@@ -1595,6 +1776,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         return normalizeBearing(currentBearing + difference * factor)
     }
 
+    /**
+     * Normaliza el rumbo a un valor entre 0 y 360 grados.
+     */
     private fun normalizeBearing(bearing: Float): Float {
         var normalized = bearing % 360f
 
@@ -1605,6 +1789,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         return normalized
     }
 
+    /**
+     * Calcula la diferencia angular mínima entre dos rumbos.
+     */
     private fun bearingDifference(oldBearing: Float, newBearing: Float): Float {
         val diff = abs(oldBearing - newBearing)
         return if (diff > 180f) {
@@ -1614,6 +1801,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Actualiza posición, temperatura y navegación con cada nueva ubicación.
+     */
     private fun handleLocationUpdate(location: Location) {
         if (!isFragmentViewAlive()) {
             return
@@ -1639,6 +1829,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Comprueba si el usuario está dentro del radio de llegada al destino.
+     */
     private fun hasArrivedToDestination(userPosition: LatLng): Boolean {
         val destinationPosition = destination ?: return false
 
@@ -1655,6 +1848,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         return result[0] <= DESTINATION_ARRIVAL_DISTANCE_METERS
     }
 
+    /**
+     * Finaliza la navegación activa al detectar llegada al destino.
+     */
     private fun finishRouteBecauseArrived() {
         if (!isFragmentViewAlive()) {
             return
@@ -1669,6 +1865,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         ).show()
     }
 
+    /**
+     * Activa el seguimiento automático de cámara durante la navegación.
+     */
     private fun enableNavigationCameraFollow() {
         if (!isFragmentViewAlive()) {
             return
@@ -1690,6 +1889,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Pausa temporalmente el seguimiento de cámara tras interacción manual.
+     */
     private fun pauseNavigationCameraFollowTemporarily() {
         if (!isFragmentViewAlive()) {
             return
@@ -1703,6 +1905,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Anima la cámara hacia la posición actual manteniendo orientación.
+     */
     private fun animateNavigationCamera(position: LatLng) {
         if (!isFragmentViewAlive()) {
             return
@@ -1724,6 +1929,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         lastCameraBearingUpdateTime = System.currentTimeMillis()
     }
 
+    /**
+     * Limita la frecuencia de animaciones de cámara durante la navegación.
+     */
     private fun animateNavigationCameraThrottled(position: LatLng) {
         if (!isFragmentViewAlive()) {
             return
@@ -1744,6 +1952,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         animateNavigationCamera(position)
     }
+
+    /**
+     * Sitúa la cámara para revisar una ruta con origen manual.
+     */
     private fun moveCameraToManualOriginPlanningView() {
         if (!isFragmentViewAlive()) {
             return
@@ -1763,6 +1975,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Devuelve la cámara al encuadre normal tras planificar la ruta.
+     */
     private fun resetCameraToNormalView() {
         if (!isFragmentViewAlive()) {
             return
@@ -1782,6 +1997,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Actualiza el marcador del usuario a partir de una ubicación Android.
+     */
     private fun updateUserMarkerFromLocation(location: Location) {
         if (!isFragmentViewAlive()) {
             return
@@ -1799,6 +2017,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Dibuja o mueve el marcador del usuario con su rumbo actual.
+     */
     private fun updateUserLocationMarker(position: LatLng, bearing: Float) {
         if (!isFragmentViewAlive()) {
             return
@@ -1832,6 +2053,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Actualiza la temperatura local si ha caducado o se fuerza la consulta.
+     */
     private fun updateCurrentTemperatureIfNeeded(latLng: LatLng, force: Boolean) {
         if (!isFragmentViewAlive()) {
             return
@@ -1851,6 +2075,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Detecta desvíos de ruta y solicita un recálculo cuando procede.
+     */
     private fun checkRouteDeviationAndRecalculateIfNeeded(userPosition: LatLng) {
         if (!isFragmentViewAlive()) {
             return
@@ -1917,6 +2144,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Limpia y vuelve a dibujar estaciones, origen, destino, usuario y ruta.
+     */
     private fun redrawMap() {
         if (!isFragmentViewAlive()) {
             return
@@ -1980,6 +2210,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         drawCurrentRouteIfNeeded()
     }
 
+    /**
+     * Dibuja la polilínea de la ruta activa si existe información disponible.
+     */
     private fun drawCurrentRouteIfNeeded() {
         if (!isFragmentViewAlive()) {
             return
@@ -1997,6 +2230,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Convierte un recurso vectorial en icono utilizable por Google Maps.
+     */
     private fun bitmapDescriptorFromVector(
         vectorResId: Int,
         targetWidth: Int = 72,
@@ -2019,6 +2255,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         return BitmapDescriptorFactory.fromBitmap(bitmap)
     }
 
+    /**
+     * Muestra el formulario para guardar una coordenada del mapa como favorito.
+     */
     private fun showSavePlaceDialog(latLng: LatLng) {
 
         if (blockActionIfRouteIsCalculating()) {
@@ -2064,6 +2303,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             .setView(dialogView)
             .create()
 
+        /**
+         * Cierra el diálogo de favorito y elimina el marcador temporal.
+         */
         fun closeDialogAndRemoveTemporaryMarker() {
             temporarySavedPlaceMarker?.remove()
             temporarySavedPlaceMarker = null
@@ -2173,6 +2415,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         dialog.show()
     }
 
+    /**
+     * Muestra la ficha inferior de una estación de carga seleccionada.
+     */
     private fun showStationBottomSheet(station: ChargingStation) {
         if (!isFragmentViewAlive()) {
             return
@@ -2264,6 +2509,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         dialog.show()
     }
 
+    /**
+     * Observa los LiveData del ViewModel y actualiza la pantalla.
+     */
     private fun observeViewModel() {
         viewModel.currentVehicle.observe(viewLifecycleOwner) { vehicle ->
             if (!isFragmentViewAlive()) {
@@ -2384,6 +2632,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             }
         }
     }
+
+    /**
+     * Convierte mensajes del mapa en textos visibles para el usuario.
+     */
     private fun getMapUserMessageText(message: MapUserMessage): String {
         return when (message.type) {
             MapUserMessageType.NO_VEHICLE_SELECTED ->
@@ -2442,6 +2694,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Convierte errores de planificación en mensajes claros para el usuario.
+     */
     private fun getRoutePlanningFailureText(failure: RoutePlanningFailure): String {
         return when (failure) {
             RoutePlanningFailure.NO_VIABLE_CHARGING_ROUTE ->
@@ -2452,6 +2707,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Muestra alternativas cuando la batería no alcanza para completar la ruta.
+     */
     private fun showInsufficientBatteryDialog(info: InsufficientBatteryInfo) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_insufficient_battery, null)
 
@@ -2525,6 +2783,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         dialog.show()
     }
 
+    /**
+     * Representa distancia, duración, batería y paradas de la ruta calculada.
+     */
     private fun showRouteCalculation(calculation: RouteCalculation) {
         if (!isFragmentViewAlive()) {
             return
@@ -2617,6 +2878,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Ajusta controles y paneles según haya una ruta activa o no.
+     */
     private fun setRouteActiveUi(active: Boolean) {
         if (!isFragmentViewAlive()) {
             routeActive = active
@@ -2643,6 +2907,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         updateRouteThroughOriginButtonVisibility()
     }
 
+    /**
+     * Cancela la ruta activa y limpia estado de navegación y dibujo.
+     */
     private fun cancelCurrentRoute(
         showMessage: Boolean = true,
         resetCamera: Boolean = true
@@ -2684,6 +2951,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Cancela el cálculo de ruta solicitado por el usuario.
+     */
     private fun cancelRouteCalculationByUser() {
         if (!isFragmentViewAlive()) {
             return
@@ -2701,6 +2971,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         ).show()
     }
 
+    /**
+     * Expande o contrae el panel de detalles de la ruta.
+     */
     private fun setRouteDetailsExpanded(expanded: Boolean) {
         routeDetailsExpanded = expanded
 
@@ -2715,6 +2988,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Convierte minutos de ruta en texto de horas y minutos.
+     */
     private fun formatDuration(minutes: Int): String {
         if (minutes < 60) {
             return getString(R.string.route_duration_minutes_short, minutes)
@@ -2730,12 +3006,19 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Calcula la hora estimada de llegada a partir de la duración.
+     */
     private fun formatArrivalTime(durationMinutes: Int): String {
         val calendar = Calendar.getInstance()
         calendar.add(Calendar.MINUTE, durationMinutes)
 
         return SimpleDateFormat("HH:mm", Locale.getDefault()).format(calendar.time)
     }
+
+    /**
+     * Procesa un origen recibido desde favoritos u otro flujo.
+     */
     private fun handleIncomingOrigin() {
         if (!isFragmentViewAlive()) {
             return
@@ -2767,6 +3050,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Procesa un destino recibido desde favoritos o historial.
+     */
     private fun handleIncomingDestination() {
         if (!isFragmentViewAlive()) {
             return
@@ -2799,6 +3085,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Muestra aviso cuando no hay vehículo activo para calcular rutas.
+     */
     private fun showNoVehicleSelectedDialog() {
         if (!isFragmentViewAlive()) {
             return
@@ -2814,6 +3103,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             .show()
     }
 
+    /**
+     * Libera el binding para evitar referencias a vistas destruidas.
+     */
     override fun onDestroyView() {
         stopLocationUpdates()
         stopOrientationUpdates()
@@ -2850,6 +3142,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         super.onDestroyView()
     }
 
+    /**
+     * Agrupa claves de argumentos y métodos de creación del fragmento.
+     */
     companion object {
         private const val ARG_LAT = "arg_lat"
         private const val ARG_LNG = "arg_lng"
@@ -2884,6 +3179,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val SEARCH_SUGGESTIONS_DEBOUNCE_MS = 500L
         private const val MAX_SEARCH_SUGGESTIONS = 5
 
+        /**
+         * Crea el fragmento con los argumentos necesarios para abrirlo.
+         */
         fun newInstance(lat: Double, lng: Double, name: String): MapFragment {
             return MapFragment().apply {
                 arguments = Bundle().apply {
@@ -2893,6 +3191,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 }
             }
         }
+
+        /**
+         * Crea el mapa con un origen manual precargado desde otro flujo.
+         */
         fun newInstanceWithOrigin(lat: Double, lng: Double, name: String): MapFragment {
             return MapFragment().apply {
                 arguments = Bundle().apply {

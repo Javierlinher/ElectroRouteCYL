@@ -16,11 +16,17 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.ceil
 
+/**
+ * Repositorio que calcula rutas y gestiona el historial del usuario.
+ */
 class RouteRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
+    /**
+     * Solicita una ruta entre origen y destino al proveedor configurado.
+     */
     fun getRoute(
         originLat: Double,
         originLng: Double,
@@ -52,6 +58,9 @@ class RouteRepository {
         }
     }
 
+    /**
+     * Consulta la API externa y normaliza la ruta recibida.
+     */
     suspend fun fetchRoute(
         originLat: Double,
         originLng: Double,
@@ -112,6 +121,9 @@ class RouteRepository {
         }
     }
 
+    /**
+     * Construye el cuerpo JSON enviado al servicio de rutas.
+     */
     private fun buildRequestBody(
         originLat: Double,
         originLng: Double,
@@ -174,6 +186,9 @@ class RouteRepository {
         return body
     }
 
+    /**
+     * Extrae distancia, duración y polilínea de la respuesta de rutas.
+     */
     private fun parseRouteResponse(responseText: String): RouteApiResult {
         val root = JSONObject(responseText)
         val routes = root.optJSONArray("routes") ?: JSONArray()
@@ -226,11 +241,17 @@ class RouteRepository {
         )
     }
 
+    /**
+     * Convierte la duración textual de la API a minutos.
+     */
     private fun parseDurationMinutes(duration: String): Int {
         val seconds = duration.removeSuffix("s").toDoubleOrNull() ?: 0.0
         return ceil(seconds / 60.0).toInt()
     }
 
+    /**
+     * Guarda una ruta calculada en el historial del usuario.
+     */
     fun saveRoute(
         route: RouteInfo,
         onSuccess: () -> Unit,
@@ -265,6 +286,9 @@ class RouteRepository {
             }
     }
 
+    /**
+     * Consulta el historial de rutas guardadas del usuario.
+     */
     fun getSavedRoutes(
         limit: Long = 3,
         onSuccess: (List<RouteInfo>) -> Unit,
@@ -299,6 +323,9 @@ class RouteRepository {
             }
     }
 
+    /**
+     * Elimina una ruta guardada del historial del usuario.
+     */
     fun deleteRoute(
         routeId: String,
         onSuccess: () -> Unit,

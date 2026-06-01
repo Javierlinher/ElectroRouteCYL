@@ -10,6 +10,9 @@ import com.example.electroroutecyl.data.model.Vehicle
 import com.example.electroroutecyl.data.repository.VehicleRepository
 import com.google.firebase.auth.FirebaseAuth
 
+/**
+ * Gestiona catálogo, vehículos propios y vehículo seleccionado.
+ */
 class VehiclesViewModel : ViewModel() {
 
     private val repository = VehicleRepository()
@@ -27,6 +30,9 @@ class VehiclesViewModel : ViewModel() {
     private val _message = MutableLiveData<String?>()
     val message: LiveData<String?> = _message
 
+    /**
+     * Carga los datos necesarios para mostrar la pantalla actual.
+     */
     fun loadData(context: Context) {
         loadCachedData()
         loadVehicles()
@@ -34,6 +40,9 @@ class VehiclesViewModel : ViewModel() {
         loadCatalogVehicles(context)
     }
 
+    /**
+     * Rellena vehículos y catálogo con los datos ya precargados en sesión.
+     */
     private fun loadCachedData() {
         val uid = auth.currentUser?.uid
 
@@ -52,6 +61,9 @@ class VehiclesViewModel : ViewModel() {
         _currentVehicleId.value = AppSessionCache.currentVehicleId
     }
 
+    /**
+     * Carga el catálogo de vehículos eléctricos disponible para alta.
+     */
     private fun loadCatalogVehicles(context: Context) {
         repository.getCatalogVehicles(
             context = context,
@@ -65,6 +77,9 @@ class VehiclesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Carga los vehículos eléctricos guardados por el usuario.
+     */
     private fun loadVehicles() {
         repository.getUserVehicles(
             onSuccess = {
@@ -78,6 +93,9 @@ class VehiclesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Carga el identificador del vehículo activo del usuario.
+     */
     private fun loadCurrentVehicleId() {
         repository.getCurrentVehicleId(
             onSuccess = {
@@ -91,12 +109,18 @@ class VehiclesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Sincroniza en caché el vehículo activo tras cambios de lista.
+     */
     private fun updateCachedCurrentVehicle() {
         AppSessionCache.currentVehicle = AppSessionCache.userVehicles.firstOrNull {
             it.id == AppSessionCache.currentVehicleId
         }
     }
 
+    /**
+     * Añade un vehículo manual y refresca la lista del usuario.
+     */
     fun addVehicle(vehicle: Vehicle, context: Context) {
         repository.addVehicle(
             vehicle = vehicle,
@@ -110,6 +134,9 @@ class VehiclesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Añade al usuario un vehículo seleccionado desde el catálogo.
+     */
     fun addVehicleFromCatalog(catalogVehicle: CatalogVehicle, context: Context) {
         repository.addVehicleFromCatalog(
             catalogVehicle = catalogVehicle,
@@ -123,6 +150,9 @@ class VehiclesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Guarda cambios de un vehículo y refresca datos dependientes.
+     */
     fun updateVehicle(vehicle: Vehicle, context: Context) {
         repository.updateVehicle(
             vehicle = vehicle,
@@ -136,6 +166,9 @@ class VehiclesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Elimina un vehículo y recarga la selección activa.
+     */
     fun deleteVehicle(vehicleId: String, context: Context) {
         repository.deleteVehicle(
             vehicleId = vehicleId,
@@ -149,6 +182,9 @@ class VehiclesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Marca un vehículo como activo para cálculos de ruta.
+     */
     fun selectVehicle(vehicleId: String) {
         repository.setCurrentVehicle(
             vehicleId = vehicleId,
@@ -167,6 +203,9 @@ class VehiclesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Limpia el mensaje temporal mostrado por el ViewModel.
+     */
     fun clearMessage() {
         _message.value = null
     }

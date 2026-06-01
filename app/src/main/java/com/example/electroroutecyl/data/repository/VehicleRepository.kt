@@ -8,16 +8,25 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 
+/**
+ * Repositorio que administra vehículos propios y catálogo de modelos.
+ */
 class VehicleRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
     private val localDataSource = CatalogVehicleLocalDataSource()
 
+    /**
+     * Obtiene el identificador del usuario autenticado para vehículos.
+     */
     private fun getUserId(): String? {
         return auth.currentUser?.uid
     }
 
+    /**
+     * Consulta los vehículos eléctricos guardados por el usuario.
+     */
     fun getUserVehicles(
         onSuccess: (List<Vehicle>) -> Unit,
         onError: (String) -> Unit
@@ -50,6 +59,9 @@ class VehicleRepository {
             }
     }
 
+    /**
+     * Obtiene el catálogo de vehículos desde Firestore o respaldo local.
+     */
     fun getCatalogVehicles(
         context: Context,
         onSuccess: (List<CatalogVehicle>) -> Unit,
@@ -88,6 +100,9 @@ class VehicleRepository {
             }
     }
 
+    /**
+     * Carga el catálogo local cuando Firestore no contiene vehículos.
+     */
     private fun tryLocalFallback(
         context: Context,
         onSuccess: (List<CatalogVehicle>) -> Unit,
@@ -107,6 +122,9 @@ class VehicleRepository {
         }
     }
 
+    /**
+     * Inserta en Firestore el catálogo de vehículos leído desde assets.
+     */
     private fun seedCatalogVehiclesFromLocal(
         context: Context,
         onSuccess: (List<CatalogVehicle>) -> Unit,
@@ -141,6 +159,9 @@ class VehicleRepository {
         }
     }
 
+    /**
+     * Guarda un vehículo introducido manualmente por el usuario.
+     */
     fun addVehicle(
         vehicle: Vehicle,
         onSuccess: () -> Unit,
@@ -172,6 +193,9 @@ class VehicleRepository {
             }
     }
 
+    /**
+     * Crea un vehículo del usuario a partir de un modelo de catálogo.
+     */
     fun addVehicleFromCatalog(
         catalogVehicle: CatalogVehicle,
         onSuccess: () -> Unit,
@@ -198,6 +222,9 @@ class VehicleRepository {
         )
     }
 
+    /**
+     * Estima capacidad de batería usando autonomía y consumo del catálogo.
+     */
     private fun estimateBatteryFromCatalog(
         autonomiaKm: Int,
         consumoKwh100km: Double
@@ -206,6 +233,9 @@ class VehicleRepository {
         return (autonomiaKm * consumoKwh100km) / 100.0
     }
 
+    /**
+     * Actualiza los datos de un vehículo guardado por el usuario.
+     */
     fun updateVehicle(
         vehicle: Vehicle,
         onSuccess: () -> Unit,
@@ -243,6 +273,9 @@ class VehicleRepository {
             }
     }
 
+    /**
+     * Elimina un vehículo y ajusta el vehículo activo si era necesario.
+     */
     fun deleteVehicle(
         vehicleId: String,
         onSuccess: () -> Unit,
@@ -274,6 +307,9 @@ class VehicleRepository {
             }
     }
 
+    /**
+     * Consulta el identificador del vehículo activo del usuario.
+     */
     fun getCurrentVehicleId(
         onSuccess: (String?) -> Unit,
         onError: (String) -> Unit
@@ -304,6 +340,9 @@ class VehicleRepository {
             }
     }
 
+    /**
+     * Marca un vehículo como activo para rutas y cálculos de autonomía.
+     */
     fun setCurrentVehicle(
         vehicleId: String,
         onSuccess: () -> Unit,

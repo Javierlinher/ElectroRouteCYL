@@ -5,11 +5,17 @@ import com.example.electroroutecyl.data.model.SavedPlace
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
+/**
+ * Repositorio para guardar y administrar lugares favoritos en Firestore.
+ */
 class SavedPlaceRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
+    /**
+     * Guarda un lugar favorito en la colección del usuario.
+     */
     fun savePlace(
         place: SavedPlace,
         onSuccess: () -> Unit,
@@ -42,6 +48,9 @@ class SavedPlaceRepository {
             }
     }
 
+    /**
+     * Consulta los lugares favoritos guardados del usuario.
+     */
     fun getSavedPlaces(
         onSuccess: (List<SavedPlace>) -> Unit,
         onError: (String) -> Unit
@@ -72,6 +81,9 @@ class SavedPlaceRepository {
             }
     }
 
+    /**
+     * Actualiza nombre, dirección o coordenadas de un favorito.
+     */
     fun updatePlace(
         place: SavedPlace,
         onSuccess: () -> Unit,
@@ -101,6 +113,9 @@ class SavedPlaceRepository {
             }
     }
 
+    /**
+     * Elimina un lugar favorito guardado por el usuario.
+     */
     fun deletePlace(
         placeId: String,
         onSuccess: () -> Unit,

@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.data.repository.RouteRepository
 
+/**
+ * Gestiona la carga y eliminación del historial de rutas.
+ */
 class RoutesViewModel : ViewModel() {
 
     private val repository = RouteRepository()
@@ -16,6 +19,9 @@ class RoutesViewModel : ViewModel() {
     private val _message = MutableLiveData<String>()
     val message: LiveData<String> = _message
 
+    /**
+     * Carga el historial de rutas guardadas del usuario.
+     */
     fun loadRoutes() {
         repository.getSavedRoutes(
             limit = 100,
@@ -24,6 +30,9 @@ class RoutesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Elimina una ruta del historial y actualiza la lista.
+     */
     fun deleteRoute(routeId: String) {
         repository.deleteRoute(
             routeId,

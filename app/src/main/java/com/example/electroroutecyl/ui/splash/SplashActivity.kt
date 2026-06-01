@@ -16,6 +16,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/**
+ * Pantalla inicial que valida sesión y precarga datos antes de entrar.
+ */
 class SplashActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySplashBinding
@@ -28,6 +31,9 @@ class SplashActivity : AppCompatActivity() {
     private var hasNavigated = false
     private var preloadStarted = false
 
+    /**
+     * Inicializa la pantalla y prepara sus datos principales.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySplashBinding.inflate(layoutInflater)
@@ -39,6 +45,9 @@ class SplashActivity : AppCompatActivity() {
         authViewModel.checkSession()
     }
 
+    /**
+     * Inicia el tiempo mínimo de visualización de la pantalla inicial.
+     */
     private fun startMinimumSplashTime() {
         lifecycleScope.launch {
             delay(SPLASH_MINIMUM_TIME_MS)
@@ -47,6 +56,9 @@ class SplashActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Observa el estado de autenticación y actualiza navegación y errores.
+     */
     private fun observeAuthState() {
         authViewModel.authState.observe(this) { state ->
             when (state) {
@@ -73,6 +85,9 @@ class SplashActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Precarga datos de sesión antes de abrir la pantalla principal.
+     */
     private fun startPreloadAndGoToMain() {
         if (preloadStarted) return
 
@@ -88,6 +103,9 @@ class SplashActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Navega cuando terminan la espera mínima y la precarga necesaria.
+     */
     private fun navigateIfReady() {
         val intent = pendingIntent ?: return
 
@@ -100,6 +118,9 @@ class SplashActivity : AppCompatActivity() {
         finish()
     }
 
+    /**
+     * Agrupa claves de argumentos y métodos de creación del fragmento.
+     */
     companion object {
         private const val SPLASH_MINIMUM_TIME_MS = 1000L
         private const val PRELOAD_MAX_TIME_MS = 2500L

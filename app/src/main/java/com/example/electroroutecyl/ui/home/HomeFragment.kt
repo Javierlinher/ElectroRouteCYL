@@ -20,6 +20,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * Pantalla inicial con resumen de usuario, vehículo y rutas recientes.
+ */
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
@@ -27,6 +30,9 @@ class HomeFragment : Fragment() {
 
     private val viewModel: HomeViewModel by viewModels()
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -36,12 +42,18 @@ class HomeFragment : Fragment() {
         return binding.root
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupListeners()
         observeViewModel()
         viewModel.loadHomeData()
     }
 
+    /**
+     * Configura los listeners de botones y acciones principales.
+     */
     private fun setupListeners() {
         binding.btnGoToMap.setOnClickListener {
             (activity as? MainActivity)
@@ -60,6 +72,9 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * Observa los LiveData del ViewModel y actualiza la pantalla.
+     */
     private fun observeViewModel() {
         viewModel.userName.observe(viewLifecycleOwner) { userName ->
             binding.tvGreeting.text = getString(R.string.home_greeting_format, userName)
@@ -103,6 +118,9 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * Muestra en inicio las rutas recientes del usuario.
+     */
     private fun renderRecentRoutes(routes: List<RouteInfo>) {
         binding.layoutRecentRoutesList.removeAllViews()
 
@@ -138,6 +156,9 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * Muestra el detalle de una ruta reciente guardada.
+     */
     private fun showSavedRouteDialog(route: RouteInfo) {
         if (route.destinoLatitud == 0.0 && route.destinoLongitud == 0.0) {
             Toast.makeText(
@@ -172,6 +193,9 @@ class HomeFragment : Fragment() {
             .show()
     }
 
+    /**
+     * Genera el título mostrado para una ruta del historial.
+     */
     private fun getRouteHistoryTitle(route: RouteInfo): String {
         return getString(
             R.string.route_history_title_format,
@@ -179,6 +203,9 @@ class HomeFragment : Fragment() {
         )
     }
 
+    /**
+     * Devuelve un nombre legible para origen o destino de ruta.
+     */
     private fun getDisplayRouteName(name: String?, fallback: String): String {
         val cleanName = name.orEmpty().trim()
 
@@ -195,16 +222,25 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * Formatea la fecha de una ruta guardada para mostrarla.
+     */
     private fun formatRouteDate(timestamp: Long): String {
         return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
             .format(Date(timestamp))
     }
 
+    /**
+     * Refresca datos o sensores al volver a mostrar la pantalla.
+     */
     override fun onResume() {
         super.onResume()
         viewModel.loadHomeData()
     }
 
+    /**
+     * Libera el binding para evitar referencias a vistas destruidas.
+     */
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

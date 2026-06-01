@@ -1,5 +1,8 @@
 package com.example.electroroutecyl.data.model
 
+/**
+ * Vehículo disponible en el catálogo local de modelos eléctricos.
+ */
 data class CatalogVehicle(
     val id: String = "",
     val marca: String = "",

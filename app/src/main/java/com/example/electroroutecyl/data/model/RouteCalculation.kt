@@ -1,5 +1,8 @@
 package com.example.electroroutecyl.data.model
 
+/**
+ * Indica si la ruta calculada es directa o requiere una parada de carga.
+ */
 enum class RouteResultMode {
     DIRECT,
     DIRECT_LOW_BATTERY,
@@ -7,6 +10,9 @@ enum class RouteResultMode {
     TO_CHARGING_STATION
 }
 
+/**
+ * Resumen técnico de una ruta calculada para un vehículo eléctrico.
+ */
 data class RouteCalculation(
     val distanceKm: Double = 0.0,
     val durationMin: Int = 0,

@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import com.example.electroroutecyl.data.model.SavedPlace
 import com.example.electroroutecyl.data.repository.FavoritesRepository
 
+/**
+ * Gestiona el estado de los lugares favoritos del usuario.
+ */
 class FavoritesViewModel : ViewModel() {
 
     private val repository = FavoritesRepository()
@@ -16,6 +19,9 @@ class FavoritesViewModel : ViewModel() {
     private val _message = MutableLiveData<String>()
     val message: LiveData<String> = _message
 
+    /**
+     * Solicita la lista actualizada de lugares favoritos.
+     */
     fun loadPlaces() {
         repository.getSavedPlaces(
             onSuccess = {
@@ -27,6 +33,9 @@ class FavoritesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Añade un favorito y actualiza el estado mostrado en la pantalla.
+     */
     fun addPlace(place: SavedPlace) {
         repository.addPlace(
             place = place,
@@ -40,6 +49,9 @@ class FavoritesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Guarda cambios de un favorito y refresca la lista observada.
+     */
     fun updatePlace(place: SavedPlace) {
         repository.updatePlace(
             place = place,
@@ -53,6 +65,9 @@ class FavoritesViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Elimina un favorito y actualiza la lista de lugares guardados.
+     */
     fun deletePlace(placeId: String) {
         repository.deletePlace(
             placeId = placeId,

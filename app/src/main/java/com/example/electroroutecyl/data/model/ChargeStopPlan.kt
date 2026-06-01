@@ -1,5 +1,8 @@
 package com.example.electroroutecyl.data.model
 
+/**
+ * Planifica una parada de carga dentro de una ruta calculada.
+ */
 data class ChargeStopPlan(
     val station: ChargingStation,
     val route: RouteApiResult,

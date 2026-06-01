@@ -21,6 +21,9 @@ import com.example.electroroutecyl.ui.map.MapFragment
 import com.google.android.material.button.MaterialButton
 import com.google.firebase.auth.FirebaseAuth
 
+/**
+ * Pantalla que lista y gestiona los lugares favoritos guardados.
+ */
 class FavoritesFragment : Fragment() {
 
     private lateinit var listView: ListView
@@ -31,6 +34,9 @@ class FavoritesFragment : Fragment() {
 
     private var places: MutableList<SavedPlace> = mutableListOf()
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -39,6 +45,9 @@ class FavoritesFragment : Fragment() {
         return inflater.inflate(R.layout.fragment_favorites, container, false)
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         listView = view.findViewById(R.id.listFavorites)
         tvEmpty = view.findViewById(R.id.tvEmptyFavorites)
@@ -51,6 +60,9 @@ class FavoritesFragment : Fragment() {
         }
     }
 
+    /**
+     * Muestra favoritos disponibles en caché antes de consultar Firestore.
+     */
     private fun loadCachedPlaces() {
         val uid = auth.currentUser?.uid
 
@@ -63,6 +75,9 @@ class FavoritesFragment : Fragment() {
         }
     }
 
+    /**
+     * Solicita la lista actualizada de lugares favoritos.
+     */
     private fun loadPlaces() {
         repo.getSavedPlaces(
             onSuccess = {
@@ -76,6 +91,9 @@ class FavoritesFragment : Fragment() {
         )
     }
 
+    /**
+     * Pinta la lista de lugares favoritos en pantalla.
+     */
     private fun renderPlaces(newPlaces: List<SavedPlace>) {
         places = newPlaces.toMutableList()
 
@@ -91,6 +109,10 @@ class FavoritesFragment : Fragment() {
                 0,
                 places
             ) {
+
+                /**
+                 * Crea o reutiliza la fila visual de una lista de la pantalla.
+                 */
                 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                     val itemView = convertView ?: layoutInflater.inflate(
                         R.layout.item_favorite_place,
@@ -114,6 +136,9 @@ class FavoritesFragment : Fragment() {
         }
     }
 
+    /**
+     * Muestra los detalles del lugar favorito seleccionado.
+     */
     private fun showDetailDialog(place: SavedPlace) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_favorite_place_details, null)
 
@@ -174,6 +199,9 @@ class FavoritesFragment : Fragment() {
         dialog.show()
     }
 
+    /**
+     * Abre el mapa usando el lugar favorito como destino.
+     */
     private fun openInMap(place: SavedPlace) {
         val fragment = MapFragment.newInstance(
             place.latitud,
@@ -187,6 +215,10 @@ class FavoritesFragment : Fragment() {
             ?.addToBackStack(null)
             ?.commit()
     }
+
+    /**
+     * Abre el mapa usando el lugar favorito como origen manual.
+     */
     private fun openInMapAsOrigin(place: SavedPlace) {
         val fragment = MapFragment.newInstanceWithOrigin(
             lat = place.latitud,
@@ -201,6 +233,9 @@ class FavoritesFragment : Fragment() {
             ?.commit()
     }
 
+    /**
+     * Muestra opciones para editar un lugar favorito.
+     */
     private fun showEditDialog(place: SavedPlace) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_edit_favorite_place, null)
 
@@ -258,6 +293,9 @@ class FavoritesFragment : Fragment() {
         dialog.show()
     }
 
+    /**
+     * Muestra confirmación antes de eliminar un lugar favorito.
+     */
     private fun showDeleteDialog(place: SavedPlace) {
         AlertDialog.Builder(requireContext())
             .setTitle(getString(R.string.delete_place))

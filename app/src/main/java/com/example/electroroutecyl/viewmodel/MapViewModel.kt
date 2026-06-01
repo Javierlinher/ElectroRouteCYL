@@ -31,6 +31,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlin.math.max
 
+/**
+ * Coordina datos, cálculo de rutas y mensajes usados por el mapa.
+ */
 class MapViewModel : ViewModel() {
 
     private val mapRepository = MapRepository()
@@ -69,6 +72,9 @@ class MapViewModel : ViewModel() {
     private var pendingRouteContext: PendingRouteContext? = null
     private var savedPlacesLoadedForNameResolution = false
 
+    /**
+     * Carga vehículo, estaciones y favoritos necesarios para el mapa.
+     */
     fun loadInitialData(context: Context) {
         loadCachedInitialData()
         loadChargingStations(context)
@@ -76,6 +82,9 @@ class MapViewModel : ViewModel() {
         loadSavedPlacesForNameResolution()
     }
 
+    /**
+     * Rellena el mapa con datos ya disponibles en caché de sesión.
+     */
     private fun loadCachedInitialData() {
         val uid = auth.currentUser?.uid
 
@@ -95,6 +104,9 @@ class MapViewModel : ViewModel() {
         _currentVehicle.value = cachedVehicle
     }
 
+    /**
+     * Consulta la temperatura de la ubicación actual del mapa.
+     */
     fun loadCurrentLocationTemperature(lat: Double, lng: Double) {
         _currentLocationTemperature.postValue(null)
 
@@ -110,6 +122,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Carga estaciones de carga para mostrarlas en el mapa.
+     */
     private fun loadChargingStations(context: Context) {
         mapRepository.getChargingStations(
             context = context,
@@ -123,6 +138,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Carga el vehículo activo para mostrar autonomía en inicio o ajustes.
+     */
     private fun loadCurrentVehicle() {
         mapRepository.getCurrentVehicle(
             onSuccess = {
@@ -135,6 +153,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Carga favoritos para resolver nombres de origen y destino.
+     */
     private fun loadSavedPlacesForNameResolution() {
         if (AppSessionCache.savedPlaces.isNotEmpty()) {
             savedPlacesLoadedForNameResolution = true
@@ -151,6 +172,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Calcula una ruta considerando batería, temperatura y tipo de conducción.
+     */
     fun calculateRouteWithConditions(
         originLat: Double,
         originLng: Double,
@@ -310,6 +334,10 @@ class MapViewModel : ViewModel() {
             }
         }
     }
+
+    /**
+     * Calcula una ruta que pasa por el origen manual seleccionado.
+     */
     fun calculateRouteThroughManualOrigin(
         currentLat: Double,
         currentLng: Double,
@@ -474,10 +502,16 @@ class MapViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Mantiene la ruta directa aunque llegue por debajo de la reserva.
+     */
     fun keepDirectRouteDespiteLowBattery() {
         _message.value = MapUserMessage(MapUserMessageType.DIRECT_LOW_BATTERY_KEPT)
     }
 
+    /**
+     * Recalcula la ruta usando la estación de carga recomendada.
+     */
     fun calculateRouteViaBestChargingStation() {
         val context = pendingRouteContext
 
@@ -559,6 +593,9 @@ class MapViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Busca el mejor plan de carga y aplica alternativas si no hay candidato.
+     */
     private suspend fun findBestChargingPlanWithFallback(
         context: PendingRouteContext
     ): ChargeStopPlan? {
@@ -603,6 +640,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Evalúa estaciones candidatas y elige la más adecuada para la ruta.
+     */
     private suspend fun findBestPlanFromCandidates(
         context: PendingRouteContext,
         candidates: List<ChargingStationSelector.StationCandidate>
@@ -626,6 +666,9 @@ class MapViewModel : ViewModel() {
         return bestPlan
     }
 
+    /**
+     * Construye el plan de parada y carga para una estación concreta.
+     */
     private suspend fun buildChargeStopPlanForStation(
         context: PendingRouteContext,
         station: ChargingStation
@@ -710,6 +753,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Calcula una ruta hasta la estación alcanzable más cercana.
+     */
     fun calculateRouteToNearestReachableStation() {
         val context = pendingRouteContext
 
@@ -808,6 +854,9 @@ class MapViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Guarda como favorito una coordenada seleccionada en el mapa.
+     */
     fun savePlaceFromMap(
         name: String,
         type: String,
@@ -832,6 +881,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Guarda la ruta calculada actual en el historial.
+     */
     fun saveCurrentRoute() {
         val route = _lastRouteData.value
 
@@ -851,6 +903,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Resuelve un nombre legible para origen o destino de ruta.
+     */
     private suspend fun resolveRoutePointName(
         lat: Double,
         lng: Double,
@@ -880,6 +935,9 @@ class MapViewModel : ViewModel() {
         return fallbackName
     }
 
+    /**
+     * Garantiza favoritos cargados para resolver nombres de rutas.
+     */
     private suspend fun ensureSavedPlacesAvailable() {
         if (savedPlacesLoadedForNameResolution || AppSessionCache.savedPlaces.isNotEmpty()) {
             return
@@ -899,6 +957,9 @@ class MapViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Busca un favorito cercano a la coordenada indicada.
+     */
     private fun findNearbySavedPlace(point: LatLng): SavedPlace? {
         return AppSessionCache.savedPlaces
             .filter { place ->
@@ -919,6 +980,9 @@ class MapViewModel : ViewModel() {
             ?.first
     }
 
+    /**
+     * Busca una estación de carga cercana a la coordenada indicada.
+     */
     private fun findNearbyChargingStation(point: LatLng): ChargingStation? {
         val stations = _chargingStations.value.orEmpty()
             .ifEmpty { AppSessionCache.chargingStations }
@@ -942,6 +1006,9 @@ class MapViewModel : ViewModel() {
             ?.first
     }
 
+    /**
+     * Calcula distancia en metros entre dos coordenadas del mapa.
+     */
     private fun calculateDistanceMeters(
         lat1: Double,
         lng1: Double,
@@ -961,6 +1028,9 @@ class MapViewModel : ViewModel() {
         return result[0]
     }
 
+    /**
+     * Detecta nombres de ruta genéricos que deben sustituirse.
+     */
     private fun isGenericRouteName(name: String): Boolean {
         val cleanName = name.trim().lowercase()
 
@@ -973,6 +1043,9 @@ class MapViewModel : ViewModel() {
                 cleanName == "current location"
     }
 
+    /**
+     * Calcula reserva mínima de llegada para paradas de carga.
+     */
     private fun getMinimumArrivalBatteryForChargingStation(
         batteryPercent: Int,
         reserveBatteryPercent: Int
@@ -984,6 +1057,9 @@ class MapViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Construye la entidad de historial a partir de una ruta calculada.
+     */
     private fun buildRouteInfo(
         originName: String,
         originLat: Double,
@@ -1049,6 +1125,9 @@ class MapViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Obtiene la potencia de carga útil del vehículo activo.
+     */
     private fun getVehicleChargingPower(vehicle: Vehicle): Double {
         return if (vehicle.potenciaCargaKw > 0.0) {
             vehicle.potenciaCargaKw
@@ -1058,6 +1137,9 @@ class MapViewModel : ViewModel() {
     }
 
 
+    /**
+     * Obtiene temperatura o devuelve valor neutro si falla la consulta.
+     */
     private suspend fun getTemperatureOrNeutralSuspend(
         lat: Double,
         lng: Double
@@ -1086,6 +1168,9 @@ class MapViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Agrupa claves de argumentos y métodos de creación del fragmento.
+     */
     companion object {
         private const val DEFAULT_CHARGING_POWER_KW = 50.0
         private const val DEFAULT_NEUTRAL_TEMPERATURE = 20.0
@@ -1095,11 +1180,17 @@ class MapViewModel : ViewModel() {
     }
 }
 
+/**
+ * Resultado interno de consulta de temperatura para origen o destino.
+ */
 private data class TemperatureFetchResult(
     val temperature: Double,
     val usedNeutralValue: Boolean
 )
 
+/**
+ * Contexto temporal usado para reintentar una ruta con carga intermedia.
+ */
 private data class PendingRouteContext(
     val origin: LatLng,
     val destination: LatLng,
@@ -1119,11 +1210,18 @@ private data class PendingRouteContext(
     val arrivalBatteryPercent: Int,
     val reserveBatteryPercent: Int
 )
+
+/**
+ * Mensaje de estado que el mapa muestra al usuario.
+ */
 data class MapUserMessage(
     val type: MapUserMessageType,
     val value: String? = null
 )
 
+/**
+ * Tipo visual asignado a los mensajes del mapa.
+ */
 enum class MapUserMessageType {
     NO_VEHICLE_SELECTED,
     NEUTRAL_TEMPERATURE_USED,
@@ -1143,6 +1241,9 @@ enum class MapUserMessageType {
     ROUTE_SAVE_ERROR
 }
 
+/**
+ * Motivos por los que una ruta eléctrica no puede planificarse.
+ */
 enum class RoutePlanningFailure {
     NO_VIABLE_CHARGING_ROUTE,
     NO_REACHABLE_STATION

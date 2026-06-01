@@ -22,6 +22,9 @@ import com.example.electroroutecyl.databinding.DialogUserProfileBinding
 import com.example.electroroutecyl.databinding.FragmentSettingsBinding
 import com.example.electroroutecyl.viewmodel.SettingsViewModel
 
+/**
+ * Pantalla de ajustes, perfil de usuario y preferencias de ruta.
+ */
 class SettingsFragment : Fragment() {
 
     private var _binding: FragmentSettingsBinding? = null
@@ -39,6 +42,9 @@ class SettingsFragment : Fragment() {
         LANGUAGE_ENGLISH_GB
     )
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -48,6 +54,9 @@ class SettingsFragment : Fragment() {
         return binding.root
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupInputs()
         setupConnectorSpinner()
@@ -57,12 +66,18 @@ class SettingsFragment : Fragment() {
         viewModel.loadData()
     }
 
+    /**
+     * Inicializa campos del formulario con valores por defecto o existentes.
+     */
     private fun setupInputs() {
         binding.etSafetyMargin.inputType = InputType.TYPE_CLASS_NUMBER
         binding.etDefaultPower.inputType =
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
     }
 
+    /**
+     * Configura el selector de conectores compatibles del vehículo.
+     */
     private fun setupConnectorSpinner() {
         val connectors = listOf(
             getString(R.string.connector_type_none),
@@ -81,6 +96,9 @@ class SettingsFragment : Fragment() {
         binding.spinnerConnector.adapter = adapter
     }
 
+    /**
+     * Configura el selector de idioma de la aplicación.
+     */
     private fun setupLanguageSpinner() {
         val languages = listOf(
             getString(R.string.language_spanish),
@@ -99,6 +117,9 @@ class SettingsFragment : Fragment() {
         binding.spinnerLanguage.setSelection(getCurrentLanguagePosition())
     }
 
+    /**
+     * Configura los listeners de botones y acciones principales.
+     */
     private fun setupListeners() {
         binding.btnUserProfile.setOnClickListener {
             showUserProfileDialog()
@@ -117,6 +138,9 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    /**
+     * Observa los LiveData del ViewModel y actualiza la pantalla.
+     */
     private fun observeViewModel() {
         viewModel.userName.observe(viewLifecycleOwner) {
             currentUserName = it
@@ -177,6 +201,9 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    /**
+     * Muestra el diálogo para consultar y editar datos del perfil.
+     */
     private fun showUserProfileDialog() {
         val dialogBinding = DialogUserProfileBinding.inflate(layoutInflater)
         val isGoogleOnlyAccount = currentUsesGoogleProvider && !currentUsesPasswordProvider
@@ -273,6 +300,9 @@ class SettingsFragment : Fragment() {
         dialog.show()
     }
 
+    /**
+     * Adapta los campos del perfil según sea cuenta Google o contraseña.
+     */
     private fun configureProfileDialogForAccountType(
         dialogBinding: DialogUserProfileBinding,
         isGoogleOnlyAccount: Boolean
@@ -317,6 +347,9 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    /**
+     * Limpia errores visibles del diálogo de perfil.
+     */
     private fun clearProfileDialogErrors(dialogBinding: DialogUserProfileBinding) {
         dialogBinding.tilProfileName.error = null
         dialogBinding.tilProfileEmail.error = null
@@ -325,6 +358,9 @@ class SettingsFragment : Fragment() {
         dialogBinding.tilConfirmNewPassword.error = null
     }
 
+    /**
+     * Valida y guarda preferencias de conectores, idioma y perfil.
+     */
     private fun saveSettings() {
         val marginText = binding.etSafetyMargin.text.toString().trim()
         val powerText = binding.etDefaultPower.text.toString().trim()
@@ -364,6 +400,9 @@ class SettingsFragment : Fragment() {
         )
     }
 
+    /**
+     * Devuelve la posición del idioma actual en el selector.
+     */
     private fun getCurrentLanguagePosition(): Int {
         return when (getCurrentLanguageTag()) {
             LANGUAGE_ENGLISH_GB -> 1
@@ -371,6 +410,9 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    /**
+     * Obtiene la etiqueta del idioma seleccionado en ajustes.
+     */
     private fun getCurrentLanguageTag(): String {
         val appLocales = AppCompatDelegate.getApplicationLocales()
         val selectedAppLanguage = appLocales[0]?.toLanguageTag().orEmpty()
@@ -392,6 +434,9 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    /**
+     * Aplica el idioma elegido y recrea la pantalla si cambia.
+     */
     private fun applySelectedLanguage() {
         val selectedPosition = binding.spinnerLanguage.selectedItemPosition
         val selectedLanguageTag = languageTags[selectedPosition]
@@ -410,11 +455,17 @@ class SettingsFragment : Fragment() {
         AppCompatDelegate.setApplicationLocales(appLocale)
     }
 
+    /**
+     * Libera el binding para evitar referencias a vistas destruidas.
+     */
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
     }
 
+    /**
+     * Agrupa claves de argumentos y métodos de creación del fragmento.
+     */
     companion object {
         private const val LANGUAGE_SPANISH = "es"
         private const val LANGUAGE_ENGLISH_GB = "en-GB"

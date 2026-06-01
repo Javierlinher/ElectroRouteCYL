@@ -1,5 +1,8 @@
 package com.example.electroroutecyl.data.model
 
+/**
+ * Vehículo eléctrico del usuario con sus datos de autonomía y carga.
+ */
 data class Vehicle(
     val id: String = "",
     val nombreVisible: String = "",

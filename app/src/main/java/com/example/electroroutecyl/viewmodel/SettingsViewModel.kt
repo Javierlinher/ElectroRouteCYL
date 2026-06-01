@@ -14,6 +14,9 @@ import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 
+/**
+ * Gestiona perfil, preferencias y cierre de sesión desde ajustes.
+ */
 class SettingsViewModel : ViewModel() {
 
     private val repository = SettingsRepository()
@@ -44,6 +47,9 @@ class SettingsViewModel : ViewModel() {
     private val _message = MutableLiveData<String>()
     val message: LiveData<String> = _message
 
+    /**
+     * Carga los datos necesarios para mostrar la pantalla actual.
+     */
     fun loadData() {
         loadAuthProviderInfo()
         loadUserProfile()
@@ -51,6 +57,9 @@ class SettingsViewModel : ViewModel() {
         loadCurrentVehicle()
     }
 
+    /**
+     * Identifica si la cuenta usa Google o email y contraseña.
+     */
     private fun loadAuthProviderInfo() {
         val user = auth.currentUser
 
@@ -63,6 +72,9 @@ class SettingsViewModel : ViewModel() {
         } ?: false
     }
 
+    /**
+     * Carga el perfil del usuario para saludo y datos personales.
+     */
     private fun loadUserProfile() {
         val firebaseUser = auth.currentUser
 
@@ -114,6 +126,9 @@ class SettingsViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Carga las preferencias guardadas del usuario.
+     */
     private fun loadSettings() {
         repository.getSettings(
             onSuccess = {
@@ -125,6 +140,9 @@ class SettingsViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Carga el vehículo activo para mostrar autonomía en inicio o ajustes.
+     */
     private fun loadCurrentVehicle() {
         repository.getCurrentVehicle(
             onSuccess = {
@@ -136,6 +154,9 @@ class SettingsViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Valida y guarda preferencias de conectores, idioma y perfil.
+     */
     fun saveSettings(
         margenSeguridadBateria: Int,
         conectorPreferido: String,
@@ -161,6 +182,9 @@ class SettingsViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Valida y actualiza los datos personales del perfil.
+     */
     fun updateUserProfile(
         nombreVisible: String,
         email: String,
@@ -236,6 +260,9 @@ class SettingsViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Actualiza los datos editables de una cuenta Google.
+     */
     private fun updateGoogleOnlyProfile(
         user: FirebaseUser,
         nombreVisible: String,
@@ -262,6 +289,9 @@ class SettingsViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Actualiza perfil, email o contraseña de una cuenta con password.
+     */
     private fun updatePasswordAccountProfile(
         user: FirebaseUser,
         nombreVisible: String,
@@ -311,6 +341,9 @@ class SettingsViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Aplica cambios de nombre, email y contraseña en Firebase.
+     */
     private fun applyPasswordAccountUpdates(
         user: FirebaseUser,
         nombreVisible: String,
@@ -344,6 +377,9 @@ class SettingsViewModel : ViewModel() {
         )
     }
 
+    /**
+     * Actualiza el nombre visible del usuario en Firebase Auth.
+     */
     private fun updateAuthDisplayName(
         user: FirebaseUser,
         nombreVisible: String,
@@ -363,6 +399,9 @@ class SettingsViewModel : ViewModel() {
             }
     }
 
+    /**
+     * Vincula una contraseña a cuentas que aún no la tienen configurada.
+     */
     private fun linkPasswordIfNeeded(
         user: FirebaseUser,
         email: String,
@@ -392,6 +431,9 @@ class SettingsViewModel : ViewModel() {
             }
     }
 
+    /**
+     * Cambia la contraseña si el usuario introdujo una nueva válida.
+     */
     private fun updatePasswordIfNeeded(
         user: FirebaseUser,
         newPassword: String,
@@ -412,6 +454,9 @@ class SettingsViewModel : ViewModel() {
             }
     }
 
+    /**
+     * Cambia el email de autenticación si el usuario lo modificó.
+     */
     private fun updateEmailIfNeeded(
         user: FirebaseUser,
         email: String,
@@ -433,6 +478,9 @@ class SettingsViewModel : ViewModel() {
             }
     }
 
+    /**
+     * Actualiza el documento de perfil del usuario en Firestore.
+     */
     private fun updateUserDocument(
         uid: String,
         nombreVisible: String,
@@ -459,6 +507,9 @@ class SettingsViewModel : ViewModel() {
             }
     }
 
+    /**
+     * Actualiza el documento de usuario sin mostrar mensajes en pantalla.
+     */
     private fun updateUserDocumentSilently(
         uid: String,
         nombreVisible: String,
@@ -477,18 +528,27 @@ class SettingsViewModel : ViewModel() {
             .set(data, SetOptions.merge())
     }
 
+    /**
+     * Comprueba si la cuenta usa proveedor de email y contraseña.
+     */
     private fun isPasswordProviderUser(user: FirebaseUser): Boolean {
         return user.providerData.any { provider ->
             provider.providerId == EmailAuthProvider.PROVIDER_ID
         }
     }
 
+    /**
+     * Comprueba si la cuenta está vinculada a Google.
+     */
     private fun isGoogleProviderUser(user: FirebaseUser): Boolean {
         return user.providerData.any { provider ->
             provider.providerId == GoogleAuthProvider.PROVIDER_ID
         }
     }
 
+    /**
+     * Cierra sesión y actualiza el estado visible de la pantalla.
+     */
     fun logout() {
         repository.logout()
         _logoutSuccess.value = true

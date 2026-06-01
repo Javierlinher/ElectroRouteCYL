@@ -4,8 +4,14 @@ import android.content.Context
 import com.example.electroroutecyl.data.model.CatalogVehicle
 import org.json.JSONArray
 
+/**
+ * Fuente local que lee el catálogo de vehículos eléctricos desde assets.
+ */
 class CatalogVehicleLocalDataSource {
 
+    /**
+     * Lee y convierte el catálogo local de vehículos desde JSON.
+     */
     fun loadCatalogVehicles(context: Context): List<CatalogVehicle> {
         val jsonString = context.assets
             .open("catalog_vehicles.json")

@@ -22,6 +22,9 @@ import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 
+/**
+ * Pantalla de acceso con email, contraseña y autenticación con Google.
+ */
 class LoginFragment : Fragment() {
 
     private var _binding: FragmentLoginBinding? = null
@@ -60,6 +63,9 @@ class LoginFragment : Fragment() {
         }
     }
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -69,12 +75,18 @@ class LoginFragment : Fragment() {
         return binding.root
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupGoogle()
         setupListeners()
         observeAuthState()
     }
 
+    /**
+     * Configura el inicio de sesión con Google en la pantalla de acceso.
+     */
     private fun setupGoogle() {
         val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestIdToken(getString(R.string.default_web_client_id))
@@ -84,6 +96,9 @@ class LoginFragment : Fragment() {
         googleSignInClient = GoogleSignIn.getClient(requireActivity(), options)
     }
 
+    /**
+     * Configura los listeners de botones y acciones principales.
+     */
     private fun setupListeners() {
         binding.btnLogin.setOnClickListener {
             val email = binding.etEmail.text.toString().trim()
@@ -120,6 +135,9 @@ class LoginFragment : Fragment() {
         }
     }
 
+    /**
+     * Valida email y contraseña antes de intentar iniciar sesión.
+     */
     private fun validateInputs(email: String, password: String): Boolean {
         var isValid = true
 
@@ -145,6 +163,9 @@ class LoginFragment : Fragment() {
         return isValid
     }
 
+    /**
+     * Observa el estado de autenticación y actualiza navegación y errores.
+     */
     private fun observeAuthState() {
         authViewModel.authState.observe(viewLifecycleOwner) { state ->
             when (state) {
@@ -178,6 +199,9 @@ class LoginFragment : Fragment() {
         }
     }
 
+    /**
+     * Activa o desactiva el estado de carga del formulario de acceso.
+     */
     private fun setLoading(isLoading: Boolean) {
         binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
         binding.btnLogin.isEnabled = !isLoading
@@ -186,6 +210,9 @@ class LoginFragment : Fragment() {
         binding.tvForgotPassword.isEnabled = !isLoading
     }
 
+    /**
+     * Traduce errores de Firebase a mensajes comprensibles para el usuario.
+     */
     private fun mapFirebaseError(message: String?): String {
         return when {
             message?.contains("badly formatted", true) == true ->
@@ -205,6 +232,9 @@ class LoginFragment : Fragment() {
         }
     }
 
+    /**
+     * Libera el binding para evitar referencias a vistas destruidas.
+     */
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

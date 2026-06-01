@@ -14,6 +14,9 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
+/**
+ * Precarga datos esenciales de usuario para acelerar la sesión inicial.
+ */
 class AppPreloadRepository {
 
     private val auth = FirebaseAuth.getInstance()
@@ -24,6 +27,9 @@ class AppPreloadRepository {
     private val routeRepository = RouteRepository()
     private val mapRepository = MapRepository()
 
+    /**
+     * Carga en caché perfil, ajustes, vehículos, favoritos, rutas y cargadores.
+     */
     suspend fun preload(context: Context) {
         val user = auth.currentUser
 
@@ -55,6 +61,9 @@ class AppPreloadRepository {
         AppSessionCache.isPreloaded = true
     }
 
+    /**
+     * Precarga el perfil del usuario autenticado desde Firestore.
+     */
     private suspend fun preloadUserProfile(uid: String) {
         val firebaseUser = auth.currentUser ?: return
 
@@ -110,6 +119,9 @@ class AppPreloadRepository {
         AppSessionCache.userEmail = profile.second
     }
 
+    /**
+     * Precarga las preferencias de la aplicación del usuario.
+     */
     private suspend fun preloadSettings(uid: String) {
         val settings = suspendCancellableCoroutine<AppSettings> { continuation ->
             db.collection("users")
@@ -135,6 +147,9 @@ class AppPreloadRepository {
         AppSessionCache.currentVehicleId = settings.ultimoVehiculoSeleccionadoId.ifBlank { null }
     }
 
+    /**
+     * Precarga los vehículos asociados al usuario actual.
+     */
     private suspend fun preloadUserVehicles() {
         val vehicles = suspendRepositoryCall<List<Vehicle>> { onSuccess, onError ->
             vehicleRepository.getUserVehicles(
@@ -146,6 +161,9 @@ class AppPreloadRepository {
         AppSessionCache.userVehicles = vehicles
     }
 
+    /**
+     * Precarga el catálogo local de vehículos eléctricos.
+     */
     private suspend fun preloadCatalogVehicles(context: Context) {
         val catalog = suspendRepositoryCall<List<CatalogVehicle>> { onSuccess, onError ->
             vehicleRepository.getCatalogVehicles(
@@ -158,6 +176,9 @@ class AppPreloadRepository {
         AppSessionCache.catalogVehicles = catalog
     }
 
+    /**
+     * Precarga los lugares favoritos del usuario.
+     */
     private suspend fun preloadSavedPlaces() {
         val places = suspendRepositoryCall<List<SavedPlace>> { onSuccess, onError ->
             savedPlaceRepository.getSavedPlaces(
@@ -169,6 +190,9 @@ class AppPreloadRepository {
         AppSessionCache.savedPlaces = places
     }
 
+    /**
+     * Precarga el historial reciente de rutas del usuario.
+     */
     private suspend fun preloadRecentRoutes() {
         val routes = suspendRepositoryCall<List<RouteInfo>> { onSuccess, onError ->
             routeRepository.getSavedRoutes(
@@ -181,6 +205,9 @@ class AppPreloadRepository {
         AppSessionCache.recentRoutes = routes
     }
 
+    /**
+     * Precarga las estaciones de carga disponibles para el mapa.
+     */
     private suspend fun preloadChargingStations(context: Context) {
         val stations = suspendRepositoryCall<List<ChargingStation>> { onSuccess, onError ->
             mapRepository.getChargingStations(
@@ -193,6 +220,9 @@ class AppPreloadRepository {
         AppSessionCache.chargingStations = stations
     }
 
+    /**
+     * Convierte callbacks de repositorio en una llamada suspendida segura.
+     */
     private suspend fun <T> suspendRepositoryCall(
         call: (
             onSuccess: (T) -> Unit,

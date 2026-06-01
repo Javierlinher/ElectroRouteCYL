@@ -5,12 +5,21 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/**
+ * Calcula consumo, autonomía y tiempos de carga para vehículos eléctricos.
+ */
 object ConsumptionUtils {
 
+    /**
+     * Calcula la temperatura media entre origen y destino de la ruta.
+     */
     fun getAverageTemperature(originTemperature: Double, destinationTemperature: Double): Double {
         return (originTemperature + destinationTemperature) / 2.0
     }
 
+    /**
+     * Devuelve el factor de consumo asociado a la temperatura.
+     */
     fun getTemperatureMultiplier(temperature: Double): Double {
         return when {
             temperature < 0.0 -> 1.35
@@ -21,6 +30,9 @@ object ConsumptionUtils {
         }
     }
 
+    /**
+     * Devuelve el factor de consumo según tipo de conducción.
+     */
     fun getRouteTypeMultiplier(routeType: RouteType): Double {
         return when (routeType) {
             RouteType.CITY -> 0.98
@@ -29,14 +41,23 @@ object ConsumptionUtils {
         }
     }
 
+    /**
+     * Aplica al consumo base el ajuste por temperatura media.
+     */
     fun applyTemperatureFactor(baseConsumption: Double, averageTemperature: Double): Double {
         return baseConsumption * getTemperatureMultiplier(averageTemperature)
     }
 
+    /**
+     * Aplica al consumo el ajuste por tipo de ruta.
+     */
     fun applyRouteTypeFactor(consumption: Double, routeType: RouteType): Double {
         return consumption * getRouteTypeMultiplier(routeType)
     }
 
+    /**
+     * Calcula consumo final combinando temperatura y tipo de ruta.
+     */
     fun calculateAdjustedConsumption(
         baseConsumption: Double,
         averageTemperature: Double,
@@ -47,6 +68,9 @@ object ConsumptionUtils {
                 getRouteTypeMultiplier(routeType)
     }
 
+    /**
+     * Calcula la energía útil disponible según batería y degradación.
+     */
     fun calculateAvailableEnergy(
         batteryCapacityKwh: Double,
         batteryPercent: Int
@@ -54,6 +78,9 @@ object ConsumptionUtils {
         return batteryCapacityKwh * batteryPercent / 100.0
     }
 
+    /**
+     * Calcula la autonomía estimada a partir de energía y consumo.
+     */
     fun calculateRange(
         availableEnergyKwh: Double,
         adjustedConsumptionKwh100km: Double
@@ -62,6 +89,9 @@ object ConsumptionUtils {
         return availableEnergyKwh / adjustedConsumptionKwh100km * 100.0
     }
 
+    /**
+     * Calcula la energía necesaria para cubrir la distancia de ruta.
+     */
     fun calculateRouteConsumption(
         distanceKm: Double,
         adjustedConsumptionKwh100km: Double
@@ -69,6 +99,9 @@ object ConsumptionUtils {
         return distanceKm * adjustedConsumptionKwh100km / 100.0
     }
 
+    /**
+     * Estima el porcentaje de batería restante al llegar al destino.
+     */
     fun calculateArrivalBatteryPercent(
         batteryCapacityKwh: Double,
         availableEnergyKwh: Double,
@@ -82,6 +115,9 @@ object ConsumptionUtils {
         return percent.roundToInt().coerceIn(0, 100)
     }
 
+    /**
+     * Estima batería restante tras recorrer una distancia concreta.
+     */
     fun calculateBatteryAfterDistancePercent(
         batteryCapacityKwh: Double,
         initialBatteryPercent: Int,
@@ -98,6 +134,9 @@ object ConsumptionUtils {
         )
     }
 
+    /**
+     * Devuelve la reserva de batería recomendada según temperatura.
+     */
     fun getReserveBatteryPercent(averageTemperature: Double): Int {
         return if (averageTemperature < 5.0) {
             20
@@ -106,6 +145,9 @@ object ConsumptionUtils {
         }
     }
 
+    /**
+     * Calcula la batería mínima de salida para llegar con reserva.
+     */
     fun calculateRequiredDepartureBatteryPercent(
         batteryCapacityKwh: Double,
         distanceKm: Double,
@@ -120,6 +162,9 @@ object ConsumptionUtils {
         return ceil(percentNeeded + reserveBatteryPercent + 5).toInt().coerceIn(0, 100)
     }
 
+    /**
+     * Estima minutos de carga necesarios entre dos porcentajes de batería.
+     */
     fun calculateChargingTimeMinutes(
         batteryCapacityKwh: Double,
         startBatteryPercent: Int,

@@ -12,6 +12,9 @@ import androidx.fragment.app.setFragmentResult
 import com.example.electroroutecyl.R
 import com.example.electroroutecyl.databinding.FragmentAddEditVehicleBinding
 
+/**
+ * Pantalla para crear o editar un vehículo eléctrico del usuario.
+ */
 class AddEditVehicleFragment : Fragment() {
 
     private var _binding: FragmentAddEditVehicleBinding? = null
@@ -23,6 +26,9 @@ class AddEditVehicleFragment : Fragment() {
         "CHAdeMO"
     )
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -32,12 +38,18 @@ class AddEditVehicleFragment : Fragment() {
         return binding.root
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupConnectorSpinner()
         loadArguments()
         setupButtons()
     }
 
+    /**
+     * Configura el selector de conectores compatibles del vehículo.
+     */
     private fun setupConnectorSpinner() {
         val connectorLabels = listOf(
             getString(R.string.connector_ccs_combo_2),
@@ -54,6 +66,9 @@ class AddEditVehicleFragment : Fragment() {
         binding.spinnerVehicleConnector.adapter = adapter
     }
 
+    /**
+     * Carga los argumentos recibidos para editar el elemento seleccionado.
+     */
     private fun loadArguments() {
         val vehicleId = arguments?.getString(ARG_ID).orEmpty()
 
@@ -89,6 +104,9 @@ class AddEditVehicleFragment : Fragment() {
         selectConnector(connector)
     }
 
+    /**
+     * Selecciona en el formulario el conector del vehículo indicado.
+     */
     private fun selectConnector(connector: String) {
         val normalized = connector.lowercase()
 
@@ -101,6 +119,9 @@ class AddEditVehicleFragment : Fragment() {
         binding.spinnerVehicleConnector.setSelection(position)
     }
 
+    /**
+     * Configura los listeners de los botones principales del mapa.
+     */
     private fun setupButtons() {
         binding.btnSaveVehicle.setOnClickListener {
             saveVehicle()
@@ -111,6 +132,9 @@ class AddEditVehicleFragment : Fragment() {
         }
     }
 
+    /**
+     * Valida y guarda el vehículo creado o editado por el usuario.
+     */
     private fun saveVehicle() {
         clearInputErrors()
 
@@ -231,6 +255,9 @@ class AddEditVehicleFragment : Fragment() {
         parentFragmentManager.popBackStack()
     }
 
+    /**
+     * Convierte texto decimal del formulario a número válido.
+     */
     private fun parseDecimalNumber(text: String): Double? {
         val normalizedText = text.replace(",", ".")
         val value = normalizedText.toDoubleOrNull() ?: return null
@@ -242,6 +269,9 @@ class AddEditVehicleFragment : Fragment() {
         return value
     }
 
+    /**
+     * Estima autonomía usando batería, consumo y degradación del vehículo.
+     */
     private fun calculateEstimatedRangeKm(
         batteryKwh: Double,
         consumptionKwh100Km: Double
@@ -253,6 +283,9 @@ class AddEditVehicleFragment : Fragment() {
         return batteryKwh / consumptionKwh100Km * 100.0
     }
 
+    /**
+     * Limpia errores de los campos del formulario de vehículo.
+     */
     private fun clearInputErrors() {
         binding.etVehicleName.error = null
         binding.etVehicleBrand.error = null
@@ -262,16 +295,25 @@ class AddEditVehicleFragment : Fragment() {
         binding.etVehicleChargingPower.error = null
     }
 
+    /**
+     * Muestra un error en el campo de vehículo correspondiente.
+     */
     private fun showFieldError(field: EditText, message: String) {
         field.error = message
         field.requestFocus()
     }
 
+    /**
+     * Libera el binding para evitar referencias a vistas destruidas.
+     */
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
     }
 
+    /**
+     * Agrupa claves de argumentos y métodos de creación del fragmento.
+     */
     companion object {
         const val REQUEST_KEY = "add_edit_vehicle_request"
 
@@ -305,6 +347,9 @@ class AddEditVehicleFragment : Fragment() {
         private const val MIN_ESTIMATED_RANGE_KM = 120.0
         private const val MAX_ESTIMATED_RANGE_KM = 800.0
 
+        /**
+         * Crea el fragmento con los argumentos necesarios para abrirlo.
+         */
         fun newInstance(
             vehicleId: String = "",
             nombreVisible: String = "",

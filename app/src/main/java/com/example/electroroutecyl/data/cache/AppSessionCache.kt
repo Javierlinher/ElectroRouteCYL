@@ -7,6 +7,9 @@ import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.data.model.SavedPlace
 import com.example.electroroutecyl.data.model.Vehicle
 
+/**
+ * Caché en memoria con los datos de usuario reutilizados durante la sesión.
+ */
 object AppSessionCache {
 
     var isPreloaded: Boolean = false
@@ -25,10 +28,16 @@ object AppSessionCache {
     var recentRoutes: List<RouteInfo> = emptyList()
     var chargingStations: List<ChargingStation> = emptyList()
 
+    /**
+     * Comprueba si la caché pertenece al usuario autenticado indicado.
+     */
     fun hasDataForUser(uid: String?): Boolean {
         return !uid.isNullOrBlank() && userId == uid
     }
 
+    /**
+     * Vacía los datos de sesión al cerrar sesión o cambiar de usuario.
+     */
     fun clear() {
         isPreloaded = false
         userId = ""

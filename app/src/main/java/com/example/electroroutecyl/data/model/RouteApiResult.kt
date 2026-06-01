@@ -1,5 +1,8 @@
 package com.example.electroroutecyl.data.model
 
+/**
+ * Resultado normalizado devuelto por el servicio externo de rutas.
+ */
 data class RouteApiResult(
     val encodedPolyline: String,
     val distanceKm: Double,

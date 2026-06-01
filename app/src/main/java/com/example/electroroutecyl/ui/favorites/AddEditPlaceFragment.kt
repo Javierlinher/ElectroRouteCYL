@@ -13,6 +13,9 @@ import androidx.fragment.app.setFragmentResult
 import com.example.electroroutecyl.R
 import com.example.electroroutecyl.databinding.FragmentAddEditPlaceBinding
 
+/**
+ * Pantalla para crear o editar un lugar favorito del usuario.
+ */
 class AddEditPlaceFragment : Fragment() {
 
     private var _binding: FragmentAddEditPlaceBinding? = null
@@ -20,11 +23,17 @@ class AddEditPlaceFragment : Fragment() {
 
     private var placeId: String? = null
 
+    /**
+     * Inicializa la pantalla y prepara sus datos principales.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         placeId = arguments?.getString(ARG_PLACE_ID)
     }
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -34,6 +43,9 @@ class AddEditPlaceFragment : Fragment() {
         return binding.root
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupInputs()
         setupSpinner()
@@ -41,11 +53,17 @@ class AddEditPlaceFragment : Fragment() {
         setupListeners()
     }
 
+    /**
+     * Inicializa campos del formulario con valores por defecto o existentes.
+     */
     private fun setupInputs() {
         binding.etLatitude.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
         binding.etLongitude.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
     }
 
+    /**
+     * Configura el selector de tipo de lugar favorito.
+     */
     private fun setupSpinner() {
         val items = listOf(
             getString(R.string.place_type_home),
@@ -60,6 +78,9 @@ class AddEditPlaceFragment : Fragment() {
         )
     }
 
+    /**
+     * Carga los argumentos recibidos para editar el elemento seleccionado.
+     */
     private fun loadArguments() {
         binding.tvTitle.text = if (placeId == null) {
             getString(R.string.add_place_title)
@@ -83,12 +104,18 @@ class AddEditPlaceFragment : Fragment() {
         }
     }
 
+    /**
+     * Configura los listeners de botones y acciones principales.
+     */
     private fun setupListeners() {
         binding.btnSave.setOnClickListener {
             savePlace()
         }
     }
 
+    /**
+     * Valida el formulario y guarda el lugar favorito.
+     */
     private fun savePlace() {
         val nombre = binding.etName.text.toString().trim()
         val direccion = binding.etAddress.text.toString().trim()
@@ -129,11 +156,17 @@ class AddEditPlaceFragment : Fragment() {
         parentFragmentManager.popBackStack()
     }
 
+    /**
+     * Libera el binding para evitar referencias a vistas destruidas.
+     */
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
     }
 
+    /**
+     * Agrupa claves de argumentos y métodos de creación del fragmento.
+     */
     companion object {
         const val REQUEST_KEY = "add_edit_place_request"
 
@@ -151,6 +184,9 @@ class AddEditPlaceFragment : Fragment() {
         private const val ARG_LONGITUD = "arg_longitud"
         private const val ARG_DIRECCION = "arg_direccion"
 
+        /**
+         * Crea el fragmento con los argumentos necesarios para abrirlo.
+         */
         fun newInstance(
             placeId: String?,
             nombre: String = "",

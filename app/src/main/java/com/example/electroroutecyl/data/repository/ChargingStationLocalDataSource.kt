@@ -4,8 +4,14 @@ import android.content.Context
 import com.example.electroroutecyl.data.model.ChargingStation
 import org.json.JSONArray
 
+/**
+ * Fuente local que lee estaciones de carga desde assets.
+ */
 class ChargingStationLocalDataSource {
 
+    /**
+     * Lee y convierte las estaciones de carga locales desde JSON.
+     */
     fun loadChargingStations(context: Context): List<ChargingStation> {
         val jsonString = context.assets
             .open("charging_stations.json")

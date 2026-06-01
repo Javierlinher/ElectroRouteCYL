@@ -4,10 +4,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 
+/**
+ * Repositorio que obtiene temperatura para ajustar consumos de ruta.
+ */
 class WeatherRepository {
 
     private val client = OkHttpClient()
 
+    /**
+     * Obtiene la temperatura de una coordenada para ajustar el consumo.
+     */
     fun getTemperature(
         lat: Double,
         lon: Double,

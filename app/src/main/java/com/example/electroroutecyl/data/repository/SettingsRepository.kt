@@ -6,15 +6,24 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 
+/**
+ * Repositorio que gestiona perfil, ajustes y vehículo activo del usuario.
+ */
 class SettingsRepository {
 
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
+    /**
+     * Obtiene el identificador del usuario autenticado para ajustes.
+     */
     private fun getUserId(): String? {
         return auth.currentUser?.uid
     }
 
+    /**
+     * Consulta el perfil del usuario en Firestore.
+     */
     fun getUserProfile(
         onSuccess: (String, String) -> Unit,
         onError: (String) -> Unit
@@ -38,6 +47,9 @@ class SettingsRepository {
             }
     }
 
+    /**
+     * Consulta las preferencias guardadas del usuario.
+     */
     fun getSettings(
         onSuccess: (AppSettings) -> Unit,
         onError: (String) -> Unit
@@ -62,6 +74,9 @@ class SettingsRepository {
             }
     }
 
+    /**
+     * Persiste las preferencias de ruta e idioma del usuario.
+     */
     fun saveSettings(
         settings: AppSettings,
         onSuccess: () -> Unit,
@@ -84,6 +99,9 @@ class SettingsRepository {
             }
     }
 
+    /**
+     * Obtiene el vehículo marcado como activo en la configuración.
+     */
     fun getCurrentVehicle(
         onSuccess: (Vehicle?) -> Unit,
         onError: (String) -> Unit
@@ -126,6 +144,9 @@ class SettingsRepository {
             }
     }
 
+    /**
+     * Cierra sesión y borra la caché de sesión de ElectroRoute CYL.
+     */
     fun logout() {
         auth.signOut()
     }

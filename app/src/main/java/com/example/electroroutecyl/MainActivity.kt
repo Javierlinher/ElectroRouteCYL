@@ -14,6 +14,9 @@ import com.example.electroroutecyl.ui.vehicles.VehiclesFragment
 import com.google.android.libraries.places.api.Places
 
 
+/**
+ * Pantalla principal que coordina la navegación inferior de ElectroRoute CYL.
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -24,6 +27,9 @@ class MainActivity : AppCompatActivity() {
     private val favoritesFragment = FavoritesFragment()
     private val settingsFragment = SettingsFragment()
 
+    /**
+     * Inicializa la pantalla y prepara sus datos principales.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -40,6 +46,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Inicializa Google Places si existe una clave configurada para el mapa.
+     */
     private fun initializePlacesIfNeeded() {
         if (!Places.isInitialized()) {
             val apiKey = BuildConfig.PLACES_API_KEY
@@ -49,6 +58,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Configura la navegación inferior entre inicio, mapa, rutas, vehículos y ajustes.
+     */
     private fun setupBottomNavigation() {
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -82,12 +94,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Sustituye el contenido principal por el fragmento raíz indicado.
+     */
     private fun showRootFragment(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
             .replace(binding.mainFragmentContainer.id, fragment)
             .commit()
     }
 
+    /**
+     * Abre el formulario para registrar un nuevo vehículo eléctrico.
+     */
     fun openAddVehicle() {
         supportFragmentManager.beginTransaction()
             .replace(R.id.mainFragmentContainer, AddEditVehicleFragment.newInstance())
@@ -95,6 +113,9 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
+    /**
+     * Abre el formulario con los datos del vehículo seleccionado para editarlo.
+     */
     fun openEditVehicle(
         vehicleId: String,
         nombreVisible: String,
@@ -123,10 +144,16 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
+    /**
+     * Selecciona la pestaña de vehículos desde otros flujos de la aplicación.
+     */
     fun openVehiclesTab() {
         binding.bottomNavigation.selectedItemId = R.id.menu_vehicles
     }
 
+    /**
+     * Abre el formulario para guardar un nuevo lugar favorito.
+     */
     fun openAddPlace() {
         supportFragmentManager.beginTransaction()
             .replace(binding.mainFragmentContainer.id, AddEditPlaceFragment.newInstance(null))
@@ -134,6 +161,9 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
+    /**
+     * Abre el formulario con los datos del lugar favorito seleccionado.
+     */
     fun openEditPlace(
         placeId: String,
         nombre: String,
@@ -157,6 +187,10 @@ class MainActivity : AppCompatActivity() {
             .addToBackStack(null)
             .commit()
     }
+
+    /**
+     * Abre el mapa con un destino precargado para calcular la ruta.
+     */
     fun openMapWithDestination(lat: Double, lng: Double, name: String) {
         binding.bottomNavigation.selectedItemId = R.id.menu_map
 

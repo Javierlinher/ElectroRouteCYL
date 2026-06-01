@@ -14,6 +14,9 @@ import com.example.electroroutecyl.databinding.FragmentRegisterBinding
 import com.example.electroroutecyl.viewmodel.AuthState
 import com.example.electroroutecyl.viewmodel.AuthViewModel
 
+/**
+ * Pantalla de creación de cuenta para nuevos usuarios.
+ */
 class RegisterFragment : Fragment() {
 
     private var _binding: FragmentRegisterBinding? = null
@@ -21,6 +24,9 @@ class RegisterFragment : Fragment() {
 
     private val authViewModel: AuthViewModel by activityViewModels()
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -30,11 +36,17 @@ class RegisterFragment : Fragment() {
         return binding.root
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupListeners()
         observeAuthState()
     }
 
+    /**
+     * Configura los listeners de botones y acciones principales.
+     */
     private fun setupListeners() {
         binding.btnRegister.setOnClickListener {
             val nombreVisible = binding.etNombreVisible.text.toString()
@@ -49,6 +61,9 @@ class RegisterFragment : Fragment() {
         }
     }
 
+    /**
+     * Observa el estado de autenticación y actualiza navegación y errores.
+     */
     private fun observeAuthState() {
         authViewModel.authState.observe(viewLifecycleOwner) { state ->
             when (state) {
@@ -80,6 +95,9 @@ class RegisterFragment : Fragment() {
         }
     }
 
+    /**
+     * Libera el binding para evitar referencias a vistas destruidas.
+     */
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

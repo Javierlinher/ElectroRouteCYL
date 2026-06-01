@@ -26,6 +26,9 @@ import com.example.electroroutecyl.databinding.FragmentVehiclesBinding
 import com.example.electroroutecyl.viewmodel.VehiclesViewModel
 import com.google.android.material.button.MaterialButton
 
+/**
+ * Pantalla que lista, selecciona y administra los vehículos del usuario.
+ */
 class VehiclesFragment : Fragment() {
 
     private var _binding: FragmentVehiclesBinding? = null
@@ -38,6 +41,9 @@ class VehiclesFragment : Fragment() {
     private var currentVehicleId: String? = null
     private var catalogVehicles: List<CatalogVehicle> = emptyList()
 
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raíz.
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -47,6 +53,9 @@ class VehiclesFragment : Fragment() {
         return binding.root
     }
 
+    /**
+     * Configura listeners, observadores y datos iniciales de la vista.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupList()
         setupListeners()
@@ -56,11 +65,18 @@ class VehiclesFragment : Fragment() {
         viewModel.loadData(requireContext())
     }
 
+    /**
+     * Configura el adaptador de la lista de vehículos del usuario.
+     */
     private fun setupList() {
         adapter = object : ArrayAdapter<String>(
             requireContext(),
             android.R.layout.simple_list_item_1
         ) {
+
+            /**
+             * Crea o reutiliza la fila visual de una lista de la pantalla.
+             */
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = super.getView(position, convertView, parent)
 
@@ -85,6 +101,9 @@ class VehiclesFragment : Fragment() {
         binding.listVehicles.adapter = adapter
     }
 
+    /**
+     * Configura los listeners de botones y acciones principales.
+     */
     private fun setupListeners() {
         binding.btnAddVehicle.setOnClickListener {
             showAddVehicleOptions()
@@ -96,6 +115,9 @@ class VehiclesFragment : Fragment() {
         }
     }
 
+    /**
+     * Escucha resultados de creación o edición de vehículos.
+     */
     private fun setupResultListener() {
         setFragmentResultListener(AddEditVehicleFragment.REQUEST_KEY) { _, bundle ->
             val id = bundle.getString(AddEditVehicleFragment.BUNDLE_KEY_ID).orEmpty()
@@ -132,6 +154,9 @@ class VehiclesFragment : Fragment() {
         }
     }
 
+    /**
+     * Observa los LiveData del ViewModel y actualiza la pantalla.
+     */
     private fun observeViewModel() {
         viewModel.vehicles.observe(viewLifecycleOwner) { vehicles ->
             vehicleList = vehicles
@@ -155,6 +180,9 @@ class VehiclesFragment : Fragment() {
         }
     }
 
+    /**
+     * Actualiza la lista mostrando vehículos propios y seleccionado actual.
+     */
     private fun renderVehicleList() {
         adapter.clear()
 
@@ -175,12 +203,15 @@ class VehiclesFragment : Fragment() {
                 )
             }
 
-            "$baseText\n${vehicle.conectorCarga} · ${vehicle.potenciaCargaKw} kW"
+            "$baseText\n${vehicle.conectorCarga} - ${vehicle.potenciaCargaKw} kW"
         }
 
         adapter.addAll(items)
     }
 
+    /**
+     * Muestra opciones para crear vehículo manualmente o desde catálogo.
+     */
     private fun showAddVehicleOptions() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_add_vehicle_options, null)
 
@@ -215,6 +246,9 @@ class VehiclesFragment : Fragment() {
         dialog.show()
     }
 
+    /**
+     * Muestra el catálogo local para añadir un vehículo al usuario.
+     */
     private fun showCatalogVehiclesDialog() {
         if (catalogVehicles.isEmpty()) {
             Toast.makeText(
@@ -237,6 +271,10 @@ class VehiclesFragment : Fragment() {
             0,
             filteredVehicles.toMutableList()
         ) {
+
+            /**
+             * Crea o reutiliza la fila visual de una lista de la pantalla.
+             */
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = convertView ?: layoutInflater.inflate(
                     R.layout.item_catalog_vehicle_dialog,
@@ -252,7 +290,7 @@ class VehiclesFragment : Fragment() {
                 if (vehicle != null) {
                     tvName.text = vehicle.nombre
                     tvInfo.text =
-                        "${vehicle.autonomiaElectricaKm} km · ${vehicle.consumoElectricoKwh100km} kWh/100km"
+                        "${vehicle.autonomiaElectricaKm} km - ${vehicle.consumoElectricoKwh100km} kWh/100km"
                 }
 
                 return view
@@ -276,6 +314,10 @@ class VehiclesFragment : Fragment() {
         }
 
         etSearch.addTextChangedListener(object : TextWatcher {
+
+            /**
+             * Mantiene sin cambios el estado previo del campo de búsqueda.
+             */
             override fun beforeTextChanged(
                 s: CharSequence?,
                 start: Int,
@@ -283,6 +325,9 @@ class VehiclesFragment : Fragment() {
                 after: Int
             ) = Unit
 
+            /**
+             * Programa sugerencias mientras el usuario escribe una búsqueda.
+             */
             override fun onTextChanged(
                 s: CharSequence?,
                 start: Int,
@@ -306,6 +351,9 @@ class VehiclesFragment : Fragment() {
                 listAdapter.notifyDataSetChanged()
             }
 
+            /**
+             * Finaliza el ciclo de edición del campo sin acciones adicionales.
+             */
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
@@ -316,6 +364,9 @@ class VehiclesFragment : Fragment() {
         dialog.show()
     }
 
+    /**
+     * Formatea marca, modelo y autonomía del vehículo de catálogo.
+     */
     private fun formatCatalogVehicle(vehicle: CatalogVehicle): String {
         return getString(
             R.string.catalog_vehicle_item_format,
@@ -325,6 +376,9 @@ class VehiclesFragment : Fragment() {
         )
     }
 
+    /**
+     * Muestra acciones de selección, edición y borrado para un vehículo.
+     */
     private fun showVehicleOptions(vehicle: Vehicle) {
         val options = arrayOf(
             getString(R.string.vehicle_option_select),
@@ -365,6 +419,9 @@ class VehiclesFragment : Fragment() {
             .show()
     }
 
+    /**
+     * Solicita confirmación antes de eliminar el elemento seleccionado.
+     */
     private fun confirmDelete(vehicle: Vehicle) {
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.delete_vehicle_title)
@@ -376,6 +433,9 @@ class VehiclesFragment : Fragment() {
             .show()
     }
 
+    /**
+     * Libera el binding para evitar referencias a vistas destruidas.
+     */
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

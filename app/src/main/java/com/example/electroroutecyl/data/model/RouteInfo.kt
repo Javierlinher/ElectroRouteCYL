@@ -1,5 +1,8 @@
 package com.example.electroroutecyl.data.model
 
+/**
+ * Ruta guardada en el historial del usuario.
+ */
 data class RouteInfo(
     val id: String = "",
 
