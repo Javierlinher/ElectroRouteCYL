@@ -59,7 +59,7 @@
                 android:id="@+id/etEmail"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:hint="tu@email.com"
+                android:hint="@string/email_example_hint"
                 android:inputType="textEmailAddress"
                 android:paddingTop="0dp"
                 android:paddingBottom="0dp"
@@ -94,7 +94,7 @@
                 android:id="@+id/etPassword"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:hint="••••••••"
+                android:hint="@string/password_placeholder"
                 android:inputType="textPassword"
                 android:paddingTop="0dp"
                 android:paddingBottom="0dp"
@@ -144,7 +144,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
                 android:layout_marginEnd="14dp"
-                android:text="o"
+                android:text="@string/or_separator"
                 android:textColor="#555555"
                 android:textSize="12sp" />
 

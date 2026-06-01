@@ -382,4 +382,31 @@
     <string name="use_favorite_as_origin">Use as origin</string>
     <string name="route_through_origin_action">Go via origin</string>
 
+    <string name="vehicle_catalog_title">Vehicle catalog</string>
+    <string name="search_vehicle_hint">Search vehicle...</string>
+
+    <string name="calculate_route_title">Calculate route</string>
+    <string name="current_battery_label">Current battery</string>
+    <string name="route_type_label">Route type</string>
+
+    <string name="add_new_vehicle_button">+  Add new</string>
+    <string name="tap_to_view_details">Tap to view details</string>
+
+    <string name="vehicle_visible_name_label">Display name</string>
+    <string name="vehicle_brand_label">Brand</string>
+    <string name="vehicle_model_label">Model</string>
+    <string name="vehicle_battery_capacity_label">Battery capacity</string>
+    <string name="vehicle_consumption_label">Average consumption</string>
+    <string name="vehicle_charging_power_label">Charging power</string>
+
+    <string name="view_all_routes_button">☰  View all routes</string>
+
+    <string name="email_example_hint">your@email.com</string>
+    <string name="password_placeholder">••••••••</string>
+    <string name="or_separator">or</string>
+
+    <string name="back_action">←  Back</string>
+    <string name="name_label">Name</string>
+    <string name="name_hint">Your name</string>
+
 </resources>

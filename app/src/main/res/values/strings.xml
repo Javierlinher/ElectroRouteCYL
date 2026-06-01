@@ -381,4 +381,32 @@
     <string name="use_favorite_as_destination">Usar como destino</string>
     <string name="use_favorite_as_origin">Usar como origen</string>
     <string name="route_through_origin_action">Ir pasando por origen</string>
+
+    <string name="vehicle_catalog_title">Catálogo de vehículos</string>
+    <string name="search_vehicle_hint">Buscar vehículo...</string>
+
+    <string name="calculate_route_title">Calcular ruta</string>
+    <string name="current_battery_label">Batería actual</string>
+    <string name="route_type_label">Tipo de ruta</string>
+
+    <string name="add_new_vehicle_button">+  Añadir nuevo</string>
+    <string name="tap_to_view_details">Toca para ver detalles</string>
+
+    <string name="vehicle_visible_name_label">Nombre visible</string>
+    <string name="vehicle_brand_label">Marca</string>
+    <string name="vehicle_model_label">Modelo</string>
+    <string name="vehicle_battery_capacity_label">Capacidad de batería</string>
+    <string name="vehicle_consumption_label">Consumo medio</string>
+    <string name="vehicle_charging_power_label">Potencia de carga</string>
+
+    <string name="view_all_routes_button">☰  Ver todas las rutas</string>
+
+    <string name="email_example_hint">tu@email.com</string>
+    <string name="password_placeholder">••••••••</string>
+    <string name="or_separator">o</string>
+
+    <string name="back_action">←  Volver</string>
+    <string name="name_label">Nombre</string>
+    <string name="name_hint">Tu nombre</string>
+
 </resources>

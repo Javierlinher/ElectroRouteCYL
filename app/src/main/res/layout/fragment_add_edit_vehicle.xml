@@ -29,7 +29,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
-            android:text="Nombre visible"
+            android:text="@string/vehicle_visible_name_label"
             android:textColor="#111111"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -52,7 +52,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Marca"
+            android:text="@string/vehicle_brand_label"
             android:textColor="#111111"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -75,7 +75,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Modelo"
+            android:text="@string/vehicle_model_label"
             android:textColor="#111111"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -98,7 +98,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Capacidad de batería"
+            android:text="@string/vehicle_battery_capacity_label"
             android:textColor="#111111"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -121,7 +121,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Consumo medio"
+            android:text="@string/vehicle_consumption_label"
             android:textColor="#111111"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -162,7 +162,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Potencia de carga"
+            android:text="@string/vehicle_charging_power_label"
             android:textColor="#111111"
             android:textSize="14sp"
             android:textStyle="bold" />

@@ -181,7 +181,7 @@
             android:layout_height="52dp"
             android:layout_marginTop="10dp"
             android:backgroundTint="#006BFF"
-            android:text="☰  Ver todas las rutas"
+            android:text="@string/view_all_routes_button"
             android:textAllCaps="false"
             android:textColor="@android:color/white"
             android:textStyle="bold" />

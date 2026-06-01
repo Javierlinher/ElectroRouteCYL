@@ -33,7 +33,7 @@
             android:minWidth="0dp"
             android:paddingStart="18dp"
             android:paddingEnd="18dp"
-            android:text="+  Añadir nuevo"
+            android:text="@string/add_new_vehicle_button"
             android:textAllCaps="false"
             android:textColor="@android:color/white"
             android:textSize="13sp"
