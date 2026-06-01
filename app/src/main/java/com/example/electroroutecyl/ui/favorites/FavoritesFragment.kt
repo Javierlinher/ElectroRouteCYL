@@ -124,6 +124,8 @@ class FavoritesFragment : Fragment() {
         val tvCoordinates = dialogView.findViewById<TextView>(R.id.tvFavoriteDialogCoordinates)
         val btnUseAsDestination =
             dialogView.findViewById<MaterialButton>(R.id.btnUseFavoriteAsDestination)
+        val btnUseAsOrigin =
+            dialogView.findViewById<MaterialButton>(R.id.btnUseFavoriteAsOrigin)
         val btnEdit = dialogView.findViewById<MaterialButton>(R.id.btnEditFavorite)
         val btnDelete = dialogView.findViewById<MaterialButton>(R.id.btnDeleteFavorite)
         val btnClose = dialogView.findViewById<MaterialButton>(R.id.btnCloseFavoriteDetails)
@@ -150,6 +152,11 @@ class FavoritesFragment : Fragment() {
             openInMap(place)
         }
 
+        btnUseAsOrigin.setOnClickListener {
+            dialog.dismiss()
+            openInMapAsOrigin(place)
+        }
+
         btnEdit.setOnClickListener {
             dialog.dismiss()
             showEditDialog(place)
@@ -172,6 +179,19 @@ class FavoritesFragment : Fragment() {
             place.latitud,
             place.longitud,
             place.nombre
+        )
+
+        (activity as? MainActivity)?.supportFragmentManager
+            ?.beginTransaction()
+            ?.replace(R.id.mainFragmentContainer, fragment)
+            ?.addToBackStack(null)
+            ?.commit()
+    }
+    private fun openInMapAsOrigin(place: SavedPlace) {
+        val fragment = MapFragment.newInstanceWithOrigin(
+            lat = place.latitud,
+            lng = place.longitud,
+            name = place.nombre
         )
 
         (activity as? MainActivity)?.supportFragmentManager

@@ -365,5 +365,21 @@
 
     <string name="route_not_viable_message">A viable route cannot be calculated with the available charging network. Try using a higher initial battery level, another destination, or a shorter route.</string>
     <string name="route_no_reachable_station_message">There is no compatible charging station reachable with the current battery level. The route has been cancelled.</string>
+    <string name="use_point_as_origin">Use as origin</string>
+    <string name="use_station_as_origin">Use station as origin</string>
+    <string name="origin_selected_format">Origin selected: %1$s</string>
+    <string name="map_selected_origin_name">Selected point</string>
+
+    <string name="search_origin_hint">Origin</string>
+    <string name="search_destination_hint">Destination</string>
+    <string name="search_expanded_action">Search</string>
+
+    <string name="search_minimum_characters">Type at least 3 characters.</string>
+    <string name="use_my_location_as_origin">Use my location as origin</string>
+    <string name="origin_reset_to_my_location">Origin changed to my location.</string>
+    <string name="use_my_location_short">My location as Origin</string>
+    <string name="use_favorite_as_destination">Use as destination</string>
+    <string name="use_favorite_as_origin">Use as origin</string>
+    <string name="route_through_origin_action">Go via origin</string>
 
 </resources>

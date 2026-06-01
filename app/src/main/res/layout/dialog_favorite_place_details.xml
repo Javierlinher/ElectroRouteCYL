@@ -75,12 +75,25 @@
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:layout_marginTop="22dp"
-        android:text="Usar como destino"
+        android:text="@string/use_favorite_as_destination"
         android:textAllCaps="false"
         android:textColor="@android:color/white"
         android:textStyle="bold"
         app:backgroundTint="#006BFF"
         app:cornerRadius="8dp" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnUseFavoriteAsOrigin"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="10dp"
+        android:text="@string/use_favorite_as_origin"
+        android:textAllCaps="false"
+        android:textColor="#006BFF"
+        android:textStyle="bold"
+        app:backgroundTint="@android:color/white"
+        app:cornerRadius="8dp"
+        app:strokeColor="#006BFF"
+        app:strokeWidth="1dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnEditFavorite"

@@ -310,6 +310,169 @@ class MapViewModel : ViewModel() {
             }
         }
     }
+    fun calculateRouteThroughManualOrigin(
+        currentLat: Double,
+        currentLng: Double,
+        manualOriginLat: Double,
+        manualOriginLng: Double,
+        destLat: Double,
+        destLng: Double,
+        apiKey: String,
+        batteryPercent: Int,
+        routeType: RouteType,
+        destinationName: String,
+        currentOriginFallbackName: String,
+        destinationFallbackName: String
+    ) {
+        val vehicle = _currentVehicle.value
+
+        if (vehicle == null) {
+            _message.value = MapUserMessage(MapUserMessageType.NO_VEHICLE_SELECTED)
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val route = routeRepository.fetchRoute(
+                    originLat = currentLat,
+                    originLng = currentLng,
+                    destLat = destLat,
+                    destLng = destLng,
+                    intermediateLat = manualOriginLat,
+                    intermediateLng = manualOriginLng,
+                    apiKey = apiKey
+                )
+
+                val originTemperatureResult = getTemperatureOrNeutralSuspend(currentLat, currentLng)
+                val destinationTemperatureResult = getTemperatureOrNeutralSuspend(destLat, destLng)
+
+                val tempOrigin = originTemperatureResult.temperature
+                val tempDest = destinationTemperatureResult.temperature
+                val avgTemp = ConsumptionUtils.getAverageTemperature(tempOrigin, tempDest)
+
+                val usedNeutralTemperature =
+                    originTemperatureResult.usedNeutralValue ||
+                            destinationTemperatureResult.usedNeutralValue
+
+                if (usedNeutralTemperature) {
+                    _message.value = MapUserMessage(MapUserMessageType.NEUTRAL_TEMPERATURE_USED)
+                }
+
+                val adjustedConsumption = ConsumptionUtils.calculateAdjustedConsumption(
+                    baseConsumption = vehicle.consumoMedioKwh100km,
+                    averageTemperature = avgTemp,
+                    routeType = routeType
+                )
+
+                val availableEnergy = ConsumptionUtils.calculateAvailableEnergy(
+                    batteryCapacityKwh = vehicle.bateriaMaximaKwh,
+                    batteryPercent = batteryPercent
+                )
+
+                val estimatedRange = ConsumptionUtils.calculateRange(
+                    availableEnergyKwh = availableEnergy,
+                    adjustedConsumptionKwh100km = adjustedConsumption
+                )
+
+                val routeConsumption = ConsumptionUtils.calculateRouteConsumption(
+                    distanceKm = route.distanceKm,
+                    adjustedConsumptionKwh100km = adjustedConsumption
+                )
+
+                val arrivalBattery = ConsumptionUtils.calculateArrivalBatteryPercent(
+                    batteryCapacityKwh = vehicle.bateriaMaximaKwh,
+                    availableEnergyKwh = availableEnergy,
+                    routeConsumptionKwh = routeConsumption
+                )
+
+                val reserve = ConsumptionUtils.getReserveBatteryPercent(avgTemp)
+
+                val routeMode = if (arrivalBattery >= reserve) {
+                    RouteResultMode.DIRECT
+                } else {
+                    RouteResultMode.DIRECT_LOW_BATTERY
+                }
+
+                _routePolyline.value = route.encodedPolyline
+
+                val calculation = RouteCalculation(
+                    distanceKm = route.distanceKm,
+                    durationMin = route.durationMin,
+                    originTemperature = tempOrigin,
+                    destinationTemperature = tempDest,
+                    averageTemperature = avgTemp,
+                    adjustedConsumption = adjustedConsumption,
+                    estimatedRangeKm = estimatedRange,
+                    estimatedArrivalBatteryPercent = arrivalBattery,
+                    reserveBatteryPercent = reserve,
+                    routeResultMode = routeMode
+                )
+
+                _routeCalculation.value = calculation
+
+                val resolvedOriginName = resolveRoutePointName(
+                    lat = currentLat,
+                    lng = currentLng,
+                    preferredName = "",
+                    fallbackName = currentOriginFallbackName
+                )
+
+                val resolvedDestinationName = resolveRoutePointName(
+                    lat = destLat,
+                    lng = destLng,
+                    preferredName = destinationName,
+                    fallbackName = destinationFallbackName
+                )
+
+                _lastRouteData.value = buildRouteInfo(
+                    originName = resolvedOriginName,
+                    originLat = currentLat,
+                    originLng = currentLng,
+                    destinationName = resolvedDestinationName,
+                    destinationLat = destLat,
+                    destinationLng = destLng,
+                    routeDistanceKm = route.distanceKm,
+                    routeDurationMin = route.durationMin,
+                    vehicle = vehicle,
+                    initialBatteryPercent = batteryPercent,
+                    routeType = routeType,
+                    calculation = calculation
+                )
+
+                pendingRouteContext = PendingRouteContext(
+                    origin = LatLng(currentLat, currentLng),
+                    destination = LatLng(destLat, destLng),
+                    destinationName = resolvedDestinationName,
+                    originFallbackName = currentOriginFallbackName,
+                    destinationFallbackName = destinationFallbackName,
+                    apiKey = apiKey,
+                    batteryPercent = batteryPercent,
+                    routeType = routeType,
+                    vehicle = vehicle,
+                    directRoute = route,
+                    originTemperature = tempOrigin,
+                    destinationTemperature = tempDest,
+                    averageTemperature = avgTemp,
+                    adjustedConsumption = adjustedConsumption,
+                    estimatedRangeKm = estimatedRange,
+                    arrivalBatteryPercent = arrivalBattery,
+                    reserveBatteryPercent = reserve
+                )
+
+                if (arrivalBattery < reserve) {
+                    _insufficientBatteryInfo.value = InsufficientBatteryInfo(
+                        estimatedArrivalBatteryPercent = arrivalBattery,
+                        reserveBatteryPercent = reserve,
+                        distanceKm = route.distanceKm,
+                        estimatedRangeKm = estimatedRange
+                    )
+                }
+
+            } catch (e: Exception) {
+                _message.value = MapUserMessage(MapUserMessageType.ROUTE_CALCULATION_ERROR)
+            }
+        }
+    }
 
     fun keepDirectRouteDespiteLowBattery() {
         _message.value = MapUserMessage(MapUserMessageType.DIRECT_LOW_BATTERY_KEPT)

@@ -75,6 +75,11 @@ import kotlin.math.abs
 import com.example.electroroutecyl.viewmodel.MapUserMessage
 import com.example.electroroutecyl.viewmodel.MapUserMessageType
 import com.example.electroroutecyl.viewmodel.RoutePlanningFailure
+import android.text.Editable
+import android.text.TextWatcher
+import com.google.android.libraries.places.api.model.AutocompletePrediction
+import com.google.android.libraries.places.api.model.AutocompleteSessionToken
+import android.util.Log
 
 
 class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
@@ -97,6 +102,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var currentLocation: LatLng? = null
     private var destination: LatLng? = null
     private var destinationTitle: String = ""
+    private var selectedOrigin: LatLng? = null
+    private var selectedOriginTitle: String = ""
 
     private var temporarySavedPlaceMarker: Marker? = null
     private var userLocationMarker: Marker? = null
@@ -107,6 +114,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var currentRouteEncodedPolyline: String? = null
     private var routeActive = false
     private var routeCancelledByUser = false
+    private var routeUsesManualOriginAsWaypoint = false
 
     private var navigationCameraFollowEnabled = false
 
@@ -128,8 +136,24 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var lastCalculateRouteClickTime = 0L
     private var incomingDestinationHandled = false
 
+    private enum class SearchTarget {
+        ORIGIN,
+        DESTINATION
+    }
+
+    private var activeSearchTarget = SearchTarget.DESTINATION
+    private val searchSuggestionsHandler = Handler(Looper.getMainLooper())
+    private var searchSuggestionsRunnable: Runnable? = null
+    private var suppressSearchTextWatcher = false
+
+    private var originAutocompleteSessionToken: AutocompleteSessionToken? = null
+    private var destinationAutocompleteSessionToken: AutocompleteSessionToken? = null
+
+    private var latestSuggestionsQuery: String = ""
+    private var latestSuggestionsTarget: SearchTarget = SearchTarget.DESTINATION
+
     private val resumeNavigationCameraRunnable = Runnable {
-        if (routeActive && isFragmentViewAlive()) {
+        if (routeActive && !isPlanningFromManualOrigin() && isFragmentViewAlive()) {
             enableNavigationCameraFollow()
         }
     }
@@ -236,7 +260,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
     private fun setupButtons() {
         binding.btnMyLocation.setOnClickListener {
-            if (routeActive) {
+            if (routeActive && !isPlanningFromManualOrigin()) {
                 enableNavigationCameraFollow()
             }
 
@@ -244,8 +268,24 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         binding.btnSearchPlace.setOnClickListener {
-            performSearch()
+            openExpandedSearchPanel()
         }
+
+        binding.btnCloseExpandedSearch.setOnClickListener {
+            closeExpandedSearchPanel()
+        }
+
+        binding.btnSwapOriginDestination.setOnClickListener {
+            swapOriginDestination()
+        }
+
+        binding.btnUseMyLocationAsOrigin.setOnClickListener {
+            useMyLocationAsOrigin()
+        }
+        binding.btnRouteThroughOrigin.setOnClickListener {
+            showRouteThroughManualOriginDialog()
+        }
+
 
         binding.btnCalculateRoute.setOnClickListener {
             if (isRouteCalculationInProgress) {
@@ -272,20 +312,305 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     }
 
     private fun setupSearch() {
+        binding.etSearch.setOnClickListener {
+            openExpandedSearchPanel()
+        }
+
+        binding.etSearch.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                openExpandedSearchPanel()
+            }
+        }
+
         binding.etSearch.setOnEditorActionListener { _, actionId, event ->
             val isSearchAction = actionId == EditorInfo.IME_ACTION_SEARCH
             val isEnterAction = event?.keyCode == KeyEvent.KEYCODE_ENTER &&
                     event.action == KeyEvent.ACTION_DOWN
 
             if (isSearchAction || isEnterAction) {
-                performSearch()
+                openExpandedSearchPanel()
                 true
             } else {
                 false
             }
         }
+
+        binding.etSearchOrigin.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                activeSearchTarget = SearchTarget.ORIGIN
+                binding.layoutSearchSuggestions.visibility = View.GONE
+            }
+        }
+
+        binding.etSearchDestination.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                activeSearchTarget = SearchTarget.DESTINATION
+                binding.layoutSearchSuggestions.visibility = View.GONE
+            }
+        }
+
+        binding.etSearchOrigin.setOnEditorActionListener { _, actionId, event ->
+            val isSearchAction = actionId == EditorInfo.IME_ACTION_SEARCH
+            val isEnterAction = event?.keyCode == KeyEvent.KEYCODE_ENTER &&
+                    event.action == KeyEvent.ACTION_DOWN
+
+            if (isSearchAction || isEnterAction) {
+                activeSearchTarget = SearchTarget.ORIGIN
+                performExpandedSearch()
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.etSearchDestination.setOnEditorActionListener { _, actionId, event ->
+            val isSearchAction = actionId == EditorInfo.IME_ACTION_SEARCH
+            val isEnterAction = event?.keyCode == KeyEvent.KEYCODE_ENTER &&
+                    event.action == KeyEvent.ACTION_DOWN
+
+            if (isSearchAction || isEnterAction) {
+                activeSearchTarget = SearchTarget.DESTINATION
+                performExpandedSearch()
+                true
+            } else {
+                false
+            }
+        }
+        binding.etSearchOrigin.addTextChangedListener(
+            createSearchTextWatcher(SearchTarget.ORIGIN)
+        )
+
+        binding.etSearchDestination.addTextChangedListener(
+            createSearchTextWatcher(SearchTarget.DESTINATION)
+        )
     }
 
+    private fun openExpandedSearchPanel() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        fillExpandedSearchFields()
+        updateRouteThroughOriginButtonVisibility()
+
+        binding.cardCompactSearch.visibility = View.GONE
+        binding.layoutMapInfoRow.visibility = View.GONE
+        binding.cardExpandedSearch.visibility = View.VISIBLE
+
+        binding.etSearchDestination.requestFocus()
+    }
+
+    private fun closeExpandedSearchPanel() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        binding.cardExpandedSearch.visibility = View.GONE
+        binding.layoutSearchSuggestions.visibility = View.GONE
+        binding.cardCompactSearch.visibility = View.VISIBLE
+        binding.layoutMapInfoRow.visibility = View.VISIBLE
+
+        binding.etSearch.clearFocus()
+        binding.etSearchOrigin.clearFocus()
+        binding.etSearchDestination.clearFocus()
+
+        searchSuggestionsRunnable?.let {
+            searchSuggestionsHandler.removeCallbacks(it)
+        }
+        searchSuggestionsRunnable = null
+        hideSearchSuggestions()
+
+        updateCompactSearchText()
+    }
+    private fun updateRouteThroughOriginButtonVisibility() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val shouldShow = routeActive && isPlanningFromManualOrigin()
+
+        binding.btnRouteThroughOrigin.visibility = if (shouldShow) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+    }
+
+    private fun fillExpandedSearchFields() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        suppressSearchTextWatcher = true
+
+        binding.etSearchOrigin.setText(getRouteOriginTitle())
+
+        binding.etSearchDestination.setText(
+            destinationTitle.ifBlank {
+                ""
+            }
+        )
+
+        suppressSearchTextWatcher = false
+    }
+
+    private fun updateCompactSearchText() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        binding.etSearch.setText(
+            destinationTitle.ifBlank {
+                ""
+            }
+        )
+    }
+
+    private fun swapOriginDestination() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val oldDestination = destination
+
+        if (oldDestination == null) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.select_origin_destination_first),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val oldDestinationTitle = destinationTitle.ifBlank {
+            getString(R.string.destination_default_name)
+        }
+
+        val oldOrigin = getRouteOrigin()
+
+        if (oldOrigin == null) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.location_error),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val oldOriginTitle = getRouteOriginTitle()
+
+        if (oldDestinationTitle == getString(R.string.my_location_button)) {
+            selectedOrigin = null
+            selectedOriginTitle = ""
+        } else {
+            selectedOrigin = oldDestination
+            selectedOriginTitle = oldDestinationTitle
+        }
+
+        destination = oldOrigin
+        destinationTitle = oldOriginTitle
+
+        cancelCurrentRoute(showMessage = false, resetCamera = false)
+        redrawMap()
+        fillExpandedSearchFields()
+        updateCompactSearchText()
+    }
+
+    private fun createSearchTextWatcher(target: SearchTarget): TextWatcher {
+        return object : TextWatcher {
+            override fun beforeTextChanged(
+                s: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
+            ) {
+            }
+
+            override fun onTextChanged(
+                s: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
+            ) {
+                if (suppressSearchTextWatcher) {
+                    return
+                }
+
+                activeSearchTarget = target
+                scheduleSearchSuggestions(
+                    query = s?.toString().orEmpty().trim(),
+                    target = target
+                )
+            }
+
+            override fun afterTextChanged(s: Editable?) {
+            }
+        }
+    }
+
+    private fun scheduleSearchSuggestions(
+        query: String,
+        target: SearchTarget
+    ) {
+        searchSuggestionsRunnable?.let {
+            searchSuggestionsHandler.removeCallbacks(it)
+        }
+
+        if (query.length < MIN_SEARCH_QUERY_LENGTH) {
+            hideSearchSuggestions()
+            return
+        }
+
+        val runnable = Runnable {
+            searchPlaceForTarget(
+                query = query,
+                target = target
+            )
+        }
+
+        searchSuggestionsRunnable = runnable
+        searchSuggestionsHandler.postDelayed(
+            runnable,
+            SEARCH_SUGGESTIONS_DEBOUNCE_MS
+        )
+    }
+
+    private fun hideSearchSuggestions() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        binding.layoutSearchSuggestions.removeAllViews()
+        binding.layoutSearchSuggestions.visibility = View.GONE
+    }
+    private fun performExpandedSearch() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        if (blockActionIfRouteIsCalculating()) {
+            return
+        }
+
+        val query = when (activeSearchTarget) {
+            SearchTarget.ORIGIN -> binding.etSearchOrigin.text.toString().trim()
+            SearchTarget.DESTINATION -> binding.etSearchDestination.text.toString().trim()
+        }
+
+        if (query.length < MIN_SEARCH_QUERY_LENGTH) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.search_minimum_characters),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        searchPlaceForTarget(
+            query = query,
+            target = activeSearchTarget
+        )
+    }
     private fun performSearch() {
         if (!isFragmentViewAlive()) return
 
@@ -303,14 +628,29 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
-        searchPlace(query)
+        searchPlaceForTarget(
+            query = query,
+            target = SearchTarget.DESTINATION
+        )
     }
 
-    private fun searchPlace(query: String) {
+    private fun searchPlaceForTarget(
+        query: String,
+        target: SearchTarget
+    ) {
         if (!isFragmentViewAlive()) return
+
+        if (query.length < MIN_SEARCH_QUERY_LENGTH) {
+            hideSearchSuggestions()
+            return
+        }
+
+        latestSuggestionsQuery = query
+        latestSuggestionsTarget = target
 
         val request = FindAutocompletePredictionsRequest.builder()
             .setQuery(query)
+            .setSessionToken(getAutocompleteSessionToken(target))
             .build()
 
         placesClient.findAutocompletePredictions(request)
@@ -319,80 +659,258 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                     return@addOnSuccessListener
                 }
 
-                if (predictionsResponse.autocompletePredictions.isEmpty()) {
-                    Toast.makeText(
-                        requireContext(),
-                        getString(R.string.no_search_results),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                if (
+                    latestSuggestionsQuery != query ||
+                    latestSuggestionsTarget != target
+                ) {
                     return@addOnSuccessListener
                 }
 
-                val placeId = predictionsResponse.autocompletePredictions.first().placeId
+                val predictions = predictionsResponse.autocompletePredictions
 
-                val fetchRequest = FetchPlaceRequest.newInstance(
-                    placeId,
-                    listOf(Place.Field.LOCATION, Place.Field.DISPLAY_NAME)
+                if (predictions.isEmpty()) {
+                    hideSearchSuggestions()
+                    return@addOnSuccessListener
+                }
+
+                showSearchSuggestions(
+                    predictions = predictions,
+                    target = target
                 )
-
-                placesClient.fetchPlace(fetchRequest)
-                    .addOnSuccessListener { placeResponse ->
-                        if (!isFragmentViewAlive()) {
-                            return@addOnSuccessListener
-                        }
-
-                        val place = placeResponse.place
-                        val location = place.location
-
-                        if (location == null) {
-                            Toast.makeText(
-                                requireContext(),
-                                getString(R.string.place_without_location),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            return@addOnSuccessListener
-                        }
-
-                        destination = location
-                        destinationTitle =
-                            place.displayName ?: getString(R.string.destination_default_name)
-
-                        cancelCurrentRoute(showMessage = false, resetCamera = false)
-                        redrawMap()
-
-                        googleMap?.animateCamera(
-                            CameraUpdateFactory.newLatLngZoom(location, 14f)
-                        )
-
-                        Toast.makeText(
-                            requireContext(),
-                            getString(R.string.destination_selected_format, destinationTitle),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    .addOnFailureListener {
-                        if (!isFragmentViewAlive()) {
-                            return@addOnFailureListener
-                        }
-
-                        Toast.makeText(
-                            requireContext(),
-                            it.message ?: getString(R.string.place_search_error),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
             }
             .addOnFailureListener {
                 if (!isFragmentViewAlive()) {
                     return@addOnFailureListener
                 }
 
+                Log.e("PLACES_SEARCH", "Error buscando sugerencias de Places", it)
+
+                hideSearchSuggestions()
+
                 Toast.makeText(
                     requireContext(),
-                    it.message ?: getString(R.string.place_search_error),
+                    getString(R.string.place_search_error),
                     Toast.LENGTH_SHORT
                 ).show()
             }
+    }
+    private fun showSearchSuggestions(
+        predictions: List<AutocompletePrediction>,
+        target: SearchTarget
+    ) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        binding.layoutSearchSuggestions.removeAllViews()
+        binding.layoutSearchSuggestions.visibility = View.VISIBLE
+
+        predictions.take(MAX_SEARCH_SUGGESTIONS).forEach { prediction ->
+            val primaryText = prediction.getPrimaryText(null).toString()
+            val secondaryText = prediction.getSecondaryText(null).toString()
+            val fullText = prediction.getFullText(null).toString()
+
+            val suggestionView = TextView(requireContext()).apply {
+                text = if (secondaryText.isBlank()) {
+                    primaryText
+                } else {
+                    "$primaryText\n$secondaryText"
+                }
+
+                textSize = 14f
+                setTextColor(Color.rgb(17, 17, 17))
+                setPadding(10, 12, 10, 12)
+                isClickable = true
+                isFocusable = true
+
+                setOnClickListener {
+                    fetchSelectedPlace(
+                        placeId = prediction.placeId,
+                        fallbackTitle = primaryText.ifBlank { fullText },
+                        target = target
+                    )
+                }
+            }
+
+            binding.layoutSearchSuggestions.addView(
+                suggestionView,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+
+            val separator = View(requireContext()).apply {
+                setBackgroundColor(Color.rgb(238, 242, 247))
+            }
+
+            binding.layoutSearchSuggestions.addView(
+                separator,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    1
+                )
+            )
+        }
+    }
+
+    private fun fetchSelectedPlace(
+        placeId: String,
+        fallbackTitle: String,
+        target: SearchTarget
+    ) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val fetchRequest = FetchPlaceRequest.builder(
+            placeId,
+            listOf(Place.Field.LOCATION, Place.Field.DISPLAY_NAME)
+        )
+            .setSessionToken(getAutocompleteSessionToken(target))
+            .build()
+
+        placesClient.fetchPlace(fetchRequest)
+            .addOnSuccessListener { placeResponse ->
+                if (!isFragmentViewAlive()) {
+                    return@addOnSuccessListener
+                }
+
+                val place = placeResponse.place
+                val location = place.location
+
+                if (location == null) {
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.place_without_location),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@addOnSuccessListener
+                }
+
+                val placeTitle = place.displayName
+                    ?: fallbackTitle.ifBlank {
+                        when (target) {
+                            SearchTarget.ORIGIN -> getString(R.string.map_selected_origin_name)
+                            SearchTarget.DESTINATION -> getString(R.string.destination_default_name)
+                        }
+                    }
+
+                resetAutocompleteSessionToken(target)
+
+                applySelectedPlaceToTarget(
+                    location = location,
+                    title = placeTitle,
+                    target = target
+                )
+            }
+            .addOnFailureListener {
+                if (!isFragmentViewAlive()) {
+                    return@addOnFailureListener
+                }
+
+                Log.e("PLACES_SEARCH", "Error obteniendo detalle de lugar", it)
+
+                resetAutocompleteSessionToken(target)
+
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.place_search_error),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+    }
+
+    private fun applySelectedPlaceToTarget(
+        location: LatLng,
+        title: String,
+        target: SearchTarget
+    ) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        hideSearchSuggestions()
+
+        when (target) {
+            SearchTarget.ORIGIN -> {
+                setManualOrigin(
+                    latLng = location,
+                    title = title
+                )
+
+                suppressSearchTextWatcher = true
+                binding.etSearchOrigin.setText(title)
+                suppressSearchTextWatcher = false
+
+                activeSearchTarget = SearchTarget.DESTINATION
+                binding.etSearchDestination.requestFocus()
+            }
+
+            SearchTarget.DESTINATION -> {
+                destination = location
+                destinationTitle = title
+
+                cancelCurrentRoute(showMessage = false, resetCamera = false)
+                redrawMap()
+
+                googleMap?.animateCamera(
+                    CameraUpdateFactory.newLatLngZoom(location, 14f)
+                )
+
+                suppressSearchTextWatcher = true
+                binding.etSearchDestination.setText(destinationTitle)
+                suppressSearchTextWatcher = false
+
+                updateCompactSearchText()
+
+                Toast.makeText(
+                    requireContext(),
+                    getString(
+                        R.string.destination_selected_format,
+                        destinationTitle
+                    ),
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                closeExpandedSearchPanel()
+            }
+        }
+    }
+
+    private fun getAutocompleteSessionToken(
+        target: SearchTarget
+    ): AutocompleteSessionToken {
+        return when (target) {
+            SearchTarget.ORIGIN -> {
+                val existingToken = originAutocompleteSessionToken
+                if (existingToken != null) {
+                    existingToken
+                } else {
+                    val newToken = AutocompleteSessionToken.newInstance()
+                    originAutocompleteSessionToken = newToken
+                    newToken
+                }
+            }
+
+            SearchTarget.DESTINATION -> {
+                val existingToken = destinationAutocompleteSessionToken
+                if (existingToken != null) {
+                    existingToken
+                } else {
+                    val newToken = AutocompleteSessionToken.newInstance()
+                    destinationAutocompleteSessionToken = newToken
+                    newToken
+                }
+            }
+        }
+    }
+
+    private fun resetAutocompleteSessionToken(target: SearchTarget) {
+        when (target) {
+            SearchTarget.ORIGIN -> originAutocompleteSessionToken = null
+            SearchTarget.DESTINATION -> destinationAutocompleteSessionToken = null
+        }
     }
 
     private fun canStartRouteCalculation(): Boolean {
@@ -468,6 +986,203 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             else -> true
         }
     }
+    private fun getRouteOrigin(): LatLng? {
+        return selectedOrigin ?: currentLocation
+    }
+
+    private fun getRouteOriginTitle(): String {
+        return selectedOriginTitle.ifBlank {
+            getString(R.string.my_location_button)
+        }
+    }
+    private fun isUsingManualOrigin(): Boolean {
+        return selectedOrigin != null
+    }
+    private fun isPlanningFromManualOrigin(): Boolean {
+        return isUsingManualOrigin() && !routeUsesManualOriginAsWaypoint
+    }
+    private fun useMyLocationAsOrigin() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        selectedOrigin = null
+        selectedOriginTitle = ""
+
+        searchSuggestionsRunnable?.let {
+            searchSuggestionsHandler.removeCallbacks(it)
+        }
+        searchSuggestionsRunnable = null
+
+        latestSuggestionsQuery = ""
+        latestSuggestionsTarget = SearchTarget.DESTINATION
+
+        resetAutocompleteSessionToken(SearchTarget.ORIGIN)
+        hideSearchSuggestions()
+
+        suppressSearchTextWatcher = true
+        binding.etSearchOrigin.setText(getString(R.string.my_location_button))
+        suppressSearchTextWatcher = false
+
+        cancelCurrentRoute(showMessage = false, resetCamera = false)
+        redrawMap()
+
+        Toast.makeText(
+            requireContext(),
+            getString(R.string.origin_reset_to_my_location),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+    private fun setManualOrigin(latLng: LatLng, title: String) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        selectedOrigin = latLng
+        selectedOriginTitle = title
+
+        cancelCurrentRoute(showMessage = false, resetCamera = false)
+        redrawMap()
+
+        googleMap?.animateCamera(
+            CameraUpdateFactory.newLatLngZoom(latLng, 14f)
+        )
+
+        Toast.makeText(
+            requireContext(),
+            getString(R.string.origin_selected_format, title),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+    private fun showRouteThroughManualOriginDialog() {
+        if (!isFragmentViewAlive()) return
+
+        if (!hasSelectedVehicle) {
+            showNoVehicleSelectedDialog()
+            return
+        }
+
+        val realOrigin = currentLocation
+        val manualOrigin = selectedOrigin
+        val dest = destination
+
+        if (realOrigin == null) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.location_error),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        if (manualOrigin == null || dest == null) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.select_origin_destination_first),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val dialogView = layoutInflater.inflate(R.layout.dialog_route_options, null)
+
+        val etBattery = dialogView.findViewById<EditText>(R.id.etBatteryPercent)
+        val spinner = dialogView.findViewById<Spinner>(R.id.spinnerRouteType)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseRouteOptionsDialog)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelRouteOptions)
+        val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btnConfirmRouteOptions)
+
+        val routeTypeAdapter = ArrayAdapter(
+            requireContext(),
+            R.layout.item_spinner_blue,
+            listOf(
+                getString(R.string.route_type_city),
+                getString(R.string.route_type_mixed),
+                getString(R.string.route_type_highway)
+            )
+        )
+
+        routeTypeAdapter.setDropDownViewResource(R.layout.item_spinner_blue_dropdown)
+        spinner.adapter = routeTypeAdapter
+
+        etBattery.setText("100")
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnConfirm.setOnClickListener {
+            if (!isFragmentViewAlive()) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
+            val battery = etBattery.text.toString().toIntOrNull()
+
+            if (battery == null || battery !in 1..100) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.invalid_battery_percent),
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+
+            val type = when (spinner.selectedItemPosition) {
+                0 -> RouteType.CITY
+                1 -> RouteType.MIXED
+                else -> RouteType.HIGHWAY
+            }
+
+            if (!canStartRouteCalculation()) {
+                return@setOnClickListener
+            }
+
+            lastRouteBatteryPercent = battery
+            lastRouteType = type
+            isRouteRecalculationInProgress = false
+            routeUsesManualOriginAsWaypoint = true
+            routeCancelledByUser = false
+
+            dialog.dismiss()
+            closeExpandedSearchPanel()
+
+            startRouteCalculationLoading(
+                getString(R.string.route_calculating_message)
+            )
+
+            viewModel.calculateRouteThroughManualOrigin(
+                currentLat = realOrigin.latitude,
+                currentLng = realOrigin.longitude,
+                manualOriginLat = manualOrigin.latitude,
+                manualOriginLng = manualOrigin.longitude,
+                destLat = dest.latitude,
+                destLng = dest.longitude,
+                apiKey = BuildConfig.ROUTES_API_KEY,
+                batteryPercent = battery,
+                routeType = type,
+                destinationName = destinationTitle.ifBlank {
+                    getString(R.string.destination_default_name)
+                },
+                currentOriginFallbackName = getString(R.string.my_location_button),
+                destinationFallbackName = getString(R.string.map_selected_destination_name)
+            )
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
+    }
     private fun showRouteDialog() {
         if (!isFragmentViewAlive()) return
         if (!hasSelectedVehicle) {
@@ -475,7 +1190,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
-        val origin = currentLocation
+        val origin = getRouteOrigin()
+        val originTitle = getRouteOriginTitle()
         val dest = destination
 
         if (origin == null || dest == null) {
@@ -552,6 +1268,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             lastRouteBatteryPercent = battery
             lastRouteType = type
             isRouteRecalculationInProgress = false
+            routeUsesManualOriginAsWaypoint = false
             routeCancelledByUser = false
 
             dialog.dismiss()
@@ -571,7 +1288,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 destinationName = destinationTitle.ifBlank {
                     getString(R.string.destination_default_name)
                 },
-                originFallbackName = getString(R.string.route_origin_unknown),
+                originFallbackName = originTitle,
                 destinationFallbackName = getString(R.string.map_selected_destination_name)
             )
         }
@@ -598,6 +1315,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         map.setOnCameraMoveStartedListener { reason ->
             if (
                 routeActive &&
+                !isPlanningFromManualOrigin() &&
                 reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE
             ) {
                 pauseNavigationCameraFollowTemporarily()
@@ -646,6 +1364,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         redrawMap()
+        handleIncomingOrigin()
         handleIncomingDestination()
     }
 
@@ -906,7 +1625,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         updateUserMarkerFromLocation(location)
         updateCurrentTemperatureIfNeeded(latLng, force = false)
 
-        if (routeActive) {
+        if (routeActive && !isPlanningFromManualOrigin()) {
             if (hasArrivedToDestination(latLng)) {
                 finishRouteBecauseArrived()
                 return
@@ -956,6 +1675,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         if (!routeActive) {
+            return
+        }
+
+        if (isPlanningFromManualOrigin()) {
             return
         }
 
@@ -1020,6 +1743,24 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         animateNavigationCamera(position)
+    }
+    private fun moveCameraToManualOriginPlanningView() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val origin = selectedOrigin ?: return
+
+        val cameraPosition = CameraPosition.Builder()
+            .target(origin)
+            .zoom(14f)
+            .bearing(NORTH_BEARING)
+            .tilt(TOP_DOWN_TILT)
+            .build()
+
+        googleMap?.animateCamera(
+            CameraUpdateFactory.newCameraPosition(cameraPosition)
+        )
     }
 
     private fun resetCameraToNormalView() {
@@ -1114,6 +1855,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (!isFragmentViewAlive()) {
             return
         }
+        if (isPlanningFromManualOrigin() || routeUsesManualOriginAsWaypoint) {
+            return
+        }
 
         val encodedRoute = currentRouteEncodedPolyline ?: return
         val destinationPosition = destination ?: return
@@ -1168,7 +1912,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             destinationName = destinationTitle.ifBlank {
                 getString(R.string.destination_default_name)
             },
-            originFallbackName = getString(R.string.route_origin_unknown),
+            originFallbackName = getRouteOriginTitle(),
             destinationFallbackName = getString(R.string.map_selected_destination_name)
         )
     }
@@ -1223,6 +1967,13 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 MarkerOptions()
                     .position(dest)
                     .title(destinationTitle.ifBlank { getString(R.string.destination_default_name) })
+            )
+        }
+        selectedOrigin?.let { origin ->
+            map.addMarker(
+                MarkerOptions()
+                    .position(origin)
+                    .title(selectedOriginTitle.ifBlank { getString(R.string.my_location_button) })
             )
         }
 
@@ -1289,6 +2040,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseSavePlaceDialog)
         val btnUseAsDestination =
             dialogView.findViewById<MaterialButton>(R.id.btnUsePointAsDestination)
+        val btnUseAsOrigin =
+            dialogView.findViewById<MaterialButton>(R.id.btnUsePointAsOrigin)
         val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btnConfirmSavePlace)
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelSavePlace)
 
@@ -1353,6 +2106,25 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 getString(R.string.destination_selected_format, destinationTitle),
                 Toast.LENGTH_SHORT
             ).show()
+
+            dialog.dismiss()
+        }
+        btnUseAsOrigin.setOnClickListener {
+            if (!isFragmentViewAlive()) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
+            if (blockActionIfRouteIsCalculating()) {
+                return@setOnClickListener
+            }
+
+            val title = getString(R.string.map_selected_origin_name)
+
+            temporarySavedPlaceMarker?.remove()
+            temporarySavedPlaceMarker = null
+
+            setManualOrigin(latLng, title)
 
             dialog.dismiss()
         }
@@ -1444,6 +2216,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
             destination = LatLng(station.latitud, station.longitud)
             destinationTitle = station.nombre
+            updateCompactSearchText()
 
             cancelCurrentRoute(showMessage = false, resetCamera = false)
             redrawMap()
@@ -1457,6 +2230,26 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 getString(R.string.station_selected_as_destination, station.nombre),
                 Toast.LENGTH_SHORT
             ).show()
+
+            dialog.dismiss()
+        }
+
+        sheetBinding.btnUseAsOrigin.setOnClickListener {
+            if (!isFragmentViewAlive()) {
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+
+            if (blockActionIfRouteIsCalculating()) {
+                return@setOnClickListener
+            }
+
+            val origin = LatLng(station.latitud, station.longitud)
+
+            setManualOrigin(
+                latLng = origin,
+                title = station.nombre
+            )
 
             dialog.dismiss()
         }
@@ -1670,6 +2463,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             dialogView.findViewById<MaterialButton>(R.id.btnNearestReachableStation)
         val btnContinueAnyway =
             dialogView.findViewById<MaterialButton>(R.id.btnContinueAnyway)
+        if (routeUsesManualOriginAsWaypoint) {
+            btnFindChargingStation.visibility = View.GONE
+            btnNearestReachableStation.visibility = View.GONE
+        }
 
         tvMessage.text = getString(
             R.string.insufficient_battery_message,
@@ -1735,7 +2532,13 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         setRouteActiveUi(true)
         setRouteDetailsExpanded(false)
-        enableNavigationCameraFollow()
+
+        if (isPlanningFromManualOrigin()) {
+            navigationCameraFollowEnabled = false
+            moveCameraToManualOriginPlanningView()
+        } else {
+            enableNavigationCameraFollow()
+        }
 
         val effectiveDuration = calculation.totalDurationWithChargingMin ?: calculation.durationMin
         val arrivalTime = formatArrivalTime(effectiveDuration)
@@ -1837,6 +2640,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (!active) {
             binding.cardRouteInfo.visibility = View.GONE
         }
+        updateRouteThroughOriginButtonVisibility()
     }
 
     private fun cancelCurrentRoute(
@@ -1846,6 +2650,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         routeCancelledByUser = true
         currentRouteEncodedPolyline = null
         routeActive = false
+        routeUsesManualOriginAsWaypoint = false
         navigationCameraFollowEnabled = false
         navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
         isRouteRecalculationInProgress = false
@@ -1862,6 +2667,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         binding.tvActiveRouteBottomSummary.text = getString(R.string.route_summary_placeholder)
         setRouteDetailsExpanded(false)
         setRouteActiveUi(false)
+        updateRouteThroughOriginButtonVisibility()
 
         redrawMap()
 
@@ -1929,6 +2735,36 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         calendar.add(Calendar.MINUTE, durationMinutes)
 
         return SimpleDateFormat("HH:mm", Locale.getDefault()).format(calendar.time)
+    }
+    private fun handleIncomingOrigin() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val lat = arguments?.getDouble(ARG_ORIGIN_LAT)
+        val lng = arguments?.getDouble(ARG_ORIGIN_LNG)
+        val name = arguments?.getString(ARG_ORIGIN_NAME)
+
+        if (lat != null && lng != null) {
+            val latLng = LatLng(lat, lng)
+            val title = name ?: getString(R.string.map_selected_origin_name)
+
+            selectedOrigin = latLng
+            selectedOriginTitle = title
+
+            cancelCurrentRoute(showMessage = false, resetCamera = false)
+            redrawMap()
+
+            googleMap?.animateCamera(
+                CameraUpdateFactory.newLatLngZoom(latLng, 14f)
+            )
+
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.origin_selected_format, title),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     private fun handleIncomingDestination() {
@@ -2002,6 +2838,13 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         googleMap?.clear()
         googleMap = null
 
+        searchSuggestionsRunnable?.let {
+            searchSuggestionsHandler.removeCallbacks(it)
+        }
+        searchSuggestionsRunnable = null
+        originAutocompleteSessionToken = null
+        destinationAutocompleteSessionToken = null
+
         _binding = null
 
         super.onDestroyView()
@@ -2011,6 +2854,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val ARG_LAT = "arg_lat"
         private const val ARG_LNG = "arg_lng"
         private const val ARG_NAME = "arg_name"
+        private const val ARG_ORIGIN_LAT = "arg_origin_lat"
+        private const val ARG_ORIGIN_LNG = "arg_origin_lng"
+        private const val ARG_ORIGIN_NAME = "arg_origin_name"
 
         private const val LOCATION_UPDATE_INTERVAL_MS = 5000L
         private const val LOCATION_FASTEST_INTERVAL_MS = 2500L
@@ -2034,6 +2880,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val ROUTE_RECALCULATION_COOLDOWN_MS = 20000L
         private const val CALCULATE_ROUTE_CLICK_DEBOUNCE_MS = 800L
         private const val TEMPERATURE_UPDATE_INTERVAL_MS = 5 * 60 * 1000L
+        private const val MIN_SEARCH_QUERY_LENGTH = 3
+        private const val SEARCH_SUGGESTIONS_DEBOUNCE_MS = 500L
+        private const val MAX_SEARCH_SUGGESTIONS = 5
 
         fun newInstance(lat: Double, lng: Double, name: String): MapFragment {
             return MapFragment().apply {
@@ -2041,6 +2890,15 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                     putDouble(ARG_LAT, lat)
                     putDouble(ARG_LNG, lng)
                     putString(ARG_NAME, name)
+                }
+            }
+        }
+        fun newInstanceWithOrigin(lat: Double, lng: Double, name: String): MapFragment {
+            return MapFragment().apply {
+                arguments = Bundle().apply {
+                    putDouble(ARG_ORIGIN_LAT, lat)
+                    putDouble(ARG_ORIGIN_LNG, lng)
+                    putString(ARG_ORIGIN_NAME, name)
                 }
             }
         }

@@ -79,4 +79,18 @@
         app:backgroundTint="#006BFF"
         app:cornerRadius="8dp" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnUseAsOrigin"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="10dp"
+        android:text="@string/use_station_as_origin"
+        android:textAllCaps="false"
+        android:textColor="#006BFF"
+        android:textStyle="bold"
+        app:backgroundTint="@android:color/white"
+        app:cornerRadius="8dp"
+        app:strokeColor="#006BFF"
+        app:strokeWidth="1dp" />
+
 </LinearLayout>

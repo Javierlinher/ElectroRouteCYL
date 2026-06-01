@@ -365,4 +365,20 @@
 
     <string name="route_not_viable_message">No se puede calcular una ruta viable con la red de carga disponible. Prueba con más batería inicial, otro destino o una ruta más corta.</string>
     <string name="route_no_reachable_station_message">No hay ninguna estación compatible alcanzable con la batería actual. La ruta queda cancelada.</string>
+    <string name="use_point_as_origin">Usar como origen</string>
+    <string name="use_station_as_origin">Usar estación como origen</string>
+    <string name="origin_selected_format">Origen seleccionado: %1$s</string>
+    <string name="map_selected_origin_name">Punto seleccionado</string>
+
+    <string name="search_origin_hint">Origen</string>
+    <string name="search_destination_hint">Destino</string>
+    <string name="search_expanded_action">Buscar</string>
+
+    <string name="search_minimum_characters">Escribe al menos 3 letras.</string>
+    <string name="use_my_location_as_origin">Usar mi ubicación como origen</string>
+    <string name="origin_reset_to_my_location">Origen cambiado a mi ubicación.</string>
+    <string name="use_my_location_short">Mi ubicación como origen</string>
+    <string name="use_favorite_as_destination">Usar como destino</string>
+    <string name="use_favorite_as_origin">Usar como origen</string>
+    <string name="route_through_origin_action">Ir pasando por origen</string>
 </resources>
