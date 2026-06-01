@@ -408,5 +408,6 @@
     <string name="back_action">←  Back</string>
     <string name="name_label">Name</string>
     <string name="name_hint">Your name</string>
+    <string name="route_services_connection_error">Error connecting to services. Check your connection and try again.</string>
 
 </resources>

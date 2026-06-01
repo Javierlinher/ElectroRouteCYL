@@ -132,6 +132,14 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private val stationMarkers = mutableMapOf<String, ChargingStation>()
 
     private val navigationCameraHandler = Handler(Looper.getMainLooper())
+    private val routeCalculationTimeoutHandler = Handler(Looper.getMainLooper())
+
+    private val routeCalculationTimeoutRunnable = Runnable {
+        if (isRouteCalculationInProgress && isFragmentViewAlive()) {
+            Log.e("ROUTE_TIMEOUT", "El cálculo de ruta ha superado el tiempo máximo.")
+            cancelRouteCalculationByTimeout()
+        }
+    }
 
     private var currentStationBottomSheet: BottomSheetDialog? = null
     private var currentRouteLoadingDialog: AlertDialog? = null
@@ -1050,6 +1058,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         currentRouteLoadingDialog?.dismiss()
         currentRouteLoadingDialog = null
 
+        routeCalculationTimeoutHandler.removeCallbacks(routeCalculationTimeoutRunnable)
+
         if (!isFragmentViewAlive()) {
             return
         }
@@ -1060,12 +1070,19 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (routeActive) {
             binding.tvActiveRouteBottomSummary.text = getString(R.string.route_calculating_button)
         }
+
+        routeCalculationTimeoutHandler.postDelayed(
+            routeCalculationTimeoutRunnable,
+            ROUTE_CALCULATION_TIMEOUT_MS
+        )
     }
 
     /**
      * Cierra el diálogo de progreso del cálculo de ruta.
      */
     private fun finishRouteCalculationLoading() {
+        routeCalculationTimeoutHandler.removeCallbacks(routeCalculationTimeoutRunnable)
+
         isRouteCalculationInProgress = false
         lastCalculateRouteClickTime = 0L
 
@@ -2877,6 +2894,24 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             calculation.reserveBatteryPercent
         )
     }
+    private fun cancelRouteCalculationByTimeout() {
+        if (!isFragmentViewAlive()) {
+            isRouteCalculationInProgress = false
+            lastCalculateRouteClickTime = 0L
+            return
+        }
+
+        cancelCurrentRoute(
+            showMessage = false,
+            resetCamera = false
+        )
+
+        Toast.makeText(
+            requireContext(),
+            getString(R.string.route_services_connection_error),
+            Toast.LENGTH_LONG
+        ).show()
+    }
 
     /**
      * Ajusta controles y paneles según haya una ruta activa o no.
@@ -3110,6 +3145,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         stopLocationUpdates()
         stopOrientationUpdates()
         navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
+        routeCalculationTimeoutHandler.removeCallbacks(routeCalculationTimeoutRunnable)
 
         googleMap?.setOnMarkerClickListener(null)
         googleMap?.setOnMapLongClickListener(null)
@@ -3129,6 +3165,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         googleMap?.clear()
         googleMap = null
+
 
         searchSuggestionsRunnable?.let {
             searchSuggestionsHandler.removeCallbacks(it)
@@ -3174,6 +3211,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val DESTINATION_ARRIVAL_DISTANCE_METERS = 40f
         private const val ROUTE_RECALCULATION_COOLDOWN_MS = 20000L
         private const val CALCULATE_ROUTE_CLICK_DEBOUNCE_MS = 800L
+        private const val ROUTE_CALCULATION_TIMEOUT_MS = 45000L
         private const val TEMPERATURE_UPDATE_INTERVAL_MS = 5 * 60 * 1000L
         private const val MIN_SEARCH_QUERY_LENGTH = 3
         private const val SEARCH_SUGGESTIONS_DEBOUNCE_MS = 500L
