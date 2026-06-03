@@ -1,6 +1,8 @@
 package com.example.electroroutecyl.ui.home
 
 import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -16,6 +18,7 @@ import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.databinding.FragmentHomeBinding
 import com.example.electroroutecyl.viewmodel.HomeViewModel
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.button.MaterialButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -174,23 +177,47 @@ class HomeFragment : Fragment() {
             fallback = getString(R.string.route_destination_unknown)
         )
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(getRouteHistoryTitle(route))
-            .setMessage(
-                getString(
-                    R.string.saved_route_dialog_message,
-                    destination
-                )
+        val dialogView = layoutInflater.inflate(R.layout.dialog_home_saved_route, null)
+
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvHomeSavedRouteTitle)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseHomeSavedRouteDialog)
+        val tvMessage = dialogView.findViewById<TextView>(R.id.tvHomeSavedRouteMessage)
+        val btnGo = dialogView.findViewById<MaterialButton>(R.id.btnGoHomeSavedRouteDialog)
+        val btnCancel =
+            dialogView.findViewById<MaterialButton>(R.id.btnCancelHomeSavedRouteDialog)
+
+        tvTitle.text = getRouteHistoryTitle(route)
+        tvMessage.text = getString(
+            R.string.saved_route_dialog_message,
+            destination
+        )
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnGo.setOnClickListener {
+            dialog.dismiss()
+            (activity as? MainActivity)?.openMapWithDestination(
+                lat = route.destinoLatitud,
+                lng = route.destinoLongitud,
+                name = destination
             )
-            .setPositiveButton(R.string.saved_route_go_action) { _, _ ->
-                (activity as? MainActivity)?.openMapWithDestination(
-                    lat = route.destinoLatitud,
-                    lng = route.destinoLongitud,
-                    name = destination
-                )
-            }
-            .setNegativeButton(R.string.cancel_action, null)
-            .show()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     /**

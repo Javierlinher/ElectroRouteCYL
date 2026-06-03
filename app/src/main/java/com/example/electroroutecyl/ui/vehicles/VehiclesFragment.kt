@@ -380,57 +380,101 @@ class VehiclesFragment : Fragment() {
      * Muestra acciones de selección, edición y borrado para un vehículo.
      */
     private fun showVehicleOptions(vehicle: Vehicle) {
-        val options = arrayOf(
-            getString(R.string.vehicle_option_select),
-            getString(R.string.vehicle_option_edit),
-            getString(R.string.vehicle_option_delete)
-        )
+        val dialogView = layoutInflater.inflate(R.layout.dialog_vehicle_options, null)
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(vehicle.nombreVisible)
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> viewModel.selectVehicle(vehicle.id)
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvVehicleOptionsTitle)
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseVehicleOptionsDialog)
+        val btnSelect = dialogView.findViewById<MaterialButton>(R.id.btnSelectVehicleDialog)
+        val btnEdit = dialogView.findViewById<MaterialButton>(R.id.btnEditVehicleDialog)
+        val btnDelete = dialogView.findViewById<MaterialButton>(R.id.btnDeleteVehicleDialog)
 
-                    1 -> {
-                        if (!vehicle.esPersonalizado) {
-                            Toast.makeText(
-                                requireContext(),
-                                getString(R.string.catalog_vehicle_edit_warning),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+        tvTitle.text = vehicle.nombreVisible
 
-                        (activity as? MainActivity)?.openEditVehicle(
-                            vehicleId = vehicle.id,
-                            nombreVisible = vehicle.nombreVisible,
-                            marca = vehicle.marca,
-                            modelo = vehicle.modelo,
-                            bateriaMaximaKwh = vehicle.bateriaMaximaKwh,
-                            consumoMedioKwh100km = vehicle.consumoMedioKwh100km,
-                            conectorCarga = vehicle.conectorCarga,
-                            potenciaCargaKw = vehicle.potenciaCargaKw
-                        )
-                    }
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
 
-                    2 -> confirmDelete(vehicle)
-                }
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnSelect.setOnClickListener {
+            dialog.dismiss()
+            viewModel.selectVehicle(vehicle.id)
+        }
+
+        btnEdit.setOnClickListener {
+            dialog.dismiss()
+
+            if (!vehicle.esPersonalizado) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.catalog_vehicle_edit_warning),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
-            .show()
+
+            (activity as? MainActivity)?.openEditVehicle(
+                vehicleId = vehicle.id,
+                nombreVisible = vehicle.nombreVisible,
+                marca = vehicle.marca,
+                modelo = vehicle.modelo,
+                bateriaMaximaKwh = vehicle.bateriaMaximaKwh,
+                consumoMedioKwh100km = vehicle.consumoMedioKwh100km,
+                conectorCarga = vehicle.conectorCarga,
+                potenciaCargaKw = vehicle.potenciaCargaKw
+            )
+        }
+
+        btnDelete.setOnClickListener {
+            dialog.dismiss()
+            confirmDelete(vehicle)
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     /**
      * Solicita confirmación antes de eliminar el elemento seleccionado.
      */
     private fun confirmDelete(vehicle: Vehicle) {
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.delete_vehicle_title)
-            .setMessage(getString(R.string.delete_vehicle_message, vehicle.nombreVisible))
-            .setPositiveButton(R.string.delete_action) { _, _ ->
-                viewModel.deleteVehicle(vehicle.id, requireContext())
-            }
-            .setNegativeButton(R.string.cancel_action, null)
-            .show()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_delete_vehicle, null)
+
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseDeleteVehicleDialog)
+        val tvMessage = dialogView.findViewById<TextView>(R.id.tvDeleteVehicleMessage)
+        val btnConfirm =
+            dialogView.findViewById<MaterialButton>(R.id.btnConfirmDeleteVehicleDialog)
+        val btnCancel =
+            dialogView.findViewById<MaterialButton>(R.id.btnCancelDeleteVehicleDialog)
+
+        tvMessage.text = getString(R.string.delete_vehicle_message, vehicle.nombreVisible)
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnConfirm.setOnClickListener {
+            dialog.dismiss()
+            viewModel.deleteVehicle(vehicle.id, requireContext())
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     /**

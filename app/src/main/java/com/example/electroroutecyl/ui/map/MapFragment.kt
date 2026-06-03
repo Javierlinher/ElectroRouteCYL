@@ -2624,11 +2624,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 resetCamera = true
             )
 
-            AlertDialog.Builder(requireContext())
-                .setTitle(R.string.route_not_viable_title)
-                .setMessage(getRoutePlanningFailureText(failure))
-                .setPositiveButton(R.string.action_ok, null)
-                .show()
+            showRouteNotViableDialog(failure)
         }
 
         viewModel.message.observe(viewLifecycleOwner) { message ->
@@ -2722,6 +2718,38 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             RoutePlanningFailure.NO_REACHABLE_STATION ->
                 getString(R.string.route_no_reachable_station_message)
         }
+    }
+
+    private fun showRouteNotViableDialog(failure: RoutePlanningFailure) {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val dialogView = layoutInflater.inflate(R.layout.dialog_route_not_viable, null)
+
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseRouteNotViableDialog)
+        val tvMessage = dialogView.findViewById<TextView>(R.id.tvRouteNotViableMessage)
+        val btnClose = dialogView.findViewById<MaterialButton>(R.id.btnCloseRouteNotViableDialog)
+
+        tvMessage.text = getRoutePlanningFailureText(failure)
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     /**
@@ -3128,14 +3156,38 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.vehicle_required_title)
-            .setMessage(R.string.vehicle_required_message)
-            .setPositiveButton(R.string.go_to_vehicles_action) { _, _ ->
-                (activity as? com.example.electroroutecyl.MainActivity)?.openVehiclesTab()
-            }
-            .setNegativeButton(R.string.cancel_action, null)
-            .show()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_no_vehicle_selected, null)
+
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseNoVehicleDialog)
+        val tvMessage = dialogView.findViewById<TextView>(R.id.tvNoVehicleMessage)
+        val btnGoToVehicles =
+            dialogView.findViewById<MaterialButton>(R.id.btnGoToVehiclesFromDialog)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelNoVehicleDialog)
+
+        tvMessage.text = getString(R.string.vehicle_required_message)
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnGoToVehicles.setOnClickListener {
+            dialog.dismiss()
+            (activity as? com.example.electroroutecyl.MainActivity)?.openVehiclesTab()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     /**
