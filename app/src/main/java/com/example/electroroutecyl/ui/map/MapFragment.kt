@@ -130,6 +130,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var hasSelectedVehicle = false
 
     private val stationMarkers = mutableMapOf<String, ChargingStation>()
+    private val stationMapMarkers = mutableMapOf<String, Marker>()
+    private val stationIconCache = mutableMapOf<Int, BitmapDescriptor>()
+    private var lastStationMarkerSize: Int? = null
 
     private val navigationCameraHandler = Handler(Looper.getMainLooper())
     private val routeCalculationTimeoutHandler = Handler(Looper.getMainLooper())
@@ -342,7 +345,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         binding.btnCancelRoute.setOnClickListener {
-            cancelCurrentRoute()
+            cancelCurrentRoute(clearDestination = true)
         }
 
         binding.btnSaveRoute.setOnClickListener {
@@ -1053,6 +1056,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      * Muestra el diálogo de progreso durante el cálculo de ruta.
      */
     private fun startRouteCalculationLoading(message: String) {
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Route loading started. message=$message, routeActive=$routeActive, routeCancelledByUser=$routeCancelledByUser"
+        )
         isRouteCalculationInProgress = true
 
         currentRouteLoadingDialog?.dismiss()
@@ -1081,6 +1088,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      * Cierra el diálogo de progreso del cálculo de ruta.
      */
     private fun finishRouteCalculationLoading() {
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Route loading finished. wasInProgress=$isRouteCalculationInProgress, routeActive=$routeActive, routeCancelledByUser=$routeCancelledByUser"
+        )
         routeCalculationTimeoutHandler.removeCallbacks(routeCalculationTimeoutRunnable)
 
         isRouteCalculationInProgress = false
@@ -1487,6 +1498,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             }
         }
 
+        map.setOnCameraIdleListener {
+            updateChargingStationMarkerSizes()
+        }
+
         map.setOnMarkerClickListener(OnMarkerClickListener { marker ->
             if (!isFragmentViewAlive()) {
                 return@OnMarkerClickListener false
@@ -1873,7 +1888,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
-        cancelCurrentRoute(showMessage = false, resetCamera = true)
+        cancelCurrentRoute(showMessage = false, resetCamera = true, clearDestination = true)
 
         Toast.makeText(
             requireContext(),
@@ -2179,8 +2194,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         map.clear()
         stationMarkers.clear()
+        stationMapMarkers.clear()
+        lastStationMarkerSize = null
 
-        val stationIcon = bitmapDescriptorFromVector(R.drawable.iconoestacioncarga)
+        val stationIcon = getChargingStationIconForCurrentZoom()
 
         val stations = viewModel.chargingStations.value.orEmpty()
 
@@ -2199,6 +2216,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 val marker = map.addMarker(markerOptions)
                 marker?.tag = station.id
                 stationMarkers[station.id] = station
+                if (marker != null) {
+                    stationMapMarkers[station.id] = marker
+                }
             }
         }
 
@@ -2225,6 +2245,60 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         drawCurrentRouteIfNeeded()
+    }
+
+    /**
+     * Actualiza el tamaño visual de los cargadores cuando cambia el zoom.
+     */
+    private fun updateChargingStationMarkerSizes() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val markerSize = getChargingStationMarkerSizeForCurrentZoom()
+
+        if (lastStationMarkerSize == markerSize) {
+            return
+        }
+
+        val stationIcon = getChargingStationIcon(markerSize) ?: return
+        lastStationMarkerSize = markerSize
+
+        stationMapMarkers.values.forEach { marker ->
+            marker.setIcon(stationIcon)
+        }
+    }
+
+    private fun getChargingStationIconForCurrentZoom(): BitmapDescriptor? {
+        return getChargingStationIcon(getChargingStationMarkerSizeForCurrentZoom())
+    }
+
+    private fun getChargingStationIcon(markerSize: Int): BitmapDescriptor? {
+        stationIconCache[markerSize]?.let { cachedIcon ->
+            return cachedIcon
+        }
+
+        val icon = bitmapDescriptorFromVector(
+            vectorResId = R.drawable.iconoestacioncarga,
+            targetWidth = markerSize,
+            targetHeight = markerSize
+        ) ?: return null
+
+        stationIconCache[markerSize] = icon
+        return icon
+    }
+
+    private fun getChargingStationMarkerSizeForCurrentZoom(): Int {
+        val zoom = googleMap?.cameraPosition?.zoom ?: NORMAL_MAP_ZOOM
+
+        return when {
+            zoom < 10f -> 64
+            zoom < 13f -> 76
+            zoom < 15f -> 92
+            zoom < 17f -> 112
+            zoom < 19f -> 132
+            else -> 152
+        }
     }
 
     /**
@@ -2571,36 +2645,58 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             redrawMap()
         }
 
-        viewModel.routePolyline.observe(viewLifecycleOwner) { encoded ->
+        viewModel.routePolyline.observe(viewLifecycleOwner) { event ->
+            val encoded = event.getContentIfNotHandled() ?: return@observe
+
             if (!isFragmentViewAlive()) {
                 return@observe
             }
 
             if (routeCancelledByUser) {
+                Log.w(
+                    ROUTE_LOG_TAG,
+                    "Route polyline ignored because routeCancelledByUser=true. encodedIsBlank=${encoded.isBlank()}"
+                )
                 return@observe
             }
 
+            Log.d(
+                ROUTE_LOG_TAG,
+                "Route polyline received by UI. encodedLength=${encoded.length}"
+            )
             currentRouteEncodedPolyline = encoded
             redrawMap()
         }
 
-        viewModel.routeCalculation.observe(viewLifecycleOwner) { calculation ->
+        viewModel.routeCalculation.observe(viewLifecycleOwner) { event ->
+            val calculation = event.getContentIfNotHandled() ?: return@observe
+
             if (!isFragmentViewAlive()) {
                 return@observe
             }
 
             if (routeCancelledByUser) {
+                Log.w(
+                    ROUTE_LOG_TAG,
+                    "Route calculation received but ignored because routeCancelledByUser=true. mode=${calculation.routeResultMode}, distanceKm=${calculation.distanceKm}"
+                )
                 isRouteRecalculationInProgress = false
                 finishRouteCalculationLoading()
                 return@observe
             }
 
+            Log.d(
+                ROUTE_LOG_TAG,
+                "Route calculation received by UI. mode=${calculation.routeResultMode}, distanceKm=${calculation.distanceKm}, durationMin=${calculation.durationMin}, arrivalBattery=${calculation.estimatedArrivalBatteryPercent}"
+            )
             isRouteRecalculationInProgress = false
             finishRouteCalculationLoading()
             showRouteCalculation(calculation)
         }
 
-        viewModel.insufficientBatteryInfo.observe(viewLifecycleOwner) { info ->
+        viewModel.insufficientBatteryInfo.observe(viewLifecycleOwner) { event ->
+            val info = event.getContentIfNotHandled() ?: return@observe
+
             if (!isFragmentViewAlive()) {
                 return@observe
             }
@@ -2608,16 +2704,31 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             finishRouteCalculationLoading()
 
             if (!routeCancelledByUser) {
+                Log.w(
+                    ROUTE_LOG_TAG,
+                    "Insufficient battery received by UI. arrivalBattery=${info.estimatedArrivalBatteryPercent}, reserve=${info.reserveBatteryPercent}, distanceKm=${info.distanceKm}, estimatedRangeKm=${info.estimatedRangeKm}"
+                )
                 showInsufficientBatteryDialog(info)
+            } else {
+                Log.w(
+                    ROUTE_LOG_TAG,
+                    "Insufficient battery ignored because routeCancelledByUser=true. arrivalBattery=${info.estimatedArrivalBatteryPercent}, reserve=${info.reserveBatteryPercent}"
+                )
             }
         }
 
-        viewModel.routePlanningFailed.observe(viewLifecycleOwner) { failure ->
+        viewModel.routePlanningFailed.observe(viewLifecycleOwner) { event ->
+            val failure = event.getContentIfNotHandled() ?: return@observe
+
             if (!isFragmentViewAlive()) {
                 return@observe
             }
 
             finishRouteCalculationLoading()
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Route planning failure received by UI. failure=$failure"
+            )
 
             cancelCurrentRoute(
                 showMessage = false,
@@ -2627,7 +2738,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             showRouteNotViableDialog(failure)
         }
 
-        viewModel.message.observe(viewLifecycleOwner) { message ->
+        viewModel.message.observe(viewLifecycleOwner) { event ->
+            val message = event.getContentIfNotHandled() ?: return@observe
+
             if (!isFragmentViewAlive()) {
                 return@observe
             }
@@ -2637,6 +2750,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 getMapUserMessageText(message),
                 Toast.LENGTH_SHORT
             ).show()
+            Log.d(
+                ROUTE_LOG_TAG,
+                "Route-related message received by UI. type=${message.type}, value=${message.value}, finishesLoading=${isRouteCalculationInProgress && shouldFinishRouteLoadingForMessage(message)}"
+            )
 
             isRouteRecalculationInProgress = false
 
@@ -2836,6 +2953,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
+        applyRouteActiveDestination(calculation)
+
         setRouteActiveUi(true)
         setRouteDetailsExpanded(false)
 
@@ -2922,13 +3041,56 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             calculation.reserveBatteryPercent
         )
     }
+
+    private fun applyRouteActiveDestination(calculation: RouteCalculation) {
+        if (calculation.routeResultMode != RouteResultMode.TO_CHARGING_STATION) {
+            return
+        }
+
+        val activeLat = calculation.activeDestinationLat
+        val activeLng = calculation.activeDestinationLng
+
+        if (activeLat == null || activeLng == null) {
+            Log.w(
+                ROUTE_LOG_TAG,
+                "Route to charging station received without active destination coordinates. destination remains unchanged."
+            )
+            return
+        }
+
+        destination = LatLng(activeLat, activeLng)
+        destinationTitle = calculation.activeDestinationTitle
+            ?: calculation.chargingStationName
+                    ?: getString(R.string.destination_default_name)
+
+        suppressSearchTextWatcher = true
+        binding.etSearchDestination.setText(destinationTitle)
+        suppressSearchTextWatcher = false
+        updateCompactSearchText()
+        redrawMap()
+
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Route active destination replaced with charging station. title=$destinationTitle, lat=$activeLat, lng=$activeLng"
+        )
+    }
+
     private fun cancelRouteCalculationByTimeout() {
         if (!isFragmentViewAlive()) {
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Route calculation timeout fired while fragment view is not alive. Cancelling ViewModel calculation."
+            )
+            viewModel.cancelRouteCalculation()
             isRouteCalculationInProgress = false
             lastCalculateRouteClickTime = 0L
             return
         }
 
+        Log.e(
+            ROUTE_LOG_TAG,
+            "Route calculation timeout fired after ${ROUTE_CALCULATION_TIMEOUT_MS}ms. Cancelling current route from UI."
+        )
         cancelCurrentRoute(
             showMessage = false,
             resetCamera = false
@@ -2975,9 +3137,23 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      */
     private fun cancelCurrentRoute(
         showMessage: Boolean = true,
-        resetCamera: Boolean = true
+        resetCamera: Boolean = true,
+        clearDestination: Boolean = false
     ) {
+        val shouldCancelRouteCalculation =
+            isRouteCalculationInProgress || isRouteRecalculationInProgress
+
+        Log.d(
+            ROUTE_LOG_TAG,
+            "cancelCurrentRoute called. showMessage=$showMessage, resetCamera=$resetCamera, clearDestination=$clearDestination, shouldCancelRouteCalculation=$shouldCancelRouteCalculation, isRouteCalculationInProgress=$isRouteCalculationInProgress, isRouteRecalculationInProgress=$isRouteRecalculationInProgress, routeActive=$routeActive"
+        )
+
         routeCancelledByUser = true
+
+        if (shouldCancelRouteCalculation) {
+            viewModel.cancelRouteCalculation()
+        }
+
         currentRouteEncodedPolyline = null
         routeActive = false
         routeUsesManualOriginAsWaypoint = false
@@ -2987,6 +3163,11 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         lastRouteBatteryPercent = null
         lastRouteType = null
 
+        if (clearDestination) {
+            destination = null
+            destinationTitle = ""
+        }
+
         finishRouteCalculationLoading()
 
         if (!isFragmentViewAlive()) {
@@ -2995,6 +3176,14 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         binding.cardRouteInfo.visibility = View.GONE
         binding.tvActiveRouteBottomSummary.text = getString(R.string.route_summary_placeholder)
+
+        if (clearDestination) {
+            suppressSearchTextWatcher = true
+            binding.etSearchDestination.setText("")
+            suppressSearchTextWatcher = false
+            updateCompactSearchText()
+        }
+
         setRouteDetailsExpanded(false)
         setRouteActiveUi(false)
         updateRouteThroughOriginButtonVisibility()
@@ -3019,9 +3208,14 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      */
     private fun cancelRouteCalculationByUser() {
         if (!isFragmentViewAlive()) {
+            Log.w(
+                ROUTE_LOG_TAG,
+                "User route calculation cancellation ignored because fragment view is not alive."
+            )
             return
         }
 
+        Log.d(ROUTE_LOG_TAG, "User cancelled route calculation from calculate button.")
         cancelCurrentRoute(
             showMessage = false,
             resetCamera = false
@@ -3194,6 +3388,16 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      * Libera el binding para evitar referencias a vistas destruidas.
      */
     override fun onDestroyView() {
+        if (isRouteCalculationInProgress || isRouteRecalculationInProgress) {
+            Log.d(
+                ROUTE_LOG_TAG,
+                "onDestroyView cancelling active route calculation. isRouteCalculationInProgress=$isRouteCalculationInProgress, isRouteRecalculationInProgress=$isRouteRecalculationInProgress"
+            )
+            viewModel.cancelRouteCalculation()
+            isRouteCalculationInProgress = false
+            isRouteRecalculationInProgress = false
+        }
+
         stopLocationUpdates()
         stopOrientationUpdates()
         navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
@@ -3202,12 +3406,16 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         googleMap?.setOnMarkerClickListener(null)
         googleMap?.setOnMapLongClickListener(null)
         googleMap?.setOnCameraMoveStartedListener(null)
+        googleMap?.setOnCameraIdleListener(null)
 
         temporarySavedPlaceMarker?.remove()
         temporarySavedPlaceMarker = null
 
         userLocationMarker?.remove()
         userLocationMarker = null
+        stationMapMarkers.clear()
+        stationIconCache.clear()
+        lastStationMarkerSize = null
 
         currentRouteLoadingDialog?.dismiss()
         currentRouteLoadingDialog = null
@@ -3264,6 +3472,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val ROUTE_RECALCULATION_COOLDOWN_MS = 20000L
         private const val CALCULATE_ROUTE_CLICK_DEBOUNCE_MS = 800L
         private const val ROUTE_CALCULATION_TIMEOUT_MS = 45000L
+        private const val ROUTE_LOG_TAG = "RouteDebug"
         private const val TEMPERATURE_UPDATE_INTERVAL_MS = 5 * 60 * 1000L
         private const val MIN_SEARCH_QUERY_LENGTH = 3
         private const val SEARCH_SUGGESTIONS_DEBOUNCE_MS = 500L

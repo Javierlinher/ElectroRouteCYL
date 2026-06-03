@@ -53,6 +53,11 @@ class RouteRepository {
                 )
             } catch (e: Exception) {
                 Log.e("ROUTES_API_ERROR", "getRoute error", e)
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Legacy getRoute failed: ${e.message ?: "unknown error"}. origin=($originLat,$originLng), dest=($destLat,$destLng)",
+                    e
+                )
                 onError(e.message ?: "Error al calcular la ruta.")
             }
         }
@@ -73,6 +78,7 @@ class RouteRepository {
         return withContext(Dispatchers.IO) {
             val url = URL("https://routes.googleapis.com/directions/v2:computeRoutes")
             val connection = url.openConnection() as HttpURLConnection
+            val hasIntermediate = intermediateLat != null && intermediateLng != null
 
             val body = buildRequestBody(
                 originLat = originLat,
@@ -84,6 +90,10 @@ class RouteRepository {
             )
 
             Log.d("ROUTES_API_DEBUG", "Request body: $body")
+            Log.d(
+                ROUTE_LOG_TAG,
+                "Routes API request. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, intermediate=($intermediateLat,$intermediateLng)"
+            )
 
             connection.requestMethod = "POST"
             connection.doOutput = true
@@ -112,12 +122,29 @@ class RouteRepository {
 
             Log.d("ROUTES_API_DEBUG", "Response code: $responseCode")
             Log.d("ROUTES_API_DEBUG", "Response body: $responseText")
+            Log.d(
+                ROUTE_LOG_TAG,
+                "Routes API response. code=$responseCode, bodyLength=${responseText.length}, hasIntermediate=$hasIntermediate"
+            )
 
             if (responseCode !in 200..299) {
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Routes API failed: HTTP $responseCode. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, response=$responseText"
+                )
                 throw Exception("Routes API error $responseCode: $responseText")
             }
 
-            parseRouteResponse(responseText)
+            try {
+                parseRouteResponse(responseText)
+            } catch (e: Exception) {
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Routes API parse failed: ${e.message ?: "unknown error"}. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, body=$responseText",
+                    e
+                )
+                throw e
+            }
         }
     }
 
@@ -194,6 +221,7 @@ class RouteRepository {
         val routes = root.optJSONArray("routes") ?: JSONArray()
 
         if (routes.length() == 0) {
+            Log.e(ROUTE_LOG_TAG, "Routes API parse failed: response contains no routes.")
             throw Exception("No se encontró ninguna ruta.")
         }
 
@@ -208,6 +236,10 @@ class RouteRepository {
             .orEmpty()
 
         if (encodedPolyline.isBlank()) {
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Routes API parse failed: route does not contain encoded polyline. distanceMeters=$distanceMeters, duration=$duration"
+            )
             throw Exception("La ruta no contiene polyline.")
         }
 
@@ -229,6 +261,11 @@ class RouteRepository {
                 leg2DurationMin = parseDurationMinutes(leg2.optString("duration", "0s"))
             }
         }
+
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Routes API parse OK. distanceKm=${distanceMeters / 1000.0}, durationMin=${parseDurationMinutes(duration)}, leg1Km=$leg1DistanceKm, leg2Km=$leg2DistanceKm, polylineLength=${encodedPolyline.length}"
+        )
 
         return RouteApiResult(
             encodedPolyline = encodedPolyline,
@@ -260,6 +297,7 @@ class RouteRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
+            Log.e(ROUTE_LOG_TAG, "Saving route failed: auth.currentUser is null. destination=${route.destinoNombre}")
             onError("Usuario no autenticado.")
             return
         }
@@ -270,6 +308,10 @@ class RouteRepository {
             .document()
 
         val routeToSave = route.copy(id = docRef.id)
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Saving route in Firestore. uid=$uid, routeId=${docRef.id}, origin=${route.origenNombre}, destination=${route.destinoNombre}, distanceKm=${route.distanciaKm}, mode=${route.routeResultMode}"
+        )
 
         docRef.set(routeToSave)
             .addOnSuccessListener {
@@ -279,9 +321,15 @@ class RouteRepository {
                         .sortedByDescending { it.fechaGuardado }
                         .take(3)
 
+                Log.d(ROUTE_LOG_TAG, "Saving route in Firestore OK. uid=$uid, routeId=${docRef.id}")
                 onSuccess()
             }
             .addOnFailureListener { exception ->
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Saving route in Firestore failed: ${exception.message ?: "unknown error"}. uid=$uid, routeId=${docRef.id}",
+                    exception
+                )
                 onError(exception.message ?: "Error al guardar la ruta.")
             }
     }
@@ -297,6 +345,7 @@ class RouteRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
+            Log.e(ROUTE_LOG_TAG, "Loading saved routes failed: auth.currentUser is null.")
             onError("Usuario no autenticado.")
             return
         }
@@ -316,9 +365,15 @@ class RouteRepository {
                     AppSessionCache.recentRoutes = routes
                 }
 
+                Log.d(ROUTE_LOG_TAG, "Saved routes loaded. uid=$uid, count=${routes.size}, limit=$limit")
                 onSuccess(routes)
             }
             .addOnFailureListener { exception ->
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Loading saved routes failed: ${exception.message ?: "unknown error"}. uid=$uid, limit=$limit",
+                    exception
+                )
                 onError(exception.message ?: "Error al cargar rutas guardadas.")
             }
     }
@@ -334,6 +389,7 @@ class RouteRepository {
         val uid = auth.currentUser?.uid
 
         if (uid == null) {
+            Log.e(ROUTE_LOG_TAG, "Deleting route failed: auth.currentUser is null. routeId=$routeId")
             onError("Usuario no autenticado.")
             return
         }
@@ -347,10 +403,20 @@ class RouteRepository {
                 AppSessionCache.recentRoutes =
                     AppSessionCache.recentRoutes.filterNot { it.id == routeId }
 
+                Log.d(ROUTE_LOG_TAG, "Route deleted. uid=$uid, routeId=$routeId")
                 onSuccess()
             }
             .addOnFailureListener {
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Deleting route failed: ${it.message ?: "unknown error"}. uid=$uid, routeId=$routeId",
+                    it
+                )
                 onError(it.message ?: "Error al eliminar ruta")
             }
+    }
+
+    companion object {
+        private const val ROUTE_LOG_TAG = "RouteDebug"
     }
 }

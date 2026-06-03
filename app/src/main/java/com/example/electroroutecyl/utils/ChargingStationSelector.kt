@@ -92,6 +92,29 @@ object ChargingStationSelector {
         adjustedConsumptionKwh100km: Double,
         vehicleConnector: String
     ): ChargingStation? {
+        return findNearestReachableStations(
+            stations = stations,
+            origin = origin,
+            batteryCapacityKwh = batteryCapacityKwh,
+            batteryPercent = batteryPercent,
+            adjustedConsumptionKwh100km = adjustedConsumptionKwh100km,
+            vehicleConnector = vehicleConnector,
+            maxResults = 1
+        ).firstOrNull()
+    }
+
+    /**
+     * Localiza varias estaciones alcanzables ordenadas por cercania aproximada.
+     */
+    fun findNearestReachableStations(
+        stations: List<ChargingStation>,
+        origin: LatLng,
+        batteryCapacityKwh: Double,
+        batteryPercent: Int,
+        adjustedConsumptionKwh100km: Double,
+        vehicleConnector: String,
+        maxResults: Int
+    ): List<ChargingStation> {
         return stations
             .filter { hasValidCoordinates(it) }
             .filter { isCompatibleWithVehicle(it, vehicleConnector) }
@@ -111,10 +134,11 @@ object ChargingStationSelector {
             .filter { (_, _, batteryAtStation) ->
                 batteryAtStation >= MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT
             }
-            .minByOrNull { (_, distanceKm, _) ->
+            .sortedBy { (_, distanceKm, _) ->
                 distanceKm
             }
-            ?.first
+            .take(maxResults)
+            .map { (station, _, _) -> station }
     }
 
     /**
@@ -320,7 +344,10 @@ object ChargingStationSelector {
      * Comprueba que una estación tenga coordenadas geográficas válidas.
      */
     private fun hasValidCoordinates(station: ChargingStation): Boolean {
-        return station.latitud != 0.0 || station.longitud != 0.0
+        return station.latitud in -90.0..90.0 &&
+                station.longitud in -180.0..180.0 &&
+                station.latitud != 0.0 &&
+                station.longitud != 0.0
     }
 
     /**

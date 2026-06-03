@@ -2,6 +2,7 @@ package com.example.electroroutecyl.viewmodel
 
 import android.content.Context
 import android.location.Location
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -26,6 +27,9 @@ import com.example.electroroutecyl.utils.ConsumptionUtils
 import com.google.android.gms.maps.model.LatLng
 import com.google.firebase.auth.FirebaseAuth
 import com.google.maps.android.PolyUtil
+import com.google.maps.android.SphericalUtil
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
@@ -45,11 +49,11 @@ class MapViewModel : ViewModel() {
     private val _chargingStations = MutableLiveData<List<ChargingStation>>()
     val chargingStations: LiveData<List<ChargingStation>> = _chargingStations
 
-    private val _routePolyline = MutableLiveData<String>()
-    val routePolyline: LiveData<String> = _routePolyline
+    private val _routePolyline = MutableLiveData<Event<String>>()
+    val routePolyline: LiveData<Event<String>> = _routePolyline
 
-    private val _routeCalculation = MutableLiveData<RouteCalculation>()
-    val routeCalculation: LiveData<RouteCalculation> = _routeCalculation
+    private val _routeCalculation = MutableLiveData<Event<RouteCalculation>>()
+    val routeCalculation: LiveData<Event<RouteCalculation>> = _routeCalculation
 
     private val _currentVehicle = MutableLiveData<Vehicle?>()
     val currentVehicle: LiveData<Vehicle?> = _currentVehicle
@@ -60,17 +64,43 @@ class MapViewModel : ViewModel() {
     private val _lastRouteData = MutableLiveData<RouteInfo>()
     val lastRouteData: LiveData<RouteInfo> = _lastRouteData
 
-    private val _insufficientBatteryInfo = MutableLiveData<InsufficientBatteryInfo>()
-    val insufficientBatteryInfo: LiveData<InsufficientBatteryInfo> = _insufficientBatteryInfo
+    private val _insufficientBatteryInfo = MutableLiveData<Event<InsufficientBatteryInfo>>()
+    val insufficientBatteryInfo: LiveData<Event<InsufficientBatteryInfo>> = _insufficientBatteryInfo
 
-    private val _message = MutableLiveData<MapUserMessage>()
-    val message: LiveData<MapUserMessage> = _message
+    private val _message = MutableLiveData<Event<MapUserMessage>>()
+    val message: LiveData<Event<MapUserMessage>> = _message
 
-    private val _routePlanningFailed = MutableLiveData<RoutePlanningFailure>()
-    val routePlanningFailed: LiveData<RoutePlanningFailure> = _routePlanningFailed
+    private val _routePlanningFailed = MutableLiveData<Event<RoutePlanningFailure>>()
+    val routePlanningFailed: LiveData<Event<RoutePlanningFailure>> = _routePlanningFailed
 
     private var pendingRouteContext: PendingRouteContext? = null
     private var savedPlacesLoadedForNameResolution = false
+    private var routeCalculationJob: Job? = null
+    private var routeCalculationRequestId = 0L
+
+    private fun publishMessage(message: MapUserMessage) {
+        _message.value = Event(message)
+    }
+
+    private fun postMessage(message: MapUserMessage) {
+        _message.postValue(Event(message))
+    }
+
+    private fun publishRoutePolyline(encodedPolyline: String) {
+        _routePolyline.value = Event(encodedPolyline)
+    }
+
+    private fun publishRouteCalculation(calculation: RouteCalculation) {
+        _routeCalculation.value = Event(calculation)
+    }
+
+    private fun publishInsufficientBatteryInfo(info: InsufficientBatteryInfo) {
+        _insufficientBatteryInfo.value = Event(info)
+    }
+
+    private fun publishRoutePlanningFailure(failure: RoutePlanningFailure) {
+        _routePlanningFailed.value = Event(failure)
+    }
 
     /**
      * Carga vehículo, estaciones y favoritos necesarios para el mapa.
@@ -133,7 +163,7 @@ class MapViewModel : ViewModel() {
                 _chargingStations.value = it
             },
             onError = {
-                _message.value = MapUserMessage(MapUserMessageType.CHARGING_STATIONS_LOAD_ERROR)
+                publishMessage(MapUserMessage(MapUserMessageType.CHARGING_STATIONS_LOAD_ERROR))
             }
         )
     }
@@ -148,7 +178,7 @@ class MapViewModel : ViewModel() {
                 _currentVehicle.value = it
             },
             onError = {
-                _message.value = MapUserMessage(MapUserMessageType.CURRENT_VEHICLE_LOAD_ERROR)
+                publishMessage(MapUserMessage(MapUserMessageType.CURRENT_VEHICLE_LOAD_ERROR))
             }
         )
     }
@@ -173,6 +203,57 @@ class MapViewModel : ViewModel() {
     }
 
     /**
+     * Cancela el cálculo de ruta activo para evitar resultados tardíos.
+     */
+    fun cancelRouteCalculation() {
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Route calculation cancelled. Previous requestId=$routeCalculationRequestId, hasActiveJob=${routeCalculationJob != null}"
+        )
+        routeCalculationRequestId++
+        routeCalculationJob?.cancel()
+        routeCalculationJob = null
+    }
+
+    /**
+     * Lanza un cálculo de ruta y descarta cualquier cálculo anterior.
+     */
+    private fun launchRouteCalculation(calculation: suspend (Long) -> Unit) {
+        cancelRouteCalculation()
+        val requestId = routeCalculationRequestId
+        Log.d(ROUTE_LOG_TAG, "Route calculation started. requestId=$requestId")
+
+        routeCalculationJob = viewModelScope.launch {
+            try {
+                calculation(requestId)
+            } catch (_: CancellationException) {
+                Log.d(
+                    ROUTE_LOG_TAG,
+                    "Route calculation coroutine cancelled before publishing result. requestId=$requestId, currentRequestId=$routeCalculationRequestId"
+                )
+            } finally {
+                if (routeCalculationRequestId == requestId) {
+                    Log.d(ROUTE_LOG_TAG, "Route calculation finished. requestId=$requestId")
+                    routeCalculationJob = null
+                }
+            }
+        }
+    }
+
+    /**
+     * Detiene la publicación de resultados si el cálculo ya no está vigente.
+     */
+    private fun ensureActiveRouteCalculation(requestId: Long) {
+        if (routeCalculationRequestId != requestId) {
+            Log.w(
+                ROUTE_LOG_TAG,
+                "Discarding stale route result. requestId=$requestId, currentRequestId=$routeCalculationRequestId"
+            )
+            throw CancellationException()
+        }
+    }
+
+    /**
      * Calcula una ruta considerando batería, temperatura y tipo de conducción.
      */
     fun calculateRouteWithConditions(
@@ -190,11 +271,20 @@ class MapViewModel : ViewModel() {
         val vehicle = _currentVehicle.value
 
         if (vehicle == null) {
-            _message.value = MapUserMessage(MapUserMessageType.NO_VEHICLE_SELECTED)
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Direct route failed before API call: no active vehicle. origin=($originLat,$originLng), dest=($destLat,$destLng)"
+            )
+            publishMessage(MapUserMessage(MapUserMessageType.NO_VEHICLE_SELECTED))
             return
         }
 
-        viewModelScope.launch {
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Direct route requested. origin=($originLat,$originLng), dest=($destLat,$destLng), battery=$batteryPercent, routeType=$routeType, vehicleId=${vehicle.id}"
+        )
+
+        launchRouteCalculation { requestId ->
             try {
                 val directRoute = routeRepository.fetchRoute(
                     originLat = originLat,
@@ -203,9 +293,15 @@ class MapViewModel : ViewModel() {
                     destLng = destLng,
                     apiKey = apiKey
                 )
+                ensureActiveRouteCalculation(requestId)
+                Log.d(
+                    ROUTE_LOG_TAG,
+                    "Direct route API OK. requestId=$requestId, distanceKm=${directRoute.distanceKm}, durationMin=${directRoute.durationMin}, hasPolyline=${directRoute.encodedPolyline.isNotBlank()}"
+                )
 
                 val originTemperatureResult = getTemperatureOrNeutralSuspend(originLat, originLng)
                 val destinationTemperatureResult = getTemperatureOrNeutralSuspend(destLat, destLng)
+                ensureActiveRouteCalculation(requestId)
 
                 val tempOrigin = originTemperatureResult.temperature
                 val tempDest = destinationTemperatureResult.temperature
@@ -216,7 +312,11 @@ class MapViewModel : ViewModel() {
                             destinationTemperatureResult.usedNeutralValue
 
                 if (usedNeutralTemperature) {
-                    _message.value = MapUserMessage(MapUserMessageType.NEUTRAL_TEMPERATURE_USED)
+                    Log.w(
+                        ROUTE_LOG_TAG,
+                        "Direct route used neutral temperature. requestId=$requestId, originUsedNeutral=${originTemperatureResult.usedNeutralValue}, destinationUsedNeutral=${destinationTemperatureResult.usedNeutralValue}, tempOrigin=$tempOrigin, tempDest=$tempDest"
+                    )
+                    publishMessage(MapUserMessage(MapUserMessageType.NEUTRAL_TEMPERATURE_USED))
                 }
 
                 val adjustedConsumption = ConsumptionUtils.calculateAdjustedConsumption(
@@ -253,8 +353,12 @@ class MapViewModel : ViewModel() {
                 } else {
                     RouteResultMode.DIRECT_LOW_BATTERY
                 }
+                Log.d(
+                    ROUTE_LOG_TAG,
+                    "Direct route battery computed. requestId=$requestId, availableEnergyKwh=$availableEnergy, routeConsumptionKwh=$routeConsumption, arrivalBattery=$arrivalBattery, reserve=$reserve, mode=$routeMode"
+                )
 
-                _routePolyline.value = directRoute.encodedPolyline
+                publishRoutePolyline(directRoute.encodedPolyline)
 
                 val calculation = RouteCalculation(
                     distanceKm = directRoute.distanceKm,
@@ -269,7 +373,7 @@ class MapViewModel : ViewModel() {
                     routeResultMode = routeMode
                 )
 
-                _routeCalculation.value = calculation
+                publishRouteCalculation(calculation)
 
                 val resolvedOriginName = resolveRoutePointName(
                     lat = originLat,
@@ -321,16 +425,27 @@ class MapViewModel : ViewModel() {
                 )
 
                 if (arrivalBattery < reserve) {
-                    _insufficientBatteryInfo.value = InsufficientBatteryInfo(
+                    Log.w(
+                        ROUTE_LOG_TAG,
+                        "Direct route insufficient battery. requestId=$requestId, arrivalBattery=$arrivalBattery, reserve=$reserve, distanceKm=${directRoute.distanceKm}, estimatedRangeKm=$estimatedRange"
+                    )
+                    publishInsufficientBatteryInfo(InsufficientBatteryInfo(
                         estimatedArrivalBatteryPercent = arrivalBattery,
                         reserveBatteryPercent = reserve,
                         distanceKm = directRoute.distanceKm,
                         estimatedRangeKm = estimatedRange
-                    )
+                    ))
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _message.value = MapUserMessage(MapUserMessageType.ROUTE_CALCULATION_ERROR)
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Direct route failed: ${e.message ?: "unknown error"}. origin=($originLat,$originLng), dest=($destLat,$destLng), battery=$batteryPercent, routeType=$routeType",
+                    e
+                )
+                publishMessage(MapUserMessage(MapUserMessageType.ROUTE_CALCULATION_ERROR))
             }
         }
     }
@@ -355,11 +470,20 @@ class MapViewModel : ViewModel() {
         val vehicle = _currentVehicle.value
 
         if (vehicle == null) {
-            _message.value = MapUserMessage(MapUserMessageType.NO_VEHICLE_SELECTED)
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Manual-origin route failed before API call: no active vehicle. current=($currentLat,$currentLng), manualOrigin=($manualOriginLat,$manualOriginLng), dest=($destLat,$destLng)"
+            )
+            publishMessage(MapUserMessage(MapUserMessageType.NO_VEHICLE_SELECTED))
             return
         }
 
-        viewModelScope.launch {
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Manual-origin route requested. current=($currentLat,$currentLng), manualOrigin=($manualOriginLat,$manualOriginLng), dest=($destLat,$destLng), battery=$batteryPercent, routeType=$routeType, vehicleId=${vehicle.id}"
+        )
+
+        launchRouteCalculation { requestId ->
             try {
                 val route = routeRepository.fetchRoute(
                     originLat = currentLat,
@@ -370,9 +494,15 @@ class MapViewModel : ViewModel() {
                     intermediateLng = manualOriginLng,
                     apiKey = apiKey
                 )
+                ensureActiveRouteCalculation(requestId)
+                Log.d(
+                    ROUTE_LOG_TAG,
+                    "Manual-origin route API OK. requestId=$requestId, distanceKm=${route.distanceKm}, durationMin=${route.durationMin}, leg1Km=${route.leg1DistanceKm}, leg2Km=${route.leg2DistanceKm}"
+                )
 
                 val originTemperatureResult = getTemperatureOrNeutralSuspend(currentLat, currentLng)
                 val destinationTemperatureResult = getTemperatureOrNeutralSuspend(destLat, destLng)
+                ensureActiveRouteCalculation(requestId)
 
                 val tempOrigin = originTemperatureResult.temperature
                 val tempDest = destinationTemperatureResult.temperature
@@ -383,7 +513,11 @@ class MapViewModel : ViewModel() {
                             destinationTemperatureResult.usedNeutralValue
 
                 if (usedNeutralTemperature) {
-                    _message.value = MapUserMessage(MapUserMessageType.NEUTRAL_TEMPERATURE_USED)
+                    Log.w(
+                        ROUTE_LOG_TAG,
+                        "Manual-origin route used neutral temperature. requestId=$requestId, originUsedNeutral=${originTemperatureResult.usedNeutralValue}, destinationUsedNeutral=${destinationTemperatureResult.usedNeutralValue}, tempOrigin=$tempOrigin, tempDest=$tempDest"
+                    )
+                    publishMessage(MapUserMessage(MapUserMessageType.NEUTRAL_TEMPERATURE_USED))
                 }
 
                 val adjustedConsumption = ConsumptionUtils.calculateAdjustedConsumption(
@@ -420,8 +554,12 @@ class MapViewModel : ViewModel() {
                 } else {
                     RouteResultMode.DIRECT_LOW_BATTERY
                 }
+                Log.d(
+                    ROUTE_LOG_TAG,
+                    "Manual-origin route battery computed. requestId=$requestId, availableEnergyKwh=$availableEnergy, routeConsumptionKwh=$routeConsumption, arrivalBattery=$arrivalBattery, reserve=$reserve, mode=$routeMode"
+                )
 
-                _routePolyline.value = route.encodedPolyline
+                publishRoutePolyline(route.encodedPolyline)
 
                 val calculation = RouteCalculation(
                     distanceKm = route.distanceKm,
@@ -436,7 +574,7 @@ class MapViewModel : ViewModel() {
                     routeResultMode = routeMode
                 )
 
-                _routeCalculation.value = calculation
+                publishRouteCalculation(calculation)
 
                 val resolvedOriginName = resolveRoutePointName(
                     lat = currentLat,
@@ -488,16 +626,27 @@ class MapViewModel : ViewModel() {
                 )
 
                 if (arrivalBattery < reserve) {
-                    _insufficientBatteryInfo.value = InsufficientBatteryInfo(
+                    Log.w(
+                        ROUTE_LOG_TAG,
+                        "Manual-origin route insufficient battery. requestId=$requestId, arrivalBattery=$arrivalBattery, reserve=$reserve, distanceKm=${route.distanceKm}, estimatedRangeKm=$estimatedRange"
+                    )
+                    publishInsufficientBatteryInfo(InsufficientBatteryInfo(
                         estimatedArrivalBatteryPercent = arrivalBattery,
                         reserveBatteryPercent = reserve,
                         distanceKm = route.distanceKm,
                         estimatedRangeKm = estimatedRange
-                    )
+                    ))
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _message.value = MapUserMessage(MapUserMessageType.ROUTE_CALCULATION_ERROR)
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Manual-origin route failed: ${e.message ?: "unknown error"}. current=($currentLat,$currentLng), manualOrigin=($manualOriginLat,$manualOriginLng), dest=($destLat,$destLng), battery=$batteryPercent, routeType=$routeType",
+                    e
+                )
+                publishMessage(MapUserMessage(MapUserMessageType.ROUTE_CALCULATION_ERROR))
             }
         }
     }
@@ -506,7 +655,8 @@ class MapViewModel : ViewModel() {
      * Mantiene la ruta directa aunque llegue por debajo de la reserva.
      */
     fun keepDirectRouteDespiteLowBattery() {
-        _message.value = MapUserMessage(MapUserMessageType.DIRECT_LOW_BATTERY_KEPT)
+        Log.d(ROUTE_LOG_TAG, "User kept direct route despite low battery warning.")
+        publishMessage(MapUserMessage(MapUserMessageType.DIRECT_LOW_BATTERY_KEPT))
     }
 
     /**
@@ -516,20 +666,39 @@ class MapViewModel : ViewModel() {
         val context = pendingRouteContext
 
         if (context == null) {
-            _message.value = MapUserMessage(MapUserMessageType.NO_PENDING_ROUTE)
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Route via charging station failed before planning: pendingRouteContext is null."
+            )
+            publishMessage(MapUserMessage(MapUserMessageType.NO_PENDING_ROUTE))
             return
         }
 
-        viewModelScope.launch {
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Route via charging station requested. origin=${context.origin}, dest=${context.destination}, battery=${context.batteryPercent}, routeType=${context.routeType}, directDistanceKm=${context.directRoute.distanceKm}"
+        )
+
+        launchRouteCalculation { requestId ->
             try {
                 val selectedPlan = findBestChargingPlanWithFallback(context)
+                ensureActiveRouteCalculation(requestId)
 
                 if (selectedPlan == null) {
-                    _routePlanningFailed.value = RoutePlanningFailure.NO_VIABLE_CHARGING_ROUTE
-                    return@launch
+                    Log.e(
+                        ROUTE_LOG_TAG,
+                        "Route via charging station failed: no viable charging plan. requestId=$requestId, stationCount=${getAvailableChargingStations().size}, battery=${context.batteryPercent}, reserve=${context.reserveBatteryPercent}, adjustedConsumption=${context.adjustedConsumption}"
+                    )
+                    publishRoutePlanningFailure(RoutePlanningFailure.NO_VIABLE_CHARGING_ROUTE)
+                    return@launchRouteCalculation
                 }
 
-                _routePolyline.value = selectedPlan.route.encodedPolyline
+                Log.d(
+                    ROUTE_LOG_TAG,
+                    "Route via charging station selected. requestId=$requestId, stationId=${selectedPlan.station.id}, stationName=${selectedPlan.station.nombre}, routeDistanceKm=${selectedPlan.route.distanceKm}, leg1Km=${selectedPlan.route.leg1DistanceKm}, leg2Km=${selectedPlan.route.leg2DistanceKm}, batteryAtStation=${selectedPlan.batteryAtStationPercent}, targetBattery=${selectedPlan.targetBatteryAfterChargePercent}, finalBattery=${selectedPlan.estimatedFinalBatteryPercent}, chargingMinutes=${selectedPlan.estimatedChargingMinutes}"
+                )
+
+                publishRoutePolyline(selectedPlan.route.encodedPolyline)
 
                 val calculation = RouteCalculation(
                     distanceKm = selectedPlan.route.distanceKm,
@@ -549,7 +718,7 @@ class MapViewModel : ViewModel() {
                     totalDurationWithChargingMin = selectedPlan.totalDurationWithChargingMin
                 )
 
-                _routeCalculation.value = calculation
+                publishRouteCalculation(calculation)
 
                 val resolvedOriginName = resolveRoutePointName(
                     lat = context.origin.latitude,
@@ -582,13 +751,20 @@ class MapViewModel : ViewModel() {
                     chargingPowerKw = getVehicleChargingPower(context.vehicle)
                 )
 
-                _message.value = MapUserMessage(
+                publishMessage(MapUserMessage(
                     type = MapUserMessageType.ROUTE_VIA_CHARGING_STATION_CALCULATED,
                     value = selectedPlan.station.nombre
-                )
+                ))
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _message.value = MapUserMessage(MapUserMessageType.CHARGING_STATION_SEARCH_ERROR)
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Route via charging station failed with exception: ${e.message ?: "unknown error"}. origin=${context.origin}, dest=${context.destination}, battery=${context.batteryPercent}",
+                    e
+                )
+                publishRoutePlanningFailure(RoutePlanningFailure.NO_VIABLE_CHARGING_ROUTE)
             }
         }
     }
@@ -599,7 +775,17 @@ class MapViewModel : ViewModel() {
     private suspend fun findBestChargingPlanWithFallback(
         context: PendingRouteContext
     ): ChargeStopPlan? {
-        val stations = _chargingStations.value.orEmpty()
+        val stations = getAvailableChargingStations()
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Finding charging plan. stationCount=${stations.size}, directDistanceKm=${context.directRoute.distanceKm}, battery=${context.batteryPercent}, reserve=${context.reserveBatteryPercent}, connector=${context.vehicle.conectorCarga}"
+        )
+
+        if (stations.isEmpty()) {
+            Log.e(ROUTE_LOG_TAG, "Finding charging plan failed: no charging stations are loaded in LiveData or AppSessionCache.")
+            return null
+        }
+
         val routePoints = PolyUtil.decode(context.directRoute.encodedPolyline)
 
         val candidates = ChargingStationSelector.findUsefulCandidates(
@@ -615,6 +801,10 @@ class MapViewModel : ViewModel() {
             vehicleConnector = context.vehicle.conectorCarga,
             maxResults = 5
         )
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Charging plan candidates found. count=${candidates.size}, stationIds=${candidates.joinToString { it.station.id }}"
+        )
 
         val planFromRouteCandidates = findBestPlanFromCandidates(
             context = context,
@@ -622,8 +812,17 @@ class MapViewModel : ViewModel() {
         )
 
         if (planFromRouteCandidates != null) {
+            Log.d(
+                ROUTE_LOG_TAG,
+                "Charging plan selected from route candidates. stationId=${planFromRouteCandidates.station.id}"
+            )
             return planFromRouteCandidates
         }
+
+        Log.w(
+            ROUTE_LOG_TAG,
+            "No candidate along route produced a viable plan. Trying nearest reachable fallback station."
+        )
 
         val fallbackStation = ChargingStationSelector.findNearestReachableStation(
             stations = stations,
@@ -632,7 +831,18 @@ class MapViewModel : ViewModel() {
             batteryPercent = context.batteryPercent,
             adjustedConsumptionKwh100km = context.adjustedConsumption,
             vehicleConnector = context.vehicle.conectorCarga
-        ) ?: return null
+        ) ?: run {
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Charging plan fallback failed: no reachable compatible station from origin. stationCount=${stations.size}, battery=${context.batteryPercent}, connector=${context.vehicle.conectorCarga}"
+            )
+            return null
+        }
+
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Charging plan fallback station found. stationId=${fallbackStation.id}, stationName=${fallbackStation.nombre}"
+        )
 
         return buildChargeStopPlanForStation(
             context = context,
@@ -650,10 +860,20 @@ class MapViewModel : ViewModel() {
         var bestPlan: ChargeStopPlan? = null
 
         for (candidate in candidates) {
+            Log.d(
+                ROUTE_LOG_TAG,
+                "Evaluating charging candidate. stationId=${candidate.station.id}, stationName=${candidate.station.nombre}, originStationKm=${candidate.distanceOriginStationKm}, stationDestinationKm=${candidate.distanceStationDestinationKm}, distanceToRouteMeters=${candidate.distanceToRouteMeters}, approxDetourKm=${candidate.approxDetourKm}"
+            )
             val plan = buildChargeStopPlanForStation(
                 context = context,
                 station = candidate.station
-            ) ?: continue
+            ) ?: run {
+                Log.w(
+                    ROUTE_LOG_TAG,
+                    "Charging candidate rejected. stationId=${candidate.station.id}, stationName=${candidate.station.nombre}"
+                )
+                continue
+            }
 
             if (
                 bestPlan == null ||
@@ -673,18 +893,49 @@ class MapViewModel : ViewModel() {
         context: PendingRouteContext,
         station: ChargingStation
     ): ChargeStopPlan? {
-        val routeViaStation = routeRepository.fetchRoute(
-            originLat = context.origin.latitude,
-            originLng = context.origin.longitude,
-            destLat = context.destination.latitude,
-            destLng = context.destination.longitude,
-            intermediateLat = station.latitud,
-            intermediateLng = station.longitud,
-            apiKey = context.apiKey
-        )
+        if (!canReachDestinationFromStationApproximately(context, station)) {
+            Log.w(
+                ROUTE_LOG_TAG,
+                "Station rejected before API call: destination cannot be reached approximately from station within max target battery. stationId=${station.id}, stationName=${station.nombre}, maxTargetBattery=$MAX_CHARGING_TARGET_BATTERY_PERCENT"
+            )
+            return null
+        }
 
-        val leg1DistanceKm = routeViaStation.leg1DistanceKm ?: return null
-        val leg2DistanceKm = routeViaStation.leg2DistanceKm ?: return null
+        val routeViaStation = try {
+            routeRepository.fetchRoute(
+                originLat = context.origin.latitude,
+                originLng = context.origin.longitude,
+                destLat = context.destination.latitude,
+                destLng = context.destination.longitude,
+                intermediateLat = station.latitud,
+                intermediateLng = station.longitud,
+                apiKey = context.apiKey
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Station rejected because route via station API failed: ${e.message ?: "unknown error"}. stationId=${station.id}, stationName=${station.nombre}, origin=${context.origin}, dest=${context.destination}",
+                e
+            )
+            return null
+        }
+
+        val leg1DistanceKm = routeViaStation.leg1DistanceKm ?: run {
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Station rejected: route via station did not return leg1 distance. stationId=${station.id}, routeDistanceKm=${routeViaStation.distanceKm}"
+            )
+            return null
+        }
+        val leg2DistanceKm = routeViaStation.leg2DistanceKm ?: run {
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Station rejected: route via station did not return leg2 distance. stationId=${station.id}, routeDistanceKm=${routeViaStation.distanceKm}"
+            )
+            return null
+        }
 
         val minimumArrivalBatteryAtStation = getMinimumArrivalBatteryForChargingStation(
             batteryPercent = context.batteryPercent,
@@ -699,6 +950,10 @@ class MapViewModel : ViewModel() {
         )
 
         if (batteryAtStation < minimumArrivalBatteryAtStation) {
+            Log.w(
+                ROUTE_LOG_TAG,
+                "Station rejected: battery at station is below minimum. stationId=${station.id}, batteryAtStation=$batteryAtStation, minimumArrivalBatteryAtStation=$minimumArrivalBatteryAtStation, leg1Km=$leg1DistanceKm"
+            )
             return null
         }
 
@@ -710,7 +965,11 @@ class MapViewModel : ViewModel() {
                 reserveBatteryPercent = context.reserveBatteryPercent
             )
 
-        if (requiredDepartureBattery > 90) {
+        if (requiredDepartureBattery > MAX_CHARGING_TARGET_BATTERY_PERCENT) {
+            Log.w(
+                ROUTE_LOG_TAG,
+                "Station rejected: required departure battery exceeds max target. stationId=${station.id}, requiredDepartureBattery=$requiredDepartureBattery, maxTargetBattery=$MAX_CHARGING_TARGET_BATTERY_PERCENT, leg2Km=$leg2DistanceKm"
+            )
             return null
         }
 
@@ -741,6 +1000,10 @@ class MapViewModel : ViewModel() {
         )
 
         val totalDurationWithCharging = routeViaStation.durationMin + chargingMinutes
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Station plan OK. stationId=${station.id}, batteryAtStation=$batteryAtStation, requiredDepartureBattery=$requiredDepartureBattery, targetBattery=$targetBattery, chargingPowerKw=$chargingPowerKw, chargingMinutes=$chargingMinutes, finalBattery=$finalBattery, totalDurationWithCharging=$totalDurationWithCharging"
+        )
 
         return ChargeStopPlan(
             station = station,
@@ -754,54 +1017,143 @@ class MapViewModel : ViewModel() {
     }
 
     /**
+     * Descarta estaciones que ni cargando al límite previsto podrían alcanzar el destino.
+     */
+    private fun canReachDestinationFromStationApproximately(
+        context: PendingRouteContext,
+        station: ChargingStation
+    ): Boolean {
+        val stationPosition = LatLng(station.latitud, station.longitud)
+        val straightDistanceKm =
+            SphericalUtil.computeDistanceBetween(stationPosition, context.destination) / 1000.0
+
+        val requiredDepartureBattery =
+            ConsumptionUtils.calculateRequiredDepartureBatteryPercent(
+                batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                distanceKm = straightDistanceKm,
+                adjustedConsumptionKwh100km = context.adjustedConsumption,
+                reserveBatteryPercent = context.reserveBatteryPercent
+            )
+
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Approx station-destination check. stationId=${station.id}, straightDistanceKm=$straightDistanceKm, requiredDepartureBattery=$requiredDepartureBattery, maxTargetBattery=$MAX_CHARGING_TARGET_BATTERY_PERCENT"
+        )
+
+        return requiredDepartureBattery <= MAX_CHARGING_TARGET_BATTERY_PERCENT
+    }
+
+    /**
      * Calcula una ruta hasta la estación alcanzable más cercana.
      */
     fun calculateRouteToNearestReachableStation() {
         val context = pendingRouteContext
 
         if (context == null) {
-            _message.value = MapUserMessage(MapUserMessageType.NO_PENDING_ROUTE)
+            Log.e(
+                ROUTE_LOG_TAG,
+                "Route to nearest reachable station failed before planning: pendingRouteContext is null."
+            )
+            publishMessage(MapUserMessage(MapUserMessageType.NO_PENDING_ROUTE))
             return
         }
 
-        viewModelScope.launch {
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Route to nearest reachable station requested. origin=${context.origin}, battery=${context.batteryPercent}, connector=${context.vehicle.conectorCarga}, stationCount=${getAvailableChargingStations().size}"
+        )
+
+        launchRouteCalculation { requestId ->
             try {
-                val station = ChargingStationSelector.findNearestReachableStation(
-                    stations = _chargingStations.value.orEmpty(),
+                val stationCandidates = ChargingStationSelector.findNearestReachableStations(
+                    stations = getAvailableChargingStations(),
                     origin = context.origin,
                     batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
                     batteryPercent = context.batteryPercent,
                     adjustedConsumptionKwh100km = context.adjustedConsumption,
-                    vehicleConnector = context.vehicle.conectorCarga
+                    vehicleConnector = context.vehicle.conectorCarga,
+                    maxResults = MAX_NEAREST_STATION_ROUTE_ATTEMPTS
                 )
+                ensureActiveRouteCalculation(requestId)
 
-                if (station == null) {
+                if (stationCandidates.isEmpty()) {
 
-                    _routePlanningFailed.value = RoutePlanningFailure.NO_REACHABLE_STATION
-                    return@launch
+                    Log.e(
+                        ROUTE_LOG_TAG,
+                        "Route to nearest reachable station failed: no compatible reachable station. requestId=$requestId, stationCount=${getAvailableChargingStations().size}, battery=${context.batteryPercent}, adjustedConsumption=${context.adjustedConsumption}, connector=${context.vehicle.conectorCarga}"
+                    )
+                    publishRoutePlanningFailure(RoutePlanningFailure.NO_REACHABLE_STATION)
+                    return@launchRouteCalculation
                 }
 
-                val routeToStation = routeRepository.fetchRoute(
-                    originLat = context.origin.latitude,
-                    originLng = context.origin.longitude,
-                    destLat = station.latitud,
-                    destLng = station.longitud,
-                    apiKey = context.apiKey
-                )
+                var selectedStation: ChargingStation? = null
+                var selectedRoute: RouteApiResult? = null
+                var selectedBatteryAtStation: Int? = null
 
-                val batteryAtStation = ConsumptionUtils.calculateBatteryAfterDistancePercent(
-                    batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
-                    initialBatteryPercent = context.batteryPercent,
-                    distanceKm = routeToStation.distanceKm,
-                    adjustedConsumptionKwh100km = context.adjustedConsumption
-                )
+                for ((index, station) in stationCandidates.withIndex()) {
+                    Log.d(
+                        ROUTE_LOG_TAG,
+                        "Nearest reachable station candidate selected. requestId=$requestId, attempt=${index + 1}/$MAX_NEAREST_STATION_ROUTE_ATTEMPTS, stationId=${station.id}, stationName=${station.nombre}, stationLat=${station.latitud}, stationLng=${station.longitud}"
+                    )
 
-                if (batteryAtStation < MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT) {
-                    _routePlanningFailed.value = RoutePlanningFailure.NO_REACHABLE_STATION
-                    return@launch
+                    val routeToStation = try {
+                        routeRepository.fetchRoute(
+                            originLat = context.origin.latitude,
+                            originLng = context.origin.longitude,
+                            destLat = station.latitud,
+                            destLng = station.longitud,
+                            apiKey = context.apiKey
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(
+                            ROUTE_LOG_TAG,
+                            "Nearest reachable station candidate route API failed. requestId=$requestId, attempt=${index + 1}/$MAX_NEAREST_STATION_ROUTE_ATTEMPTS, stationId=${station.id}, stationName=${station.nombre}, error=${e.message ?: "unknown error"}",
+                            e
+                        )
+                        continue
+                    }
+                    ensureActiveRouteCalculation(requestId)
+
+                    val batteryAtStation = ConsumptionUtils.calculateBatteryAfterDistancePercent(
+                        batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+                        initialBatteryPercent = context.batteryPercent,
+                        distanceKm = routeToStation.distanceKm,
+                        adjustedConsumptionKwh100km = context.adjustedConsumption
+                    )
+
+                    if (batteryAtStation < MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT) {
+                        Log.e(
+                            ROUTE_LOG_TAG,
+                            "Nearest reachable station candidate rejected after API route: battery at station is below emergency minimum. requestId=$requestId, attempt=${index + 1}/$MAX_NEAREST_STATION_ROUTE_ATTEMPTS, stationId=${station.id}, batteryAtStation=$batteryAtStation, minimum=$MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT, routeDistanceKm=${routeToStation.distanceKm}"
+                        )
+                        continue
+                    }
+
+                    selectedStation = station
+                    selectedRoute = routeToStation
+                    selectedBatteryAtStation = batteryAtStation
+                    break
                 }
 
-                _routePolyline.value = routeToStation.encodedPolyline
+                val station = selectedStation
+                val routeToStation = selectedRoute
+                val batteryAtStation = selectedBatteryAtStation
+
+                if (station == null || routeToStation == null || batteryAtStation == null) {
+                    Log.e(
+                        ROUTE_LOG_TAG,
+                        "Route to nearest station failed: no candidate was confirmed by route API. requestId=$requestId, attempts=${stationCandidates.size}, maxAttempts=$MAX_NEAREST_STATION_ROUTE_ATTEMPTS"
+                    )
+                    publishRoutePlanningFailure(RoutePlanningFailure.NO_REACHABLE_STATION)
+                    return@launchRouteCalculation
+                }
+
+                Log.d(
+                    ROUTE_LOG_TAG,
+                    "Route to nearest station OK. requestId=$requestId, stationId=${station.id}, distanceKm=${routeToStation.distanceKm}, durationMin=${routeToStation.durationMin}, batteryAtStation=$batteryAtStation"
+                )
 
                 val calculation = RouteCalculation(
                     distanceKm = routeToStation.distanceKm,
@@ -814,10 +1166,14 @@ class MapViewModel : ViewModel() {
                     estimatedArrivalBatteryPercent = batteryAtStation,
                     reserveBatteryPercent = MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT,
                     routeResultMode = RouteResultMode.TO_CHARGING_STATION,
-                    chargingStationName = station.nombre
+                    chargingStationName = station.nombre,
+                    activeDestinationLat = station.latitud,
+                    activeDestinationLng = station.longitud,
+                    activeDestinationTitle = station.nombre
                 )
 
-                _routeCalculation.value = calculation
+                publishRoutePolyline(routeToStation.encodedPolyline)
+                publishRouteCalculation(calculation)
 
                 val resolvedOriginName = resolveRoutePointName(
                     lat = context.origin.latitude,
@@ -843,13 +1199,20 @@ class MapViewModel : ViewModel() {
                     chargingPowerKw = getVehicleChargingPower(context.vehicle)
                 )
 
-                _message.value = MapUserMessage(
+                publishMessage(MapUserMessage(
                     type = MapUserMessageType.ROUTE_TO_CHARGING_STATION_CALCULATED,
                     value = station.nombre
-                )
+                ))
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _message.value = MapUserMessage(MapUserMessageType.ROUTE_TO_STATION_ERROR)
+                Log.e(
+                    ROUTE_LOG_TAG,
+                    "Route to nearest station failed with exception: ${e.message ?: "unknown error"}. origin=${context.origin}, battery=${context.batteryPercent}",
+                    e
+                )
+                publishMessage(MapUserMessage(MapUserMessageType.ROUTE_TO_STATION_ERROR))
             }
         }
     }
@@ -873,10 +1236,10 @@ class MapViewModel : ViewModel() {
         savedPlaceRepository.savePlace(
             place = place,
             onSuccess = {
-                _message.postValue(MapUserMessage(MapUserMessageType.PLACE_SAVED_SUCCESS))
+                postMessage(MapUserMessage(MapUserMessageType.PLACE_SAVED_SUCCESS))
             },
             onError = {
-                _message.postValue(MapUserMessage(MapUserMessageType.PLACE_SAVE_ERROR))
+                postMessage(MapUserMessage(MapUserMessageType.PLACE_SAVE_ERROR))
             }
         )
     }
@@ -888,17 +1251,25 @@ class MapViewModel : ViewModel() {
         val route = _lastRouteData.value
 
         if (route == null) {
-            _message.postValue(MapUserMessage(MapUserMessageType.NO_CURRENT_ROUTE_TO_SAVE))
+            Log.e(ROUTE_LOG_TAG, "Save route failed: _lastRouteData is null, there is no calculated route to save.")
+            postMessage(MapUserMessage(MapUserMessageType.NO_CURRENT_ROUTE_TO_SAVE))
             return
         }
+
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Saving current route. origin=${route.origenNombre}, destination=${route.destinoNombre}, distanceKm=${route.distanciaKm}, durationMin=${route.duracionMin}, mode=${route.routeResultMode}"
+        )
 
         routeRepository.saveRoute(
             route,
             onSuccess = {
-                _message.postValue(MapUserMessage(MapUserMessageType.ROUTE_SAVED_SUCCESS))
+                Log.d(ROUTE_LOG_TAG, "Save route OK. destination=${route.destinoNombre}")
+                postMessage(MapUserMessage(MapUserMessageType.ROUTE_SAVED_SUCCESS))
             },
             onError = {
-                _message.postValue(MapUserMessage(MapUserMessageType.ROUTE_SAVE_ERROR))
+                Log.e(ROUTE_LOG_TAG, "Save route failed in repository: $it")
+                postMessage(MapUserMessage(MapUserMessageType.ROUTE_SAVE_ERROR))
             }
         )
     }
@@ -984,8 +1355,7 @@ class MapViewModel : ViewModel() {
      * Busca una estación de carga cercana a la coordenada indicada.
      */
     private fun findNearbyChargingStation(point: LatLng): ChargingStation? {
-        val stations = _chargingStations.value.orEmpty()
-            .ifEmpty { AppSessionCache.chargingStations }
+        val stations = getAvailableChargingStations()
 
         return stations
             .filter { station ->
@@ -1004,6 +1374,11 @@ class MapViewModel : ViewModel() {
             .filter { (_, distance) -> distance <= STATION_MATCH_RADIUS_METERS }
             .minByOrNull { (_, distance) -> distance }
             ?.first
+    }
+
+    private fun getAvailableChargingStations(): List<ChargingStation> {
+        return _chargingStations.value.orEmpty()
+            .ifEmpty { AppSessionCache.chargingStations }
     }
 
     /**
@@ -1149,6 +1524,10 @@ class MapViewModel : ViewModel() {
                 lat = lat,
                 lon = lng,
                 onSuccess = { temperature ->
+                    Log.d(
+                        ROUTE_LOG_TAG,
+                        "Temperature fetch OK for route calculation. lat=$lat, lng=$lng, temperature=$temperature"
+                    )
                     continuation.resume(
                         TemperatureFetchResult(
                             temperature = temperature,
@@ -1156,7 +1535,11 @@ class MapViewModel : ViewModel() {
                         )
                     )
                 },
-                onError = {
+                onError = { error ->
+                    Log.w(
+                        ROUTE_LOG_TAG,
+                        "Temperature fetch failed for route calculation; using neutral temperature. lat=$lat, lng=$lng, neutralTemperature=$DEFAULT_NEUTRAL_TEMPERATURE, error=$error"
+                    )
                     continuation.resume(
                         TemperatureFetchResult(
                             temperature = DEFAULT_NEUTRAL_TEMPERATURE,
@@ -1175,8 +1558,28 @@ class MapViewModel : ViewModel() {
         private const val DEFAULT_CHARGING_POWER_KW = 50.0
         private const val DEFAULT_NEUTRAL_TEMPERATURE = 20.0
         private const val MIN_EMERGENCY_ARRIVAL_BATTERY_PERCENT = 1
+        private const val MAX_CHARGING_TARGET_BATTERY_PERCENT = 90
+        private const val MAX_NEAREST_STATION_ROUTE_ATTEMPTS = 3
         private const val FAVORITE_MATCH_RADIUS_METERS = 20f
         private const val STATION_MATCH_RADIUS_METERS = 50f
+        private const val ROUTE_LOG_TAG = "RouteDebug"
+    }
+}
+
+/**
+ * Evento consumible una sola vez para evitar que rutas, dialogos y mensajes antiguos
+ * se repitan cuando se recrea el fragment.
+ */
+class Event<out T>(private val content: T) {
+    private var hasBeenHandled = false
+
+    fun getContentIfNotHandled(): T? {
+        if (hasBeenHandled) {
+            return null
+        }
+
+        hasBeenHandled = true
+        return content
     }
 }
 
