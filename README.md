@@ -30,7 +30,6 @@ La aplicación permite gestionar vehículos eléctricos, consultar estaciones de
 
 ## Capturas de pantalla
 
-> Añadir aquí capturas reales de la aplicación.
 
 | Inicio | Vehículos | Mapa |
 |---|---|---|
