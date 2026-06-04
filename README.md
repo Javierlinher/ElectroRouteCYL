@@ -34,11 +34,11 @@ La aplicación permite gestionar vehículos eléctricos, consultar estaciones de
 
 | Inicio | Vehículos | Mapa |
 |---|---|---|
-| ![Inicio](docs/screenshots/home.png) | ![Vehículos](docs/screenshots/vehicles.png) | ![Mapa](docs/screenshots/map.png) |
+| ![Inicio](docs/home.png) | ![Vehículos](docs/vehicles.png) | ![Mapa](docs/map.png) |
 
 | Ruta | Favoritos | Ajustes |
 |---|---|---|
-| ![Ruta](docs/screenshots/route.png) | ![Favoritos](docs/screenshots/favorites.png) | ![Ajustes](docs/screenshots/settings.png) |
+| ![Ruta](docs/route.png) | ![Favoritos](docs/favorites.png) | ![Ajustes](docs/settings.png) |
 
 ---
 
