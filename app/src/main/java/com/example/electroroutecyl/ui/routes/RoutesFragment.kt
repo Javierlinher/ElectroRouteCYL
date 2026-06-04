@@ -300,18 +300,38 @@ Duración total con carga: $totalDurationWithCharging
             fallback = getString(R.string.route_destination_unknown)
         )
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.route_use_title))
-            .setMessage(getString(R.string.route_use_message))
-            .setPositiveButton(getString(R.string.action_yes)) { _, _ ->
-                (activity as? MainActivity)?.openMapWithDestination(
-                    lat = route.destinoLatitud,
-                    lng = route.destinoLongitud,
-                    name = destination
-                )
-            }
-            .setNegativeButton(getString(R.string.action_cancel), null)
-            .show()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_route_use, null)
+
+        val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseRouteUse)
+        val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btnConfirmRouteUse)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelRouteUse)
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogView)
+            .create()
+
+        tvClose.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnConfirm.setOnClickListener {
+            dialog.dismiss()
+            (activity as? MainActivity)?.openMapWithDestination(
+                lat = route.destinoLatitud,
+                lng = route.destinoLongitud,
+                name = destination
+            )
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
+
+        dialog.show()
     }
 
     /**

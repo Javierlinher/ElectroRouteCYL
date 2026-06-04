@@ -47,6 +47,7 @@
     <string name="delete_vehicle_message">¿Seguro que quieres eliminar %1$s?</string>
     <string name="vehicle_list_item_format">%1$s - %2$s %3$s</string>
     <string name="vehicle_list_item_current_format">%1$s - %2$s %3$s (actual)</string>
+    <string name="vehicle_list_item_connector_format">%1$s&#10;%2$s - %3$.1f kW</string>
 
     <!-- HOME -->
     <string name="home_default_greeting">Hola</string>
@@ -150,6 +151,7 @@
     <string name="catalog_empty_message">El catálogo de vehículos está vacío.</string>
     <string name="select_catalog_vehicle_title">Selecciona un vehículo del catálogo</string>
     <string name="catalog_vehicle_item_format">%1$s · %2$d km · %3$.1f kWh/100 km</string>
+    <string name="catalog_vehicle_info_format">%1$d km - %2$.1f kWh/100 km</string>
     <string name="catalog_vehicle_edit_warning">Este vehículo viene del catálogo, pero puedes personalizar su copia.</string>
 
     <string name="station_points_format">Puntos de carga: %1$d</string>
@@ -188,6 +190,7 @@
     <string name="save_place_action">Guardar</string>
     <string name="saved_place_success">Lugar guardado correctamente.</string>
     <string name="saved_place_empty_name">Introduce un nombre para el lugar.</string>
+    <string name="saved_place_updated">Lugar actualizado correctamente.</string>
     <string name="save_place_long_press_hint">Mantén pulsado sobre el mapa para guardar un lugar.</string>
 
     <string name="favorites_map_hint">Mantén pulsado sobre el mapa para guardar lugares personales.</string>
@@ -304,6 +307,7 @@
     <string name="splash_loading_message">Preparando tu ruta...</string>
     <string name="cancel_route_action">Cancelar</string>
     <string name="route_cancelled_message">Ruta cancelada.</string>
+    <string name="route_cancel_before_new_destination">Cancela la ruta actual antes de elegir otro destino.</string>
     <string name="route_recalculating_message">Te has alejado de la ruta. Recalculando...</string>
     <string name="route_arrived_message">Has llegado al destino.</string>
     <string name="map_point_options_title">Punto del mapa</string>
@@ -344,6 +348,7 @@
     <string name="vehicle_consumption_range_error">El consumo debe estar entre 10 y 30 kWh/100 km.</string>
     <string name="vehicle_charging_power_range_error">La potencia de carga debe estar entre 2 y 350 kW.</string>
     <string name="vehicle_estimated_range_error">La relación entre batería y consumo da una autonomía poco realista. Debe estar entre 120 y 800 km.</string>
+    <string name="vehicle_change_blocked_active_route">Cancela la ruta actual antes de cambiar de vehículo.</string>
     <string name="route_not_viable_title">Ruta no viable</string>
 
     <string name="map_message_no_vehicle_selected">No hay vehículo seleccionado.</string>
@@ -380,6 +385,8 @@
     <string name="use_my_location_short">Mi ubicación como origen</string>
     <string name="use_favorite_as_destination">Usar como destino</string>
     <string name="use_favorite_as_origin">Usar como origen</string>
+    <string name="favorite_name_format">%1$s: %2$s</string>
+    <string name="favorite_coordinates_format">Lat: %1$.6f&#10;Lng: %2$.6f</string>
     <string name="route_through_origin_action">Ir pasando por origen</string>
 
     <string name="vehicle_catalog_title">Catálogo de vehículos</string>

@@ -17,7 +17,6 @@ import com.example.electroroutecyl.R
 import com.example.electroroutecyl.data.cache.AppSessionCache
 import com.example.electroroutecyl.data.model.SavedPlace
 import com.example.electroroutecyl.data.repository.SavedPlaceRepository
-import com.example.electroroutecyl.ui.map.MapFragment
 import com.google.android.material.button.MaterialButton
 import com.google.firebase.auth.FirebaseAuth
 
@@ -127,7 +126,7 @@ class FavoritesFragment : Fragment() {
 
                     if (place != null) {
                         tvName.text = place.nombre
-                        tvSubtitle.text = "Toca para ver detalles"
+                        tvSubtitle.text = getString(R.string.tap_to_view_details)
                     }
 
                     return itemView
@@ -157,8 +156,8 @@ class FavoritesFragment : Fragment() {
 
         tvTitle.text = place.nombre
         tvType.text = getString(R.string.place_detail)
-        tvAddress.text = "${getString(R.string.place_name)}: ${place.nombre}"
-        tvCoordinates.text = "Lat: ${place.latitud}\nLng: ${place.longitud}"
+        tvAddress.text = getString(R.string.favorite_name_format, getString(R.string.place_name), place.nombre)
+        tvCoordinates.text = getString(R.string.favorite_coordinates_format, place.latitud, place.longitud)
 
         val dialog = AlertDialog.Builder(requireContext())
             .setView(dialogView)
@@ -203,34 +202,22 @@ class FavoritesFragment : Fragment() {
      * Abre el mapa usando el lugar favorito como destino.
      */
     private fun openInMap(place: SavedPlace) {
-        val fragment = MapFragment.newInstance(
+        (activity as? MainActivity)?.openMapWithDestination(
             place.latitud,
             place.longitud,
             place.nombre
         )
-
-        (activity as? MainActivity)?.supportFragmentManager
-            ?.beginTransaction()
-            ?.replace(R.id.mainFragmentContainer, fragment)
-            ?.addToBackStack(null)
-            ?.commit()
     }
 
     /**
      * Abre el mapa usando el lugar favorito como origen manual.
      */
     private fun openInMapAsOrigin(place: SavedPlace) {
-        val fragment = MapFragment.newInstanceWithOrigin(
+        (activity as? MainActivity)?.openMapWithOrigin(
             lat = place.latitud,
             lng = place.longitud,
             name = place.nombre
         )
-
-        (activity as? MainActivity)?.supportFragmentManager
-            ?.beginTransaction()
-            ?.replace(R.id.mainFragmentContainer, fragment)
-            ?.addToBackStack(null)
-            ?.commit()
     }
 
     /**
@@ -276,7 +263,11 @@ class FavoritesFragment : Fragment() {
             repo.updatePlace(
                 updated,
                 onSuccess = {
-                    Toast.makeText(requireContext(), "Actualizado", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.saved_place_updated),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     dialog.dismiss()
                     loadPlaces()
                 },
@@ -304,7 +295,11 @@ class FavoritesFragment : Fragment() {
                 repo.deletePlace(
                     place.id,
                     onSuccess = {
-                        Toast.makeText(requireContext(), "Eliminado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            requireContext(),
+                            getString(R.string.saved_place_deleted),
+                            Toast.LENGTH_SHORT
+                        ).show()
                         loadPlaces()
                     },
                     onError = {

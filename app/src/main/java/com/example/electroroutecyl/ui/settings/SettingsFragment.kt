@@ -67,6 +67,17 @@ class SettingsFragment : Fragment() {
     }
 
     /**
+     * Refresca ajustes y vehículo activo al volver a mostrar la pestaña.
+     */
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+
+        if (!hidden && _binding != null) {
+            viewModel.loadData()
+        }
+    }
+
+    /**
      * Inicializa campos del formulario con valores por defecto o existentes.
      */
     private fun setupInputs() {

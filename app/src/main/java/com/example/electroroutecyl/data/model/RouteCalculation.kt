@@ -1,5 +1,7 @@
 package com.example.electroroutecyl.data.model
 
+import java.io.Serializable
+
 /**
  * Indica si la ruta calculada es directa o requiere una parada de carga.
  */
@@ -32,4 +34,4 @@ data class RouteCalculation(
     val targetBatteryAfterChargePercent: Int? = null,
     val estimatedChargingMinutes: Int? = null,
     val totalDurationWithChargingMin: Int? = null
-)
+) : Serializable

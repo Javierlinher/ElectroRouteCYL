@@ -1,13 +1,16 @@
 package com.example.electroroutecyl
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import com.example.electroroutecyl.databinding.ActivityMainBinding
 import com.example.electroroutecyl.ui.favorites.AddEditPlaceFragment
 import com.example.electroroutecyl.ui.favorites.FavoritesFragment
 import com.example.electroroutecyl.ui.home.HomeFragment
 import com.example.electroroutecyl.ui.map.MapFragment
+import com.example.electroroutecyl.ui.routes.RoutesFragment
 import com.example.electroroutecyl.ui.settings.SettingsFragment
 import com.example.electroroutecyl.ui.vehicles.AddEditVehicleFragment
 import com.example.electroroutecyl.ui.vehicles.VehiclesFragment
@@ -26,6 +29,16 @@ class MainActivity : AppCompatActivity() {
     private val mapFragment = MapFragment()
     private val favoritesFragment = FavoritesFragment()
     private val settingsFragment = SettingsFragment()
+    private var currentRootFragment: Fragment? = null
+
+    private val rootFragments: List<Fragment>
+        get() = listOf(
+            homeFragment,
+            vehiclesFragment,
+            mapFragment,
+            favoritesFragment,
+            settingsFragment
+        )
 
     /**
      * Inicializa la pantalla y prepara sus datos principales.
@@ -39,10 +52,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         setupBottomNavigation()
+        setupBackStackRestore()
 
         if (savedInstanceState == null) {
-            binding.bottomNavigation.selectedItemId = R.id.menu_home
             showRootFragment(homeFragment)
+            binding.bottomNavigation.menu.findItem(R.id.menu_home).isChecked = true
         }
     }
 
@@ -95,11 +109,61 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * Restaura la pestaña raíz visible al cerrar una pantalla secundaria.
+     */
+    private fun setupBackStackRestore() {
+        supportFragmentManager.addOnBackStackChangedListener {
+            if (supportFragmentManager.backStackEntryCount == 0) {
+                currentRootFragment?.takeIf { it.isAdded && it.isHidden }?.let { fragment ->
+                    supportFragmentManager.beginTransaction()
+                        .show(fragment)
+                        .setPrimaryNavigationFragment(fragment)
+                        .commit()
+                }
+            }
+        }
+    }
+
+    /**
      * Sustituye el contenido principal por el fragmento raíz indicado.
      */
     private fun showRootFragment(fragment: Fragment) {
-        supportFragmentManager.beginTransaction()
-            .replace(binding.mainFragmentContainer.id, fragment)
+        supportFragmentManager.popBackStack(
+            null,
+            FragmentManager.POP_BACK_STACK_INCLUSIVE
+        )
+
+        val transaction = supportFragmentManager.beginTransaction()
+
+        rootFragments
+            .filter { it.isAdded }
+            .forEach { transaction.hide(it) }
+
+        if (!fragment.isAdded) {
+            transaction.add(binding.mainFragmentContainer.id, fragment)
+        }
+
+        transaction
+            .show(fragment)
+            .setPrimaryNavigationFragment(fragment)
+            .commitNow()
+
+        currentRootFragment = fragment
+    }
+
+    /**
+     * Abre una pantalla secundaria conservando la pestaña raíz actual.
+     */
+    private fun openSecondaryFragment(fragment: Fragment) {
+        val transaction = supportFragmentManager.beginTransaction()
+
+        currentRootFragment?.takeIf { it.isAdded }?.let {
+            transaction.hide(it)
+        }
+
+        transaction
+            .add(binding.mainFragmentContainer.id, fragment)
+            .addToBackStack(null)
             .commit()
     }
 
@@ -107,10 +171,7 @@ class MainActivity : AppCompatActivity() {
      * Abre el formulario para registrar un nuevo vehículo eléctrico.
      */
     fun openAddVehicle() {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.mainFragmentContainer, AddEditVehicleFragment.newInstance())
-            .addToBackStack(null)
-            .commit()
+        openSecondaryFragment(AddEditVehicleFragment.newInstance())
     }
 
     /**
@@ -126,22 +187,27 @@ class MainActivity : AppCompatActivity() {
         conectorCarga: String,
         potenciaCargaKw: Double
     ) {
-        supportFragmentManager.beginTransaction()
-            .replace(
-                R.id.mainFragmentContainer,
-                AddEditVehicleFragment.newInstance(
-                    vehicleId = vehicleId,
-                    nombreVisible = nombreVisible,
-                    marca = marca,
-                    modelo = modelo,
-                    bateriaMaximaKwh = bateriaMaximaKwh,
-                    consumoMedioKwh100km = consumoMedioKwh100km,
-                    conectorCarga = conectorCarga,
-                    potenciaCargaKw = potenciaCargaKw
-                )
+        if (hasActiveMapRoute()) {
+            Toast.makeText(
+                this,
+                getString(R.string.vehicle_change_blocked_active_route),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        openSecondaryFragment(
+            AddEditVehicleFragment.newInstance(
+                vehicleId = vehicleId,
+                nombreVisible = nombreVisible,
+                marca = marca,
+                modelo = modelo,
+                bateriaMaximaKwh = bateriaMaximaKwh,
+                consumoMedioKwh100km = consumoMedioKwh100km,
+                conectorCarga = conectorCarga,
+                potenciaCargaKw = potenciaCargaKw
             )
-            .addToBackStack(null)
-            .commit()
+        )
     }
 
     /**
@@ -155,10 +221,7 @@ class MainActivity : AppCompatActivity() {
      * Abre el formulario para guardar un nuevo lugar favorito.
      */
     fun openAddPlace() {
-        supportFragmentManager.beginTransaction()
-            .replace(binding.mainFragmentContainer.id, AddEditPlaceFragment.newInstance(null))
-            .addToBackStack(null)
-            .commit()
+        openSecondaryFragment(AddEditPlaceFragment.newInstance(null))
     }
 
     /**
@@ -172,37 +235,65 @@ class MainActivity : AppCompatActivity() {
         longitud: Double,
         direccion: String
     ) {
-        supportFragmentManager.beginTransaction()
-            .replace(
-                binding.mainFragmentContainer.id,
-                AddEditPlaceFragment.newInstance(
-                    placeId = placeId,
-                    nombre = nombre,
-                    tipo = tipo,
-                    latitud = latitud,
-                    longitud = longitud,
-                    direccion = direccion
-                )
+        openSecondaryFragment(
+            AddEditPlaceFragment.newInstance(
+                placeId = placeId,
+                nombre = nombre,
+                tipo = tipo,
+                latitud = latitud,
+                longitud = longitud,
+                direccion = direccion
             )
-            .addToBackStack(null)
-            .commit()
+        )
+    }
+
+    /**
+     * Abre el listado completo de rutas guardadas.
+     */
+    fun openRoutesList() {
+        openSecondaryFragment(RoutesFragment())
+    }
+
+    /**
+     * Indica si el mapa conserva una ruta activa.
+     */
+    fun hasActiveMapRoute(): Boolean {
+        return mapFragment.hasActiveRoute()
     }
 
     /**
      * Abre el mapa con un destino precargado para calcular la ruta.
      */
     fun openMapWithDestination(lat: Double, lng: Double, name: String) {
-        binding.bottomNavigation.selectedItemId = R.id.menu_map
+        if (mapFragment.hasActiveRoute()) {
+            Toast.makeText(
+                this,
+                getString(R.string.route_cancel_before_new_destination),
+                Toast.LENGTH_SHORT
+            ).show()
+            binding.bottomNavigation.selectedItemId = R.id.menu_map
+            return
+        }
 
-        supportFragmentManager.beginTransaction()
-            .replace(
-                binding.mainFragmentContainer.id,
-                com.example.electroroutecyl.ui.map.MapFragment.newInstance(
-                    lat = lat,
-                    lng = lng,
-                    name = name
-                )
-            )
-            .commit()
+        mapFragment.setExternalDestination(lat, lng, name)
+        binding.bottomNavigation.selectedItemId = R.id.menu_map
+    }
+
+    /**
+     * Abre el mapa con un origen manual precargado para calcular la ruta.
+     */
+    fun openMapWithOrigin(lat: Double, lng: Double, name: String) {
+        if (mapFragment.hasActiveRoute()) {
+            Toast.makeText(
+                this,
+                getString(R.string.route_cancel_before_new_destination),
+                Toast.LENGTH_SHORT
+            ).show()
+            binding.bottomNavigation.selectedItemId = R.id.menu_map
+            return
+        }
+
+        mapFragment.setExternalOrigin(lat, lng, name)
+        binding.bottomNavigation.selectedItemId = R.id.menu_map
     }
 }

@@ -129,7 +129,7 @@ class VehiclesFragment : Fragment() {
             val consumo = bundle.getDouble(AddEditVehicleFragment.BUNDLE_KEY_CONSUMO, 0.0)
             val conectorCarga =
                 bundle.getString(AddEditVehicleFragment.BUNDLE_KEY_CONECTOR_CARGA)
-                    ?: "CCS Combo 2"
+                    ?: getString(R.string.connector_ccs_combo_2)
             val potenciaCargaKw =
                 bundle.getDouble(AddEditVehicleFragment.BUNDLE_KEY_POTENCIA_CARGA_KW, 50.0)
 
@@ -203,7 +203,12 @@ class VehiclesFragment : Fragment() {
                 )
             }
 
-            "$baseText\n${vehicle.conectorCarga} - ${vehicle.potenciaCargaKw} kW"
+            getString(
+                R.string.vehicle_list_item_connector_format,
+                baseText,
+                vehicle.conectorCarga,
+                vehicle.potenciaCargaKw
+            )
         }
 
         adapter.addAll(items)
@@ -289,8 +294,11 @@ class VehiclesFragment : Fragment() {
 
                 if (vehicle != null) {
                     tvName.text = vehicle.nombre
-                    tvInfo.text =
-                        "${vehicle.autonomiaElectricaKm} km - ${vehicle.consumoElectricoKwh100km} kWh/100km"
+                    tvInfo.text = getString(
+                        R.string.catalog_vehicle_info_format,
+                        vehicle.autonomiaElectricaKm,
+                        vehicle.consumoElectricoKwh100km
+                    )
                 }
 
                 return view
@@ -399,11 +407,19 @@ class VehiclesFragment : Fragment() {
         }
 
         btnSelect.setOnClickListener {
+            if (blockVehicleChangesIfRouteActive()) {
+                return@setOnClickListener
+            }
+
             dialog.dismiss()
             viewModel.selectVehicle(vehicle.id)
         }
 
         btnEdit.setOnClickListener {
+            if (blockVehicleChangesIfRouteActive()) {
+                return@setOnClickListener
+            }
+
             dialog.dismiss()
 
             if (!vehicle.esPersonalizado) {
@@ -427,6 +443,10 @@ class VehiclesFragment : Fragment() {
         }
 
         btnDelete.setOnClickListener {
+            if (blockVehicleChangesIfRouteActive()) {
+                return@setOnClickListener
+            }
+
             dialog.dismiss()
             confirmDelete(vehicle)
         }
@@ -436,6 +456,23 @@ class VehiclesFragment : Fragment() {
         }
 
         dialog.show()
+    }
+
+    /**
+     * Impide cambiar vehículos mientras el mapa mantiene una ruta activa.
+     */
+    private fun blockVehicleChangesIfRouteActive(): Boolean {
+        val routeActive = (activity as? MainActivity)?.hasActiveMapRoute() == true
+
+        if (routeActive) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.vehicle_change_blocked_active_route),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        return routeActive
     }
 
     /**

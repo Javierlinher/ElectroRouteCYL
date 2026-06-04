@@ -1,5 +1,7 @@
 package com.example.electroroutecyl.data.model
 
+import java.io.Serializable
+
 /**
  * Ruta guardada en el historial del usuario.
  */
@@ -53,4 +55,4 @@ data class RouteInfo(
     val estimatedChargingMinutes: Int? = null,
     val totalDurationWithChargingMin: Int? = null,
     val chargingPowerKw: Double? = null
-)
+) : Serializable

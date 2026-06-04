@@ -78,6 +78,13 @@ class MapViewModel : ViewModel() {
     private var routeCalculationJob: Job? = null
     private var routeCalculationRequestId = 0L
 
+    /**
+     * Restaura la ultima ruta calculada tras recrear la pantalla.
+     */
+    fun restoreLastRouteData(routeInfo: RouteInfo) {
+        _lastRouteData.value = routeInfo
+    }
+
     private fun publishMessage(message: MapUserMessage) {
         _message.value = Event(message)
     }
@@ -184,6 +191,13 @@ class MapViewModel : ViewModel() {
     }
 
     /**
+     * Recarga el vehículo activo tras volver al mapa desde otros flujos.
+     */
+    fun refreshCurrentVehicle() {
+        loadCurrentVehicle()
+    }
+
+    /**
      * Carga favoritos para resolver nombres de origen y destino.
      */
     private fun loadSavedPlacesForNameResolution() {
@@ -213,6 +227,7 @@ class MapViewModel : ViewModel() {
         routeCalculationRequestId++
         routeCalculationJob?.cancel()
         routeCalculationJob = null
+        pendingRouteContext = null
     }
 
     /**
@@ -225,6 +240,10 @@ class MapViewModel : ViewModel() {
 
         routeCalculationJob = viewModelScope.launch {
             try {
+                Log.d(
+                    ROUTE_LOG_TAG,
+                    "Route calculation coroutine entered. requestId=$requestId, currentRequestId=$routeCalculationRequestId"
+                )
                 calculation(requestId)
             } catch (_: CancellationException) {
                 Log.d(

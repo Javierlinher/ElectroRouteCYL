@@ -65,13 +65,7 @@ class HomeFragment : Fragment() {
         }
 
         binding.btnAllRoutes.setOnClickListener {
-            requireActivity().supportFragmentManager.beginTransaction()
-                .replace(
-                    R.id.mainFragmentContainer,
-                    com.example.electroroutecyl.ui.routes.RoutesFragment()
-                )
-                .addToBackStack(null)
-                .commit()
+            (activity as? MainActivity)?.openRoutesList()
         }
     }
 
@@ -263,6 +257,17 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         viewModel.loadHomeData()
+    }
+
+    /**
+     * Refresca los datos al volver a mostrar la pestaña de inicio.
+     */
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+
+        if (!hidden && _binding != null) {
+            viewModel.loadHomeData()
+        }
     }
 
     /**

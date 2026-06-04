@@ -37,6 +37,7 @@ import com.example.electroroutecyl.R
 import com.example.electroroutecyl.data.model.ChargingStation
 import com.example.electroroutecyl.data.model.InsufficientBatteryInfo
 import com.example.electroroutecyl.data.model.RouteCalculation
+import com.example.electroroutecyl.data.model.RouteInfo
 import com.example.electroroutecyl.data.model.RouteResultMode
 import com.example.electroroutecyl.data.model.RouteType
 import com.example.electroroutecyl.databinding.FragmentMapBinding
@@ -109,12 +110,15 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var selectedOriginTitle: String = ""
 
     private var temporarySavedPlaceMarker: Marker? = null
+    private var destinationMarker: Marker? = null
+    private var selectedOriginMarker: Marker? = null
     private var userLocationMarker: Marker? = null
     private var lastUserBearing: Float = 0f
     private var lastCameraBearingUpdateTime = 0L
 
     private var routeDetailsExpanded = false
     private var currentRouteEncodedPolyline: String? = null
+    private var currentRouteCalculation: RouteCalculation? = null
     private var routeActive = false
     private var routeCancelledByUser = false
     private var routeUsesManualOriginAsWaypoint = false
@@ -148,7 +152,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var currentRouteLoadingDialog: AlertDialog? = null
     private var isRouteCalculationInProgress = false
     private var lastCalculateRouteClickTime = 0L
+    private var incomingOriginHandled = false
     private var incomingDestinationHandled = false
+    private var pendingExternalOrigin: ExternalRoutePoint? = null
+    private var pendingExternalDestination: ExternalDestination? = null
 
     /**
      * Distingue si la búsqueda del mapa afecta al origen o al destino.
@@ -157,6 +164,18 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         ORIGIN,
         DESTINATION
     }
+
+    private data class ExternalDestination(
+        val lat: Double,
+        val lng: Double,
+        val name: String
+    )
+
+    private data class ExternalRoutePoint(
+        val lat: Double,
+        val lng: Double,
+        val name: String
+    )
 
     private var activeSearchTarget = SearchTarget.DESTINATION
     private val searchSuggestionsHandler = Handler(Looper.getMainLooper())
@@ -224,18 +243,133 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     }
 
     /**
+     * Indica si el mapa conserva una ruta activa visible para el usuario.
+     */
+    fun hasActiveRoute(): Boolean {
+        return routeActive &&
+                (currentRouteEncodedPolyline != null ||
+                        currentRouteCalculation != null ||
+                        isRouteRecalculationInProgress)
+    }
+
+    /**
+     * Guarda un destino recibido desde otro flujo y lo aplica cuando el mapa está listo.
+     */
+    fun setExternalDestination(lat: Double, lng: Double, name: String) {
+        pendingExternalDestination = ExternalDestination(lat, lng, name)
+        incomingDestinationHandled = false
+
+        if (isFragmentViewAlive() && googleMap != null) {
+            handleIncomingDestination()
+        }
+    }
+
+    /**
+     * Guarda un origen recibido desde otro flujo y lo aplica cuando el mapa está listo.
+     */
+    fun setExternalOrigin(lat: Double, lng: Double, name: String) {
+        pendingExternalOrigin = ExternalRoutePoint(lat, lng, name)
+        incomingOriginHandled = false
+
+        if (isFragmentViewAlive() && googleMap != null) {
+            handleIncomingOrigin()
+        }
+    }
+
+    /**
      * Inicializa la pantalla y prepara sus datos principales.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        restoreRouteState(savedInstanceState)
         sensorManager = requireContext().getSystemService(Context.SENSOR_SERVICE) as SensorManager
         accelerometerSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         magneticFieldSensor = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
     }
 
     /**
-     * Infla el binding de la pantalla y devuelve su vista raíz.
+     * Guarda ruta y puntos seleccionados para recreaciones de la pantalla.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+
+        destination?.let { point ->
+            outState.putBoolean(STATE_HAS_DESTINATION, true)
+            outState.putDouble(STATE_DESTINATION_LAT, point.latitude)
+            outState.putDouble(STATE_DESTINATION_LNG, point.longitude)
+            outState.putString(STATE_DESTINATION_TITLE, destinationTitle)
+        }
+
+        selectedOrigin?.let { point ->
+            outState.putBoolean(STATE_HAS_SELECTED_ORIGIN, true)
+            outState.putDouble(STATE_SELECTED_ORIGIN_LAT, point.latitude)
+            outState.putDouble(STATE_SELECTED_ORIGIN_LNG, point.longitude)
+            outState.putString(STATE_SELECTED_ORIGIN_TITLE, selectedOriginTitle)
+        }
+
+        outState.putString(STATE_ROUTE_POLYLINE, currentRouteEncodedPolyline)
+        outState.putSerializable(STATE_ROUTE_CALCULATION, currentRouteCalculation)
+        outState.putBoolean(STATE_ROUTE_ACTIVE, routeActive)
+        outState.putBoolean(STATE_ROUTE_DETAILS_EXPANDED, routeDetailsExpanded)
+        outState.putBoolean(STATE_ROUTE_USES_MANUAL_ORIGIN, routeUsesManualOriginAsWaypoint)
+        outState.putSerializable(STATE_LAST_ROUTE_DATA, viewModel.lastRouteData.value)
+        outState.putInt(STATE_LAST_ROUTE_BATTERY, lastRouteBatteryPercent ?: -1)
+        outState.putString(STATE_LAST_ROUTE_TYPE, lastRouteType?.name)
+        outState.putBoolean(STATE_INCOMING_ORIGIN_HANDLED, incomingOriginHandled)
+        outState.putBoolean(STATE_INCOMING_DESTINATION_HANDLED, incomingDestinationHandled)
+    }
+
+    /**
+     * Recupera ruta y puntos guardados tras una recreacion del fragmento.
+     */
+    @Suppress("DEPRECATION")
+    private fun restoreRouteState(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) {
+            return
+        }
+
+        if (savedInstanceState.getBoolean(STATE_HAS_DESTINATION, false)) {
+            destination = LatLng(
+                savedInstanceState.getDouble(STATE_DESTINATION_LAT),
+                savedInstanceState.getDouble(STATE_DESTINATION_LNG)
+            )
+            destinationTitle = savedInstanceState.getString(STATE_DESTINATION_TITLE, "")
+        }
+
+        if (savedInstanceState.getBoolean(STATE_HAS_SELECTED_ORIGIN, false)) {
+            selectedOrigin = LatLng(
+                savedInstanceState.getDouble(STATE_SELECTED_ORIGIN_LAT),
+                savedInstanceState.getDouble(STATE_SELECTED_ORIGIN_LNG)
+            )
+            selectedOriginTitle = savedInstanceState.getString(STATE_SELECTED_ORIGIN_TITLE, "")
+        }
+
+        currentRouteEncodedPolyline = savedInstanceState.getString(STATE_ROUTE_POLYLINE)
+        currentRouteCalculation =
+            savedInstanceState.getSerializable(STATE_ROUTE_CALCULATION) as? RouteCalculation
+        routeActive = savedInstanceState.getBoolean(STATE_ROUTE_ACTIVE, false)
+        routeDetailsExpanded = savedInstanceState.getBoolean(STATE_ROUTE_DETAILS_EXPANDED, false)
+        routeUsesManualOriginAsWaypoint =
+            savedInstanceState.getBoolean(STATE_ROUTE_USES_MANUAL_ORIGIN, false)
+        (savedInstanceState.getSerializable(STATE_LAST_ROUTE_DATA) as? RouteInfo)?.let { route ->
+            viewModel.restoreLastRouteData(route)
+        }
+        incomingOriginHandled = savedInstanceState.getBoolean(STATE_INCOMING_ORIGIN_HANDLED, false)
+        incomingDestinationHandled =
+            savedInstanceState.getBoolean(STATE_INCOMING_DESTINATION_HANDLED, false)
+
+        savedInstanceState.getInt(STATE_LAST_ROUTE_BATTERY, -1)
+            .takeIf { it >= 0 }
+            ?.let { lastRouteBatteryPercent = it }
+        savedInstanceState.getString(STATE_LAST_ROUTE_TYPE)
+            ?.let { typeName ->
+                lastRouteType = RouteType.values().firstOrNull { it.name == typeName }
+            }
+    }
+
+    /**
+     * Infla el binding de la pantalla y devuelve su vista raiz.
      */
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -260,7 +394,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         setupButtons()
         observeViewModel()
 
-        setRouteActiveUi(false)
+        restoreRouteUiAfterViewCreated()
 
         viewModel.loadInitialData(requireContext())
 
@@ -273,11 +407,26 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         super.onResume()
 
         if (isFragmentViewAlive()) {
+            if (!hasActiveRoute()) {
+                viewModel.refreshCurrentVehicle()
+            }
+
             startOrientationUpdates()
 
             if (googleMap != null) {
                 startLocationUpdatesIfPossible()
             }
+        }
+    }
+
+    /**
+     * Refresca el vehículo activo al volver a mostrar la pestaña del mapa.
+     */
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+
+        if (!hidden && isFragmentViewAlive() && !hasActiveRoute()) {
+            viewModel.refreshCurrentVehicle()
         }
     }
 
@@ -345,7 +494,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         binding.btnCancelRoute.setOnClickListener {
-            cancelCurrentRoute(clearDestination = true)
+            cancelCurrentRoute(clearDestination = true, clearOrigin = true)
         }
 
         binding.btnSaveRoute.setOnClickListener {
@@ -532,6 +681,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      */
     private fun swapOriginDestination() {
         if (!isFragmentViewAlive()) {
+            return
+        }
+        if (blockRoutePointChangeIfRouteActive()) {
             return
         }
 
@@ -936,6 +1088,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         hideSearchSuggestions()
 
+        if (blockRoutePointChangeIfRouteActive()) {
+            return
+        }
+
         when (target) {
             SearchTarget.ORIGIN -> {
                 setManualOrigin(
@@ -1026,7 +1182,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     /**
      * Comprueba que hay vehículo, ubicación y destino antes de calcular ruta.
      */
-    private fun canStartRouteCalculation(): Boolean {
+    private fun canStartRouteCalculation(checkDebounce: Boolean = true): Boolean {
         if (!isFragmentViewAlive()) {
             return false
         }
@@ -1034,14 +1190,52 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (isRouteCalculationInProgress) {
             return false
         }
+        if (hasActiveRoute()) {
+            blockRoutePointChangeIfRouteActive()
+            return false
+        }
+
+        if (routeActive) {
+            clearRouteRuntimeState()
+            setRouteActiveUi(false)
+        }
 
         val now = System.currentTimeMillis()
 
+        if (
+            checkDebounce &&
+            now - lastCalculateRouteClickTime < CALCULATE_ROUTE_CLICK_DEBOUNCE_MS
+        ) {
+            return false
+        }
+
+        if (checkDebounce) {
+            lastCalculateRouteClickTime = now
+        }
+        return true
+    }
+
+    /**
+     * Permite convertir una ruta con origen manual en ruta desde la ubicacion actual.
+     */
+    private fun canStartManualOriginWaypointRoute(): Boolean {
+        if (!isFragmentViewAlive() || isRouteCalculationInProgress) {
+            return false
+        }
+
+        if (!isPlanningFromManualOrigin()) {
+            return canStartRouteCalculation()
+        }
+
+        val now = System.currentTimeMillis()
         if (now - lastCalculateRouteClickTime < CALCULATE_ROUTE_CLICK_DEBOUNCE_MS) {
             return false
         }
 
         lastCalculateRouteClickTime = now
+        clearRouteRuntimeState()
+        setRouteActiveUi(false)
+        redrawMap()
         return true
     }
 
@@ -1050,6 +1244,25 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      */
     private fun blockActionIfRouteIsCalculating(): Boolean {
         return isRouteCalculationInProgress
+    }
+
+    /**
+     * Evita cambiar origen o destino mientras una ruta sigue activa.
+     */
+    private fun blockRoutePointChangeIfRouteActive(): Boolean {
+        if (!routeActive) {
+            return false
+        }
+
+        if (isFragmentViewAlive()) {
+            Toast.makeText(
+                requireContext(),
+                getString(R.string.route_cancel_before_new_destination),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        return true
     }
 
     /**
@@ -1166,6 +1379,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (!isFragmentViewAlive()) {
             return
         }
+        if (blockRoutePointChangeIfRouteActive()) {
+            return
+        }
 
         selectedOrigin = null
         selectedOriginTitle = ""
@@ -1200,6 +1416,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      */
     private fun setManualOrigin(latLng: LatLng, title: String) {
         if (!isFragmentViewAlive()) {
+            return
+        }
+        if (blockRoutePointChangeIfRouteActive()) {
             return
         }
 
@@ -1311,7 +1530,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 else -> RouteType.HIGHWAY
             }
 
-            if (!canStartRouteCalculation()) {
+            if (!canStartManualOriginWaypointRoute()) {
                 return@setOnClickListener
             }
 
@@ -1888,7 +2107,12 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
-        cancelCurrentRoute(showMessage = false, resetCamera = true, clearDestination = true)
+        cancelCurrentRoute(
+            showMessage = false,
+            resetCamera = true,
+            clearDestination = true,
+            clearOrigin = true
+        )
 
         Toast.makeText(
             requireContext(),
@@ -2189,6 +2413,12 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         temporarySavedPlaceMarker?.remove()
         temporarySavedPlaceMarker = null
 
+        destinationMarker?.remove()
+        destinationMarker = null
+
+        selectedOriginMarker?.remove()
+        selectedOriginMarker = null
+
         userLocationMarker?.remove()
         userLocationMarker = null
 
@@ -2230,17 +2460,18 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         destination?.let { dest ->
-            map.addMarker(
+            destinationMarker = map.addMarker(
                 MarkerOptions()
                     .position(dest)
                     .title(destinationTitle.ifBlank { getString(R.string.destination_default_name) })
             )
         }
         selectedOrigin?.let { origin ->
-            map.addMarker(
+            selectedOriginMarker = map.addMarker(
                 MarkerOptions()
                     .position(origin)
                     .title(selectedOriginTitle.ifBlank { getString(R.string.my_location_button) })
+                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE))
             )
         }
 
@@ -2269,10 +2500,41 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Restaura la ruta activa al volver al mapa sin cancelar su estado.
+     */
+    private fun restoreRouteUiAfterViewCreated() {
+        if (!isFragmentViewAlive()) {
+            return
+        }
+
+        val calculation = currentRouteCalculation
+        val hasDrawableRoute = currentRouteEncodedPolyline != null
+
+        if (routeActive && hasDrawableRoute && calculation != null) {
+            val wasExpanded = routeDetailsExpanded
+            showRouteCalculation(calculation)
+            setRouteDetailsExpanded(wasExpanded)
+        } else if (routeActive && hasDrawableRoute) {
+            setRouteActiveUi(true)
+            setRouteDetailsExpanded(false)
+            redrawMap()
+        } else {
+            clearRouteRuntimeState()
+            setRouteActiveUi(false)
+        }
+    }
+
+    /**
+     * Obtiene el icono de cargador ajustado al zoom actual del mapa.
+     */
     private fun getChargingStationIconForCurrentZoom(): BitmapDescriptor? {
         return getChargingStationIcon(getChargingStationMarkerSizeForCurrentZoom())
     }
 
+    /**
+     * Crea o reutiliza el icono de estación con el tamaño indicado.
+     */
     private fun getChargingStationIcon(markerSize: Int): BitmapDescriptor? {
         stationIconCache[markerSize]?.let { cachedIcon ->
             return cachedIcon
@@ -2288,6 +2550,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         return icon
     }
 
+    /**
+     * Calcula el tamaño visual de los cargadores según el zoom.
+     */
     private fun getChargingStationMarkerSizeForCurrentZoom(): Int {
         val zoom = googleMap?.cameraPosition?.zoom ?: NORMAL_MAP_ZOOM
 
@@ -2306,6 +2571,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
      */
     private fun drawCurrentRouteIfNeeded() {
         if (!isFragmentViewAlive()) {
+            return
+        }
+
+        if (!routeActive && !isRouteRecalculationInProgress) {
             return
         }
 
@@ -2420,6 +2689,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             if (blockActionIfRouteIsCalculating()) {
                 return@setOnClickListener
             }
+            if (blockRoutePointChangeIfRouteActive()) {
+                return@setOnClickListener
+            }
 
             destination = latLng
             destinationTitle = getString(R.string.map_selected_destination_name)
@@ -2449,6 +2721,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             }
 
             if (blockActionIfRouteIsCalculating()) {
+                return@setOnClickListener
+            }
+            if (blockRoutePointChangeIfRouteActive()) {
                 return@setOnClickListener
             }
 
@@ -2549,6 +2824,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             if (blockActionIfRouteIsCalculating()) {
                 return@setOnClickListener
             }
+            if (blockRoutePointChangeIfRouteActive()) {
+                return@setOnClickListener
+            }
 
             destination = LatLng(station.latitud, station.longitud)
             destinationTitle = station.nombre
@@ -2577,6 +2855,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             }
 
             if (blockActionIfRouteIsCalculating()) {
+                return@setOnClickListener
+            }
+            if (blockRoutePointChangeIfRouteActive()) {
                 return@setOnClickListener
             }
 
@@ -2691,6 +2972,18 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             )
             isRouteRecalculationInProgress = false
             finishRouteCalculationLoading()
+
+            if (calculation.routeResultMode == RouteResultMode.DIRECT_LOW_BATTERY) {
+                currentRouteCalculation = calculation
+                routeActive = false
+                setRouteActiveUi(false)
+                binding.cardRouteInfo.visibility = View.GONE
+                binding.tvActiveRouteBottomSummary.text =
+                    getString(R.string.route_summary_placeholder)
+                redrawMap()
+                return@observe
+            }
+
             showRouteCalculation(calculation)
         }
 
@@ -2756,6 +3049,12 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             )
 
             isRouteRecalculationInProgress = false
+
+            if (message.type == MapUserMessageType.DIRECT_LOW_BATTERY_KEPT) {
+                currentRouteCalculation?.let { calculation ->
+                    showRouteCalculation(calculation)
+                }
+            }
 
             if (isRouteCalculationInProgress && shouldFinishRouteLoadingForMessage(message)) {
                 finishRouteCalculationLoading()
@@ -2837,6 +3136,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
     }
 
+    /**
+     * Muestra el aviso de ruta no viable con el motivo calculado.
+     */
     private fun showRouteNotViableDialog(failure: RoutePlanningFailure) {
         if (!isFragmentViewAlive()) {
             return
@@ -2905,7 +3207,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         btnFindChargingStation.setOnClickListener {
-            if (!canStartRouteCalculation()) {
+            if (!canStartRouteCalculation(checkDebounce = false)) {
                 return@setOnClickListener
             }
 
@@ -2919,7 +3221,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         }
 
         btnNearestReachableStation.setOnClickListener {
-            if (!canStartRouteCalculation()) {
+            if (!canStartRouteCalculation(checkDebounce = false)) {
                 return@setOnClickListener
             }
 
@@ -2953,6 +3255,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
+        currentRouteCalculation = calculation
         applyRouteActiveDestination(calculation)
 
         setRouteActiveUi(true)
@@ -3040,8 +3343,13 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             calculation.estimatedArrivalBatteryPercent,
             calculation.reserveBatteryPercent
         )
+
+        redrawMap()
     }
 
+    /**
+     * Actualiza el destino visible cuando la ruta termina en una estación.
+     */
     private fun applyRouteActiveDestination(calculation: RouteCalculation) {
         if (calculation.routeResultMode != RouteResultMode.TO_CHARGING_STATION) {
             return
@@ -3075,6 +3383,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
     }
 
+    /**
+     * Cancela un cálculo de ruta que supera el tiempo máximo permitido.
+     */
     private fun cancelRouteCalculationByTimeout() {
         if (!isFragmentViewAlive()) {
             Log.e(
@@ -3093,7 +3404,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         )
         cancelCurrentRoute(
             showMessage = false,
-            resetCamera = false
+            resetCamera = false,
+            clearDestination = true,
+            clearOrigin = true
         )
 
         Toast.makeText(
@@ -3133,19 +3446,35 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     }
 
     /**
-     * Cancela la ruta activa y limpia estado de navegación y dibujo.
+     * Limpia solo los datos internos que identifican una ruta en curso.
+     */
+    private fun clearRouteRuntimeState() {
+        currentRouteEncodedPolyline = null
+        currentRouteCalculation = null
+        routeActive = false
+        routeUsesManualOriginAsWaypoint = false
+        navigationCameraFollowEnabled = false
+        navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
+        isRouteRecalculationInProgress = false
+        lastRouteBatteryPercent = null
+        lastRouteType = null
+    }
+
+    /**
+     * Cancela la ruta activa y limpia estado de navegacion y dibujo.
      */
     private fun cancelCurrentRoute(
         showMessage: Boolean = true,
         resetCamera: Boolean = true,
-        clearDestination: Boolean = false
+        clearDestination: Boolean = false,
+        clearOrigin: Boolean = false
     ) {
         val shouldCancelRouteCalculation =
             isRouteCalculationInProgress || isRouteRecalculationInProgress
 
         Log.d(
             ROUTE_LOG_TAG,
-            "cancelCurrentRoute called. showMessage=$showMessage, resetCamera=$resetCamera, clearDestination=$clearDestination, shouldCancelRouteCalculation=$shouldCancelRouteCalculation, isRouteCalculationInProgress=$isRouteCalculationInProgress, isRouteRecalculationInProgress=$isRouteRecalculationInProgress, routeActive=$routeActive"
+            "cancelCurrentRoute called. showMessage=$showMessage, resetCamera=$resetCamera, clearDestination=$clearDestination, clearOrigin=$clearOrigin, shouldCancelRouteCalculation=$shouldCancelRouteCalculation, isRouteCalculationInProgress=$isRouteCalculationInProgress, isRouteRecalculationInProgress=$isRouteRecalculationInProgress, routeActive=$routeActive"
         )
 
         routeCancelledByUser = true
@@ -3154,18 +3483,26 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             viewModel.cancelRouteCalculation()
         }
 
-        currentRouteEncodedPolyline = null
-        routeActive = false
-        routeUsesManualOriginAsWaypoint = false
-        navigationCameraFollowEnabled = false
-        navigationCameraHandler.removeCallbacks(resumeNavigationCameraRunnable)
-        isRouteRecalculationInProgress = false
-        lastRouteBatteryPercent = null
-        lastRouteType = null
+        clearRouteRuntimeState()
 
         if (clearDestination) {
             destination = null
             destinationTitle = ""
+            pendingExternalDestination = null
+            incomingDestinationHandled = true
+            destinationMarker?.remove()
+            destinationMarker = null
+            temporarySavedPlaceMarker?.remove()
+            temporarySavedPlaceMarker = null
+        }
+
+        if (clearOrigin) {
+            selectedOrigin = null
+            selectedOriginTitle = ""
+            pendingExternalOrigin = null
+            incomingOriginHandled = true
+            selectedOriginMarker?.remove()
+            selectedOriginMarker = null
         }
 
         finishRouteCalculationLoading()
@@ -3182,6 +3519,13 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             binding.etSearchDestination.setText("")
             suppressSearchTextWatcher = false
             updateCompactSearchText()
+        }
+
+        if (clearOrigin) {
+            suppressSearchTextWatcher = true
+            binding.etSearchOrigin.setText(getString(R.string.my_location_button))
+            suppressSearchTextWatcher = false
+            fillExpandedSearchFields()
         }
 
         setRouteDetailsExpanded(false)
@@ -3218,7 +3562,9 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         Log.d(ROUTE_LOG_TAG, "User cancelled route calculation from calculate button.")
         cancelCurrentRoute(
             showMessage = false,
-            resetCamera = false
+            resetCamera = false,
+            clearDestination = true,
+            clearOrigin = true
         )
 
         Toast.makeText(
@@ -3280,12 +3626,20 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (!isFragmentViewAlive()) {
             return
         }
+        if (incomingOriginHandled) return
+        incomingOriginHandled = true
 
-        val lat = arguments?.getDouble(ARG_ORIGIN_LAT)
-        val lng = arguments?.getDouble(ARG_ORIGIN_LNG)
-        val name = arguments?.getString(ARG_ORIGIN_NAME)
+        val externalOrigin = pendingExternalOrigin
+        val lat = externalOrigin?.lat ?: arguments?.getDouble(ARG_ORIGIN_LAT)
+        val lng = externalOrigin?.lng ?: arguments?.getDouble(ARG_ORIGIN_LNG)
+        val name = externalOrigin?.name ?: arguments?.getString(ARG_ORIGIN_NAME)
+        pendingExternalOrigin = null
 
         if (lat != null && lng != null) {
+            if (blockRoutePointChangeIfRouteActive()) {
+                return
+            }
+
             val latLng = LatLng(lat, lng)
             val title = name ?: getString(R.string.map_selected_origin_name)
 
@@ -3317,11 +3671,17 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (incomingDestinationHandled) return
         incomingDestinationHandled = true
 
-        val lat = arguments?.getDouble(ARG_LAT)
-        val lng = arguments?.getDouble(ARG_LNG)
-        val name = arguments?.getString(ARG_NAME)
+        val externalDestination = pendingExternalDestination
+        val lat = externalDestination?.lat ?: arguments?.getDouble(ARG_LAT)
+        val lng = externalDestination?.lng ?: arguments?.getDouble(ARG_LNG)
+        val name = externalDestination?.name ?: arguments?.getString(ARG_NAME)
+        pendingExternalDestination = null
 
         if (lat != null && lng != null) {
+            if (blockRoutePointChangeIfRouteActive()) {
+                return
+            }
+
             val latLng = LatLng(lat, lng)
 
             destination = latLng
@@ -3411,6 +3771,12 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         temporarySavedPlaceMarker?.remove()
         temporarySavedPlaceMarker = null
 
+        destinationMarker?.remove()
+        destinationMarker = null
+
+        selectedOriginMarker?.remove()
+        selectedOriginMarker = null
+
         userLocationMarker?.remove()
         userLocationMarker = null
         stationMapMarkers.clear()
@@ -3449,6 +3815,24 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val ARG_ORIGIN_LAT = "arg_origin_lat"
         private const val ARG_ORIGIN_LNG = "arg_origin_lng"
         private const val ARG_ORIGIN_NAME = "arg_origin_name"
+        private const val STATE_HAS_DESTINATION = "state_has_destination"
+        private const val STATE_DESTINATION_LAT = "state_destination_lat"
+        private const val STATE_DESTINATION_LNG = "state_destination_lng"
+        private const val STATE_DESTINATION_TITLE = "state_destination_title"
+        private const val STATE_HAS_SELECTED_ORIGIN = "state_has_selected_origin"
+        private const val STATE_SELECTED_ORIGIN_LAT = "state_selected_origin_lat"
+        private const val STATE_SELECTED_ORIGIN_LNG = "state_selected_origin_lng"
+        private const val STATE_SELECTED_ORIGIN_TITLE = "state_selected_origin_title"
+        private const val STATE_ROUTE_POLYLINE = "state_route_polyline"
+        private const val STATE_ROUTE_CALCULATION = "state_route_calculation"
+        private const val STATE_ROUTE_ACTIVE = "state_route_active"
+        private const val STATE_ROUTE_DETAILS_EXPANDED = "state_route_details_expanded"
+        private const val STATE_ROUTE_USES_MANUAL_ORIGIN = "state_route_uses_manual_origin"
+        private const val STATE_LAST_ROUTE_DATA = "state_last_route_data"
+        private const val STATE_LAST_ROUTE_BATTERY = "state_last_route_battery"
+        private const val STATE_LAST_ROUTE_TYPE = "state_last_route_type"
+        private const val STATE_INCOMING_ORIGIN_HANDLED = "state_incoming_origin_handled"
+        private const val STATE_INCOMING_DESTINATION_HANDLED = "state_incoming_destination_handled"
 
         private const val LOCATION_UPDATE_INTERVAL_MS = 5000L
         private const val LOCATION_FASTEST_INTERVAL_MS = 2500L
