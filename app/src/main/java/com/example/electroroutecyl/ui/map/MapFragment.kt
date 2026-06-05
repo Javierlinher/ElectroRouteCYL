@@ -3477,6 +3477,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             "cancelCurrentRoute called. showMessage=$showMessage, resetCamera=$resetCamera, clearDestination=$clearDestination, clearOrigin=$clearOrigin, shouldCancelRouteCalculation=$shouldCancelRouteCalculation, isRouteCalculationInProgress=$isRouteCalculationInProgress, isRouteRecalculationInProgress=$isRouteRecalculationInProgress, routeActive=$routeActive"
         )
 
+        val shouldClearManualOriginWaypointRoute = routeUsesManualOriginAsWaypoint
+        val shouldClearDestination = clearDestination || shouldClearManualOriginWaypointRoute
+        val shouldClearOrigin = clearOrigin || shouldClearManualOriginWaypointRoute
+
         routeCancelledByUser = true
 
         if (shouldCancelRouteCalculation) {
@@ -3485,7 +3489,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         clearRouteRuntimeState()
 
-        if (clearDestination) {
+        if (shouldClearDestination) {
             destination = null
             destinationTitle = ""
             pendingExternalDestination = null
@@ -3496,7 +3500,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             temporarySavedPlaceMarker = null
         }
 
-        if (clearOrigin) {
+        if (shouldClearOrigin) {
             selectedOrigin = null
             selectedOriginTitle = ""
             pendingExternalOrigin = null
@@ -3513,15 +3517,16 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         binding.cardRouteInfo.visibility = View.GONE
         binding.tvActiveRouteBottomSummary.text = getString(R.string.route_summary_placeholder)
+        hideSearchSuggestions()
 
-        if (clearDestination) {
+        if (shouldClearDestination) {
             suppressSearchTextWatcher = true
             binding.etSearchDestination.setText("")
             suppressSearchTextWatcher = false
             updateCompactSearchText()
         }
 
-        if (clearOrigin) {
+        if (shouldClearOrigin) {
             suppressSearchTextWatcher = true
             binding.etSearchOrigin.setText(getString(R.string.my_location_button))
             suppressSearchTextWatcher = false
@@ -3530,7 +3535,24 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         setRouteDetailsExpanded(false)
         setRouteActiveUi(false)
+        closeExpandedSearchPanel()
         updateRouteThroughOriginButtonVisibility()
+
+        if (shouldClearDestination) {
+            destination = null
+            destinationTitle = ""
+            destinationMarker?.remove()
+            destinationMarker = null
+            temporarySavedPlaceMarker?.remove()
+            temporarySavedPlaceMarker = null
+        }
+
+        if (shouldClearOrigin) {
+            selectedOrigin = null
+            selectedOriginTitle = ""
+            selectedOriginMarker?.remove()
+            selectedOriginMarker = null
+        }
 
         redrawMap()
 
