@@ -112,6 +112,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
     private var temporarySavedPlaceMarker: Marker? = null
     private var destinationMarker: Marker? = null
     private var selectedOriginMarker: Marker? = null
+    private var selectedOriginMarkerVisible = false
     private var userLocationMarker: Marker? = null
     private var lastUserBearing: Float = 0f
     private var lastCameraBearingUpdateTime = 0L
@@ -306,6 +307,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             outState.putDouble(STATE_SELECTED_ORIGIN_LAT, point.latitude)
             outState.putDouble(STATE_SELECTED_ORIGIN_LNG, point.longitude)
             outState.putString(STATE_SELECTED_ORIGIN_TITLE, selectedOriginTitle)
+            outState.putBoolean(STATE_SELECTED_ORIGIN_MARKER_VISIBLE, selectedOriginMarkerVisible)
         }
 
         outState.putString(STATE_ROUTE_POLYLINE, currentRouteEncodedPolyline)
@@ -343,6 +345,8 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 savedInstanceState.getDouble(STATE_SELECTED_ORIGIN_LNG)
             )
             selectedOriginTitle = savedInstanceState.getString(STATE_SELECTED_ORIGIN_TITLE, "")
+            selectedOriginMarkerVisible =
+                savedInstanceState.getBoolean(STATE_SELECTED_ORIGIN_MARKER_VISIBLE, true)
         }
 
         currentRouteEncodedPolyline = savedInstanceState.getString(STATE_ROUTE_POLYLINE)
@@ -718,9 +722,11 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (oldDestinationTitle == getString(R.string.my_location_button)) {
             selectedOrigin = null
             selectedOriginTitle = ""
+            selectedOriginMarkerVisible = false
         } else {
             selectedOrigin = oldDestination
             selectedOriginTitle = oldDestinationTitle
+            selectedOriginMarkerVisible = true
         }
 
         destination = oldOrigin
@@ -1385,6 +1391,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         selectedOrigin = null
         selectedOriginTitle = ""
+        selectedOriginMarkerVisible = false
 
         searchSuggestionsRunnable?.let {
             searchSuggestionsHandler.removeCallbacks(it)
@@ -1422,10 +1429,13 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             return
         }
 
+        routeCancelledByUser = false
         selectedOrigin = latLng
         selectedOriginTitle = title
 
         cancelCurrentRoute(showMessage = false, resetCamera = false)
+        routeCancelledByUser = false
+        selectedOriginMarkerVisible = true
         redrawMap()
 
         googleMap?.animateCamera(
@@ -1597,11 +1607,13 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
         val dialogView = layoutInflater.inflate(R.layout.dialog_route_options, null)
 
+        val tvBatteryLabel = dialogView.findViewById<TextView>(R.id.tvBatteryPercentLabel)
         val etBattery = dialogView.findViewById<EditText>(R.id.etBatteryPercent)
         val spinner = dialogView.findViewById<Spinner>(R.id.spinnerRouteType)
         val tvClose = dialogView.findViewById<TextView>(R.id.tvCloseRouteOptionsDialog)
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelRouteOptions)
         val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btnConfirmRouteOptions)
+        val usesManualOrigin = origin != currentLocation
 
         val routeTypeAdapter = ArrayAdapter(
             requireContext(),
@@ -1617,6 +1629,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         spinner.adapter = routeTypeAdapter
 
         etBattery.setText("100")
+        if (usesManualOrigin) {
+            tvBatteryLabel.visibility = View.GONE
+            etBattery.visibility = View.GONE
+        }
 
         val dialog = AlertDialog.Builder(requireContext())
             .setView(dialogView)
@@ -1636,7 +1652,11 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                 return@setOnClickListener
             }
 
-            val battery = etBattery.text.toString().toIntOrNull()
+            val battery = if (usesManualOrigin) {
+                100
+            } else {
+                etBattery.text.toString().toIntOrNull()
+            }
 
             if (battery == null || battery !in 1..100) {
                 Toast.makeText(
@@ -2466,7 +2486,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
                     .title(destinationTitle.ifBlank { getString(R.string.destination_default_name) })
             )
         }
-        selectedOrigin?.let { origin ->
+        selectedOrigin?.takeIf { selectedOriginMarkerVisible }?.let { origin ->
             selectedOriginMarker = map.addMarker(
                 MarkerOptions()
                     .position(origin)
@@ -3185,10 +3205,6 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
             dialogView.findViewById<MaterialButton>(R.id.btnNearestReachableStation)
         val btnContinueAnyway =
             dialogView.findViewById<MaterialButton>(R.id.btnContinueAnyway)
-        if (routeUsesManualOriginAsWaypoint) {
-            btnFindChargingStation.visibility = View.GONE
-            btnNearestReachableStation.visibility = View.GONE
-        }
 
         tvMessage.text = getString(
             R.string.insufficient_battery_message,
@@ -3503,6 +3519,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (shouldClearOrigin) {
             selectedOrigin = null
             selectedOriginTitle = ""
+            selectedOriginMarkerVisible = false
             pendingExternalOrigin = null
             incomingOriginHandled = true
             selectedOriginMarker?.remove()
@@ -3550,6 +3567,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         if (shouldClearOrigin) {
             selectedOrigin = null
             selectedOriginTitle = ""
+            selectedOriginMarkerVisible = false
             selectedOriginMarker?.remove()
             selectedOriginMarker = null
         }
@@ -3667,8 +3685,10 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
 
             selectedOrigin = latLng
             selectedOriginTitle = title
+            selectedOriginMarkerVisible = true
 
             cancelCurrentRoute(showMessage = false, resetCamera = false)
+            selectedOriginMarkerVisible = true
             redrawMap()
 
             googleMap?.animateCamera(
@@ -3845,6 +3865,7 @@ class MapFragment : Fragment(), OnMapReadyCallback, SensorEventListener {
         private const val STATE_SELECTED_ORIGIN_LAT = "state_selected_origin_lat"
         private const val STATE_SELECTED_ORIGIN_LNG = "state_selected_origin_lng"
         private const val STATE_SELECTED_ORIGIN_TITLE = "state_selected_origin_title"
+        private const val STATE_SELECTED_ORIGIN_MARKER_VISIBLE = "state_selected_origin_marker_visible"
         private const val STATE_ROUTE_POLYLINE = "state_route_polyline"
         private const val STATE_ROUTE_CALCULATION = "state_route_calculation"
         private const val STATE_ROUTE_ACTIVE = "state_route_active"

@@ -10,5 +10,7 @@ data class RouteApiResult(
     val leg1DistanceKm: Double? = null,
     val leg1DurationMin: Int? = null,
     val leg2DistanceKm: Double? = null,
-    val leg2DurationMin: Int? = null
+    val leg2DurationMin: Int? = null,
+    val leg3DistanceKm: Double? = null,
+    val leg3DurationMin: Int? = null
 )

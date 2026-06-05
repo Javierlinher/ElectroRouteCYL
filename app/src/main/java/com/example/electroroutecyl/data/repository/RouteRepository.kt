@@ -73,12 +73,16 @@ class RouteRepository {
         destLng: Double,
         apiKey: String,
         intermediateLat: Double? = null,
-        intermediateLng: Double? = null
+        intermediateLng: Double? = null,
+        secondIntermediateLat: Double? = null,
+        secondIntermediateLng: Double? = null
     ): RouteApiResult {
         return withContext(Dispatchers.IO) {
             val url = URL("https://routes.googleapis.com/directions/v2:computeRoutes")
             val connection = url.openConnection() as HttpURLConnection
             val hasIntermediate = intermediateLat != null && intermediateLng != null
+            val hasSecondIntermediate =
+                secondIntermediateLat != null && secondIntermediateLng != null
 
             val body = buildRequestBody(
                 originLat = originLat,
@@ -86,13 +90,15 @@ class RouteRepository {
                 destLat = destLat,
                 destLng = destLng,
                 intermediateLat = intermediateLat,
-                intermediateLng = intermediateLng
+                intermediateLng = intermediateLng,
+                secondIntermediateLat = secondIntermediateLat,
+                secondIntermediateLng = secondIntermediateLng
             )
 
             Log.d("ROUTES_API_DEBUG", "Request body: $body")
             Log.d(
                 ROUTE_LOG_TAG,
-                "Routes API request. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, intermediate=($intermediateLat,$intermediateLng)"
+                "Routes API request. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, intermediate=($intermediateLat,$intermediateLng), hasSecondIntermediate=$hasSecondIntermediate, secondIntermediate=($secondIntermediateLat,$secondIntermediateLng)"
             )
 
             connection.requestMethod = "POST"
@@ -130,7 +136,7 @@ class RouteRepository {
             if (responseCode !in 200..299) {
                 Log.e(
                     ROUTE_LOG_TAG,
-                    "Routes API failed: HTTP $responseCode. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, response=$responseText"
+                    "Routes API failed: HTTP $responseCode. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, hasSecondIntermediate=$hasSecondIntermediate, response=$responseText"
                 )
                 throw Exception("Routes API error $responseCode: $responseText")
             }
@@ -140,7 +146,7 @@ class RouteRepository {
             } catch (e: Exception) {
                 Log.e(
                     ROUTE_LOG_TAG,
-                    "Routes API parse failed: ${e.message ?: "unknown error"}. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, body=$responseText",
+                    "Routes API parse failed: ${e.message ?: "unknown error"}. origin=($originLat,$originLng), dest=($destLat,$destLng), hasIntermediate=$hasIntermediate, hasSecondIntermediate=$hasSecondIntermediate, body=$responseText",
                     e
                 )
                 throw e
@@ -157,7 +163,9 @@ class RouteRepository {
         destLat: Double,
         destLng: Double,
         intermediateLat: Double?,
-        intermediateLng: Double?
+        intermediateLng: Double?,
+        secondIntermediateLat: Double?,
+        secondIntermediateLng: Double?
     ): JSONObject {
         val body = JSONObject()
 
@@ -201,6 +209,20 @@ class RouteRepository {
                     )
                 )
             )
+
+            if (secondIntermediateLat != null && secondIntermediateLng != null) {
+                intermediates.put(
+                    JSONObject().put(
+                        "location",
+                        JSONObject().put(
+                            "latLng",
+                            JSONObject()
+                                .put("latitude", secondIntermediateLat)
+                                .put("longitude", secondIntermediateLng)
+                        )
+                    )
+                )
+            }
 
             body.put("intermediates", intermediates)
         }
@@ -249,6 +271,8 @@ class RouteRepository {
         var leg1DurationMin: Int? = null
         var leg2DistanceKm: Double? = null
         var leg2DurationMin: Int? = null
+        var leg3DistanceKm: Double? = null
+        var leg3DurationMin: Int? = null
 
         if (legs != null && legs.length() > 0) {
             val leg1 = legs.getJSONObject(0)
@@ -260,11 +284,17 @@ class RouteRepository {
                 leg2DistanceKm = leg2.optDouble("distanceMeters", 0.0) / 1000.0
                 leg2DurationMin = parseDurationMinutes(leg2.optString("duration", "0s"))
             }
+
+            if (legs.length() > 2) {
+                val leg3 = legs.getJSONObject(2)
+                leg3DistanceKm = leg3.optDouble("distanceMeters", 0.0) / 1000.0
+                leg3DurationMin = parseDurationMinutes(leg3.optString("duration", "0s"))
+            }
         }
 
         Log.d(
             ROUTE_LOG_TAG,
-            "Routes API parse OK. distanceKm=${distanceMeters / 1000.0}, durationMin=${parseDurationMinutes(duration)}, leg1Km=$leg1DistanceKm, leg2Km=$leg2DistanceKm, polylineLength=${encodedPolyline.length}"
+            "Routes API parse OK. distanceKm=${distanceMeters / 1000.0}, durationMin=${parseDurationMinutes(duration)}, leg1Km=$leg1DistanceKm, leg2Km=$leg2DistanceKm, leg3Km=$leg3DistanceKm, polylineLength=${encodedPolyline.length}"
         )
 
         return RouteApiResult(
@@ -274,7 +304,9 @@ class RouteRepository {
             leg1DistanceKm = leg1DistanceKm,
             leg1DurationMin = leg1DurationMin,
             leg2DistanceKm = leg2DistanceKm,
-            leg2DurationMin = leg2DurationMin
+            leg2DurationMin = leg2DurationMin,
+            leg3DistanceKm = leg3DistanceKm,
+            leg3DurationMin = leg3DurationMin
         )
     }
 

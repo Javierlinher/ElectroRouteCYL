@@ -426,6 +426,7 @@ class MapViewModel : ViewModel() {
                 pendingRouteContext = PendingRouteContext(
                     origin = LatLng(originLat, originLng),
                     destination = LatLng(destLat, destLng),
+                    manualOriginWaypoint = null,
                     destinationName = resolvedDestinationName,
                     originFallbackName = originFallbackName,
                     destinationFallbackName = destinationFallbackName,
@@ -627,6 +628,7 @@ class MapViewModel : ViewModel() {
                 pendingRouteContext = PendingRouteContext(
                     origin = LatLng(currentLat, currentLng),
                     destination = LatLng(destLat, destLng),
+                    manualOriginWaypoint = LatLng(manualOriginLat, manualOriginLng),
                     destinationName = resolvedDestinationName,
                     originFallbackName = currentOriginFallbackName,
                     destinationFallbackName = destinationFallbackName,
@@ -818,7 +820,7 @@ class MapViewModel : ViewModel() {
             adjustedConsumptionKwh100km = context.adjustedConsumption,
             reserveBatteryPercent = context.reserveBatteryPercent,
             vehicleConnector = context.vehicle.conectorCarga,
-            maxResults = 5
+            maxResults = if (context.manualOriginWaypoint != null) 12 else 5
         )
         Log.d(
             ROUTE_LOG_TAG,
@@ -920,16 +922,60 @@ class MapViewModel : ViewModel() {
             return null
         }
 
+        val manualOrigin = context.manualOriginWaypoint
+        val stationBeforeManualOrigin = if (manualOrigin != null) {
+            isStationBeforeManualOrigin(context, station)
+        } else {
+            false
+        }
+
+        if (manualOrigin != null) {
+            val shouldChargeBeforeManualOrigin = shouldChargeBeforeManualOrigin(context)
+            if (shouldChargeBeforeManualOrigin != stationBeforeManualOrigin) {
+                Log.w(
+                    ROUTE_LOG_TAG,
+                    "Station rejected: wrong segment for manual-origin route. stationId=${station.id}, stationName=${station.nombre}, shouldChargeBeforeManualOrigin=$shouldChargeBeforeManualOrigin, stationBeforeManualOrigin=$stationBeforeManualOrigin"
+                )
+                return null
+            }
+        }
+
         val routeViaStation = try {
-            routeRepository.fetchRoute(
-                originLat = context.origin.latitude,
-                originLng = context.origin.longitude,
-                destLat = context.destination.latitude,
-                destLng = context.destination.longitude,
-                intermediateLat = station.latitud,
-                intermediateLng = station.longitud,
-                apiKey = context.apiKey
-            )
+            if (manualOrigin == null) {
+                routeRepository.fetchRoute(
+                    originLat = context.origin.latitude,
+                    originLng = context.origin.longitude,
+                    destLat = context.destination.latitude,
+                    destLng = context.destination.longitude,
+                    intermediateLat = station.latitud,
+                    intermediateLng = station.longitud,
+                    apiKey = context.apiKey
+                )
+            } else if (stationBeforeManualOrigin) {
+                routeRepository.fetchRoute(
+                    originLat = context.origin.latitude,
+                    originLng = context.origin.longitude,
+                    destLat = context.destination.latitude,
+                    destLng = context.destination.longitude,
+                    intermediateLat = station.latitud,
+                    intermediateLng = station.longitud,
+                    secondIntermediateLat = manualOrigin.latitude,
+                    secondIntermediateLng = manualOrigin.longitude,
+                    apiKey = context.apiKey
+                )
+            } else {
+                routeRepository.fetchRoute(
+                    originLat = context.origin.latitude,
+                    originLng = context.origin.longitude,
+                    destLat = context.destination.latitude,
+                    destLng = context.destination.longitude,
+                    intermediateLat = manualOrigin.latitude,
+                    intermediateLng = manualOrigin.longitude,
+                    secondIntermediateLat = station.latitud,
+                    secondIntermediateLng = station.longitud,
+                    apiKey = context.apiKey
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -941,17 +987,32 @@ class MapViewModel : ViewModel() {
             return null
         }
 
-        val leg1DistanceKm = routeViaStation.leg1DistanceKm ?: run {
+        val leg1DistanceKm = routeViaStation.leg1DistanceKm
+        val leg2DistanceKm = routeViaStation.leg2DistanceKm
+        val leg3DistanceKm = routeViaStation.leg3DistanceKm
+
+        val distanceToStationKm = when {
+            manualOrigin == null -> leg1DistanceKm
+            stationBeforeManualOrigin -> leg1DistanceKm
+            else -> listOfNotNull(leg1DistanceKm, leg2DistanceKm).takeIf { it.size == 2 }?.sum()
+        } ?: run {
             Log.e(
                 ROUTE_LOG_TAG,
-                "Station rejected: route via station did not return leg1 distance. stationId=${station.id}, routeDistanceKm=${routeViaStation.distanceKm}"
+                "Station rejected: route via station did not return enough leg distance before station. stationId=${station.id}, routeDistanceKm=${routeViaStation.distanceKm}, hasManualOrigin=${manualOrigin != null}, stationBeforeManualOrigin=$stationBeforeManualOrigin"
             )
             return null
         }
-        val leg2DistanceKm = routeViaStation.leg2DistanceKm ?: run {
+
+        val distanceAfterStationKm = when {
+            manualOrigin == null -> leg2DistanceKm
+            stationBeforeManualOrigin -> listOfNotNull(leg2DistanceKm, leg3DistanceKm)
+                .takeIf { it.size == 2 }
+                ?.sum()
+            else -> leg3DistanceKm
+        } ?: run {
             Log.e(
                 ROUTE_LOG_TAG,
-                "Station rejected: route via station did not return leg2 distance. stationId=${station.id}, routeDistanceKm=${routeViaStation.distanceKm}"
+                "Station rejected: route via station did not return enough leg distance after station. stationId=${station.id}, routeDistanceKm=${routeViaStation.distanceKm}, hasManualOrigin=${manualOrigin != null}, stationBeforeManualOrigin=$stationBeforeManualOrigin"
             )
             return null
         }
@@ -964,14 +1025,14 @@ class MapViewModel : ViewModel() {
         val batteryAtStation = ConsumptionUtils.calculateBatteryAfterDistancePercent(
             batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
             initialBatteryPercent = context.batteryPercent,
-            distanceKm = leg1DistanceKm,
+            distanceKm = distanceToStationKm,
             adjustedConsumptionKwh100km = context.adjustedConsumption
         )
 
         if (batteryAtStation < minimumArrivalBatteryAtStation) {
             Log.w(
                 ROUTE_LOG_TAG,
-                "Station rejected: battery at station is below minimum. stationId=${station.id}, batteryAtStation=$batteryAtStation, minimumArrivalBatteryAtStation=$minimumArrivalBatteryAtStation, leg1Km=$leg1DistanceKm"
+                "Station rejected: battery at station is below minimum. stationId=${station.id}, batteryAtStation=$batteryAtStation, minimumArrivalBatteryAtStation=$minimumArrivalBatteryAtStation, distanceToStationKm=$distanceToStationKm"
             )
             return null
         }
@@ -979,7 +1040,7 @@ class MapViewModel : ViewModel() {
         val requiredDepartureBattery =
             ConsumptionUtils.calculateRequiredDepartureBatteryPercent(
                 batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
-                distanceKm = leg2DistanceKm,
+                distanceKm = distanceAfterStationKm,
                 adjustedConsumptionKwh100km = context.adjustedConsumption,
                 reserveBatteryPercent = context.reserveBatteryPercent
             )
@@ -987,7 +1048,7 @@ class MapViewModel : ViewModel() {
         if (requiredDepartureBattery > MAX_CHARGING_TARGET_BATTERY_PERCENT) {
             Log.w(
                 ROUTE_LOG_TAG,
-                "Station rejected: required departure battery exceeds max target. stationId=${station.id}, requiredDepartureBattery=$requiredDepartureBattery, maxTargetBattery=$MAX_CHARGING_TARGET_BATTERY_PERCENT, leg2Km=$leg2DistanceKm"
+                "Station rejected: required departure battery exceeds max target. stationId=${station.id}, requiredDepartureBattery=$requiredDepartureBattery, maxTargetBattery=$MAX_CHARGING_TARGET_BATTERY_PERCENT, distanceAfterStationKm=$distanceAfterStationKm"
             )
             return null
         }
@@ -1003,7 +1064,7 @@ class MapViewModel : ViewModel() {
         )
 
         val leg2Consumption = ConsumptionUtils.calculateRouteConsumption(
-            distanceKm = leg2DistanceKm,
+            distanceKm = distanceAfterStationKm,
             adjustedConsumptionKwh100km = context.adjustedConsumption
         )
 
@@ -1038,6 +1099,61 @@ class MapViewModel : ViewModel() {
     /**
      * Descarta estaciones que ni cargando al límite previsto podrían alcanzar el destino.
      */
+    /**
+     * Estima si la estacion queda antes del origen manual dentro de la ruta actual.
+     */
+    private fun isStationBeforeManualOrigin(
+        context: PendingRouteContext,
+        station: ChargingStation
+    ): Boolean {
+        val manualOrigin = context.manualOriginWaypoint ?: return false
+
+        val stationPosition = LatLng(station.latitud, station.longitud)
+        val originManualKm = SphericalUtil.computeDistanceBetween(
+            context.origin,
+            manualOrigin
+        ) / 1000.0
+        val manualDestinationKm = SphericalUtil.computeDistanceBetween(
+            manualOrigin,
+            context.destination
+        ) / 1000.0
+        val beforeManualDetourKm =
+            SphericalUtil.computeDistanceBetween(context.origin, stationPosition) / 1000.0 +
+                    SphericalUtil.computeDistanceBetween(stationPosition, manualOrigin) / 1000.0 -
+                    originManualKm
+        val afterManualDetourKm =
+            SphericalUtil.computeDistanceBetween(manualOrigin, stationPosition) / 1000.0 +
+                    SphericalUtil.computeDistanceBetween(stationPosition, context.destination) / 1000.0 -
+                    manualDestinationKm
+
+        return beforeManualDetourKm <= afterManualDetourKm
+    }
+
+    /**
+     * Decide si la parada debe estar antes del origen manual o despues de el.
+     */
+    private fun shouldChargeBeforeManualOrigin(context: PendingRouteContext): Boolean {
+        val manualOriginDistanceKm = context.directRoute.leg1DistanceKm
+            ?: context.manualOriginWaypoint?.let { manualOrigin ->
+                SphericalUtil.computeDistanceBetween(context.origin, manualOrigin) / 1000.0
+            }
+            ?: return false
+
+        val batteryAtManualOrigin = ConsumptionUtils.calculateBatteryAfterDistancePercent(
+            batteryCapacityKwh = context.vehicle.bateriaMaximaKwh,
+            initialBatteryPercent = context.batteryPercent,
+            distanceKm = manualOriginDistanceKm,
+            adjustedConsumptionKwh100km = context.adjustedConsumption
+        )
+
+        Log.d(
+            ROUTE_LOG_TAG,
+            "Manual-origin charging segment decision. manualOriginDistanceKm=$manualOriginDistanceKm, batteryAtManualOrigin=$batteryAtManualOrigin, reserveBatteryPercent=${context.reserveBatteryPercent}"
+        )
+
+        return batteryAtManualOrigin < context.reserveBatteryPercent
+    }
+
     private fun canReachDestinationFromStationApproximately(
         context: PendingRouteContext,
         station: ChargingStation
@@ -1616,6 +1732,7 @@ private data class TemperatureFetchResult(
 private data class PendingRouteContext(
     val origin: LatLng,
     val destination: LatLng,
+    val manualOriginWaypoint: LatLng?,
     val destinationName: String,
     val originFallbackName: String,
     val destinationFallbackName: String,
