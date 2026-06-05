@@ -48,6 +48,13 @@ class RoutesFragment : Fragment() {
      */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         observe()
+    }
+
+    /**
+     * Refresca el historial al volver desde otra pantalla o tras un guardado reciente.
+     */
+    override fun onResume() {
+        super.onResume()
         viewModel.loadRoutes()
     }
 
